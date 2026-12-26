@@ -104,5 +104,10 @@ cd ..
 cd 04-Data
 dotnet new classlib -n CoffeeBreak.Persistence
 cd ..
-dir
+dotnet new sln --name CoffeeBreak  
+dotnet sln add .\01-FrontEnd\CoffeeBreak.API\CoffeeBreak.API.csproj
+dotnet sln add .\02-Application\CoffeeBreak.Application\CoffeeBreak.Application.csproj
+dotnet sln add .\03-Domain\CoffeeBreak.Domain\CoffeeBreak.Domain.csproj
+dotnet sln add .\04-Data\CoffeeBreak.Persistence\CoffeeBreak.Persistence.csproj
+dotnet build
 ```
