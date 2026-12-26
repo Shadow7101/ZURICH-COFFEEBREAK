@@ -14,8 +14,6 @@ using CoffeeBreak.Domain.Interfaces.Services.Security;
 using CoffeeBreak.Domain.Interfaces.Services.Users;
 using CoffeeBreak.Domain.Model.DTO.Security.TeamsDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.UnitsDTO;
-using CoffeeBreak.Domain.Model.DTO.Security.Access;
-using CoffeeBreak.Domain.Model.DTO.Security.Auth;
 using CoffeeBreak.Domain.Model.DTO.Security.ModulesDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.PrivilegesDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.ResourcesDTO;
