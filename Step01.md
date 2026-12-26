@@ -111,3 +111,24 @@ dotnet sln add .\03-Domain\CoffeeBreak.Domain\CoffeeBreak.Domain.csproj
 dotnet sln add .\04-Data\CoffeeBreak.Persistence\CoffeeBreak.Persistence.csproj
 dotnet build
 ```
+
+7) Banco de dados (SQL Server em `localhost`; ajuste `ConnectionStrings:DefaultConnection` em `appsettings.json` se precisar).
+```shell
+cd Back
+dotnet tool install --global dotnet-ef
+dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/CoffeeBreak.API
+```
+
+8) Segredo do JWT. Em desenvolvimento é opcional (sem ele, as sessões caem a cada reinício).
+```shell
+dotnet user-secrets set "Jwt:Key" "<segredo-com-32-caracteres-ou-mais>" --project 01-FrontEnd/CoffeeBreak.API
+```
+
+9) Primeiro acesso: `admin@br.zurich.com` com a senha gravada no seed (a mesma do banco ProEventos).
+Sem a senha, use `POST /api/auth/forgot-password`: em desenvolvimento o código aparece no log da API.
+Fora do desenvolvimento, configure `Jwt__Key` e a seção `Smtp`.
+
+10) Testes (usam o LocalDB e apagam o banco no final; outro servidor: variável `COFFEEBREAK_TEST_SERVER`).
+```shell
+dotnet test
+```

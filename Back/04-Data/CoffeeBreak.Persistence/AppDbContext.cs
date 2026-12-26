@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<UserTeam> UserTeams => Set<UserTeam>();
+    public DbSet<UserToken> UserTokens => Set<UserToken>();
     public DbSet<UserUnit> UserUnits => Set<UserUnit>();
     #endregion 
 }

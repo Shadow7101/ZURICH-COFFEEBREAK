@@ -15,8 +15,8 @@ public class UserTeamConfiguration : IEntityTypeConfiguration<UserTeam>
         builder.Property(x => x.UserId).IsRequired();
         builder.Property(x => x.TeamId).IsRequired();
 
-        builder.HasOne(x => x.Team).WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Team).WithMany(x => x.Users).HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.User).WithMany(x => x.Teams).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.CreatedById).IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnType("datetime").IsRequired();
