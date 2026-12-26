@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/01-FrontEnd/">
+    <Project Path="01-FrontEnd/CoffeeBreak.API/CoffeeBreak.API.csproj" />
+  </Folder>
+  <Folder Name="/02-Application/">
+    <Project Path="02-Application/CoffeeBreak.Application/CoffeeBreak.Application.csproj" />
+  </Folder>
+  <Folder Name="/03-Domain/">
+    <Project Path="03-Domain/CoffeeBreak.Domain/CoffeeBreak.Domain.csproj" />
+  </Folder>
+  <Folder Name="/04-Data/">
+    <Project Path="04-Data/CoffeeBreak.Persistence/CoffeeBreak.Persistence.csproj" />
+  </Folder>
+</Solution>

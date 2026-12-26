@@ -1,0 +1,11 @@
+@CoffeeBreak.API_HostAddress = http://localhost:5259
+
+GET {{CoffeeBreak.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{CoffeeBreak.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
