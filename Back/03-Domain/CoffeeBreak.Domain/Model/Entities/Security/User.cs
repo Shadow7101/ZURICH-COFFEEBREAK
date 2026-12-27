@@ -15,6 +15,9 @@ public class User : BaseEntity, IAuditableEntity
 
     public string Position { get; set; } = string.Empty;
 
+    /// <summary>Celular com DDD. Opcional.</summary>
+    public string? MobilePhone { get; set; }
+
     /// <summary>Tentativas consecutivas de login com senha inválida (zera no login bem-sucedido).</summary>
     public int FailedLoginAttempts { get; set; }
 

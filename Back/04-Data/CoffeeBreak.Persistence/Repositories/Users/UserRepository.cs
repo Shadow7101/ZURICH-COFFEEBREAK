@@ -143,6 +143,7 @@ public class UserRepository : IUsersRepository
                 LastName = x.LastName,
                 Email = x.Email,
                 Position = x.Position,
+                MobilePhone = x.MobilePhone,
                 MustChangePassword = x.MustChangePassword,
                 IsAdmin = _context.UserRoles.Any(r => r.UserId == x.Id && r.RoleId == ProtectedAccounts.AdministratorRoleId),
                 IsActive = x.IsActive,
@@ -198,6 +199,7 @@ public class UserRepository : IUsersRepository
         entity.LastName = request.LastName;
         entity.Email = request.Email;
         entity.Position = request.Position;
+        entity.MobilePhone = string.IsNullOrWhiteSpace(request.MobilePhone) ? null : request.MobilePhone.Trim();
         entity.MustChangePassword = request.MustChangePassword;
 
         // Senha em branco na alteração mantém a atual.

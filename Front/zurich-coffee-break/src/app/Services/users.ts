@@ -17,6 +17,8 @@ export interface UserDetail {
   lastName: string;
   email: string;
   position: string;
+  /** Opcional: a API devolve nulo quando não informado. */
+  mobilePhone: string | null;
   mustChangePassword: boolean;
   isAdmin: boolean;
   /** Versão lida: a alteração precisa devolvê-la. */

@@ -10,6 +10,7 @@ public class UserResponse
     public string FullName { get => $"{FirstName} {LastName}".Trim(); }
     public string Email { get; set; } = string.Empty;
     public string Position { get; set; } = string.Empty;
+    public string? MobilePhone { get; set; }
     public bool MustChangePassword { get; set; }
     public bool IsAdmin { get; set; }
     /// <summary>Falso quando a conta está bloqueada.</summary>

@@ -18,7 +18,10 @@ interface Group {
   options: LinkOption[];
 }
 
-type Field = 'firstName' | 'lastName' | 'email' | 'position' | 'password';
+type Field = 'firstName' | 'lastName' | 'email' | 'mobilePhone' | 'position' | 'password';
+
+/** O mesmo do UserRequest: 10 a 13 dígitos, com a pontuação usual. */
+const MOBILE_PHONE = /^(?=(\D*\d){10,13}\D*$)[\d\s()+-]+$/;
 
 /** Cadastro e alteração. Os limites acompanham os do UserRequest da API. */
 @Component({
@@ -45,6 +48,7 @@ export class UserForm implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
+    mobilePhone: ['', [Validators.maxLength(20), Validators.pattern(MOBILE_PHONE)]],
     position: ['', [Validators.required, Validators.maxLength(80)]],
     password: ['', passwordPolicy],
     mustChangePassword: true,
@@ -89,7 +93,7 @@ export class UserForm implements OnInit {
       next: ({ user, options }) => {
         if (user) {
           this.version = user.version;
-          this.form.patchValue(user);
+          this.form.patchValue({ ...user, mobilePhone: user.mobilePhone ?? '' });
         }
         this.groups.set(
           LINKS.map((link, index) => {

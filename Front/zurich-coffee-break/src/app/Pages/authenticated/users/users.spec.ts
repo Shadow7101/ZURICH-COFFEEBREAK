@@ -174,12 +174,17 @@ describe('Usuários', () => {
     await type('#lastName', 'Lima');
     await type('#email', 'caio@empresa.com');
     await type('#position', 'Analista');
+    await type('#mobilePhone', '1234');
+    await click(page.querySelector('button[type="submit"]'));
+    expect(page.textContent).toContain('Informe o celular com DDD.');
+    await type('#mobilePhone', '(11) 91234-5678');
     await type('#password', 'Inicial@1');
     await click(page.querySelector('button[type="submit"]'));
 
     const call = api.expectOne((r) => r.url === '/api/users' && r.method === 'POST');
     expect(call.request.body).toMatchObject({
       firstName: 'Caio',
+      mobilePhone: '(11) 91234-5678',
       password: 'Inicial@1',
       mustChangePassword: true,
       isAdmin: false,

@@ -168,6 +168,7 @@ public class User : BaseEntity
     public string PasswordHash { get; set; }       // PBKDF2-SHA256
     public bool MustChangePassword { get; set; }   // senha temporária
     public string Position { get; set; }
+    public string? MobilePhone { get; set; }       // opcional
 
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockoutEnd { get; set; }      // bloqueio por tentativas
@@ -312,6 +313,7 @@ CREATE TABLE [Users] (
     [PasswordHash]        nvarchar(512) NOT NULL,
     [MustChangePassword]  bit NOT NULL DEFAULT 0,
     [Position]            nvarchar(80)  NOT NULL,
+    [MobilePhone]         nvarchar(20)  NULL,
     [FailedLoginAttempts] int NOT NULL DEFAULT 0,
     [LockoutEnd]          datetime NULL,
     [LastLoginAt]         datetime NULL,
