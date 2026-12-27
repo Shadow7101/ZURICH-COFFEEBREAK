@@ -28,6 +28,8 @@ export interface ModuleQuery {
   search: string;
   sort: 'displayOrder' | 'name';
   descending: boolean;
+  /** Sem valor, a API usa 20; o máximo é 100. */
+  pageSize?: number;
 }
 
 /** Módulos do seed (SystemCatalog na API): só o Administrador os altera. */
@@ -40,8 +42,11 @@ export const SYSTEM_MODULE_IDS = [
 export class Modules {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending }: ModuleQuery): Observable<Page<ModuleItem>> {
+  list({ page, search, sort, descending, pageSize }: ModuleQuery): Observable<Page<ModuleItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });
+    if (pageSize) {
+      params = params.set('pageSize', pageSize);
+    }
     if (search.trim()) {
       params = params.set('search', search.trim());
     }

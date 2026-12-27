@@ -1,0 +1,104 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Access } from '../../../Services/access';
+import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
+import { RolesPage } from './roles';
+
+const item = (id: string, name: string) => ({
+  id,
+  name,
+  createdAt: '2026-12-27T12:00:00',
+  createdByName: 'Administrador do Sistema',
+});
+const items = [item(ADMINISTRATOR_ROLE_ID, 'Administrador'), item('vendas', 'Vendas')];
+
+describe('Perfis', () => {
+  let fixture: ComponentFixture<RolesPage>;
+  let page: HTMLElement;
+  let api: HttpTestingController;
+
+  async function setup() {
+    const access = {
+      isAdministrator: true,
+      menu: [],
+      permissions: [1, 2, 3, 4, 5].map((securityActionId) => ({ url: '/roles', securityActionId })),
+    };
+    await TestBed.configureTestingModule({
+      imports: [RolesPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Access, useValue: { data: signal(access) } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(RolesPage);
+    page = fixture.nativeElement as HTMLElement;
+    api = TestBed.inject(HttpTestingController);
+    await settle();
+    await answerList();
+  }
+
+  afterEach(() => api.verify());
+
+  async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  async function answerList() {
+    api
+      .expectOne((r) => r.url === '/api/roles' && r.method === 'GET')
+      .flush({ items, page: 1, totalCount: items.length, totalPages: 1 });
+    await settle();
+  }
+
+  const rows = () => Array.from(page.querySelectorAll('tbody tr'));
+
+  async function click(element: Element | null) {
+    (element as HTMLElement).click();
+    await settle();
+  }
+
+  it('não oferece alterar o perfil Administrador', async () => {
+    await setup();
+
+    expect(rows()[0].querySelectorAll('button').length).toBe(0);
+    expect(rows()[1].querySelectorAll('button').length).toBe(2);
+  });
+
+  it('cadastra um perfil', async () => {
+    await setup();
+    await click(page.querySelector('.principal'));
+    const name = page.querySelector<HTMLInputElement>('#name')!;
+    name.value = 'Compras';
+    name.dispatchEvent(new Event('input'));
+    await click(page.querySelector('button[type="submit"]'));
+
+    const call = api.expectOne((r) => r.method === 'POST');
+    expect(call.request.body).toMatchObject({ name: 'Compras', isSystem: false });
+    call.flush({ id: 'compras' });
+    await settle();
+    await answerList();
+
+    expect(page.querySelector('.informacao')?.textContent).toContain('Perfil cadastrado');
+  });
+
+  it('mostra o motivo quando a API recusa a exclusão', async () => {
+    await setup();
+    await click(rows()[1].querySelector('.excluir'));
+    await click(page.querySelector('.confirmar'));
+
+    api
+      .expectOne((r) => r.method === 'DELETE')
+      .flush(
+        { detail: 'O perfil está atribuído a usuários.' },
+        { status: 400, statusText: 'x' },
+      );
+    await settle();
+
+    expect(page.querySelector('.aviso')?.textContent).toContain('atribuído a usuários');
+  });
+});

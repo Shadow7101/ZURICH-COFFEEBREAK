@@ -21,9 +21,12 @@ export interface UserDetail {
   isAdmin: boolean;
   /** Versão lida: a alteração precisa devolvê-la. */
   version: string;
+  roles: { id: string; name: string }[];
+  units: { id: string; name: string }[];
+  teams: { id: string; name: string }[];
 }
 
-export interface UserData extends Omit<UserDetail, 'version'> {
+export interface UserData extends Omit<UserDetail, 'version' | 'roles' | 'units' | 'teams'> {
   /** Em branco na alteração mantém a atual. */
   password: string | null;
   version?: string;

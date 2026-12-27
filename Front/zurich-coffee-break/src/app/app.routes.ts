@@ -58,6 +58,32 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./Pages/authenticated/modules/modules').then((m) => m.ModulesPage),
       },
+      {
+        path: 'resources',
+        title: 'Recursos',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/resources/resources').then((m) => m.ResourcesPage),
+      },
+      {
+        path: 'roles',
+        title: 'Perfis',
+        canActivate: [resourceGuard],
+        loadComponent: () => import('./Pages/authenticated/roles/roles').then((m) => m.RolesPage),
+      },
+      {
+        path: 'privileges',
+        title: 'Permissões',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/privileges/privileges').then((m) => m.PrivilegesPage),
+      },
+      {
+        path: 'teams',
+        title: 'Equipes',
+        canActivate: [resourceGuard],
+        loadComponent: () => import('./Pages/authenticated/teams/teams').then((m) => m.TeamsPage),
+      },
       // Telas dos recursos do menu que ainda não foram construídas.
       {
         path: '**',

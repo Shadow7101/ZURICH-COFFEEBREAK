@@ -60,7 +60,9 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
-- `/units` e `/modules` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
+- `/units`, `/modules`, `/resources`, `/roles` e `/teams` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
+- `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
+- O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração

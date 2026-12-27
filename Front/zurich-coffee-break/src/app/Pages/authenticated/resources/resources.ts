@@ -1,0 +1,161 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
+import { Access } from '../../../Services/access';
+import { errorMessage } from '../../../Services/error-message';
+import { ResourceItem, ResourceQuery, Resources } from '../../../Services/resources';
+import { Page } from '../../../Services/users';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { ResourceForm } from './resource-form';
+
+const READ = 2;
+const CREATE = 3;
+const UPDATE = 4;
+const DELETE = 5;
+
+@Component({
+  imports: [ConfirmDialog, ResourceForm],
+  selector: 'app-resources',
+  styleUrls: ['../content.css', '../list.css'],
+  templateUrl: './resources.html',
+})
+export class ResourcesPage {
+  private readonly resources = inject(Resources);
+  private readonly access = inject(Access);
+  private readonly reload = new Subject<number>();
+
+  protected readonly query = signal<ResourceQuery>({
+    page: 1,
+    search: '',
+    sort: '',
+    descending: false,
+  });
+  protected readonly result = signal<Page<ResourceItem> | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly pending = signal('');
+  protected readonly confirming = signal<ResourceItem | null>(null);
+  protected readonly notice = signal('');
+  protected readonly info = signal('');
+  /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
+  protected readonly editing = signal<string | null>(null);
+
+  // Só decidem o que aparece: a API confere cada chamada, inclusive o alcance.
+  private readonly actions = computed(
+    () =>
+      new Set(
+        this.access
+          .data()
+          ?.permissions.filter((p) => p.url === '/resources')
+          .map((p) => p.securityActionId),
+      ),
+  );
+  protected readonly canCreate = computed(() => this.actions().has(CREATE));
+  protected readonly canEdit = computed(
+    () => this.actions().has(READ) && this.actions().has(UPDATE),
+  );
+  protected readonly canDelete = computed(() => this.actions().has(DELETE));
+
+  protected readonly columns = [
+    { key: 'moduleName', label: 'Módulo' },
+    { key: 'name', label: 'Nome' },
+    { key: 'url', label: 'Url' },
+  ] as const;
+
+  constructor() {
+    this.reload
+      .pipe(
+        tap(() => this.loading.set(true)),
+        debounce((delay) => timer(delay)),
+        // Uma busca nova cancela a anterior: a resposta atrasada não sobrescreve a atual.
+        switchMap(() =>
+          this.resources.list(this.query()).pipe(
+            catchError((error: HttpErrorResponse) => {
+              this.notice.set(errorMessage(error));
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.result.set(result);
+        this.loading.set(false);
+      });
+    this.load();
+  }
+
+  /** Recursos do sistema sustentam as permissões: só o Administrador os altera. */
+  protected editable(resource: ResourceItem): boolean {
+    return this.canEdit() && (!resource.isSystem || !!this.access.data()?.isAdministrator);
+  }
+
+  protected search(term: string): void {
+    this.change({ search: term, page: 1 }, 300);
+  }
+
+  protected sortBy(sort: ResourceQuery['sort']): void {
+    const current = this.query();
+    this.change({ sort, descending: current.sort === sort && !current.descending, page: 1 });
+  }
+
+  protected goTo(page: number): void {
+    this.change({ page });
+  }
+
+  protected ask(resource: ResourceItem): void {
+    if (this.pending()) {
+      return;
+    }
+    this.notice.set('');
+    this.info.set('');
+    this.confirming.set(resource);
+  }
+
+  protected remove(resource: ResourceItem): void {
+    this.confirming.set(null);
+    this.pending.set(resource.id);
+    this.resources
+      .delete(resource.id)
+      .pipe(finalize(() => this.pending.set('')))
+      .subscribe({
+        next: () => {
+          this.info.set(`${resource.name} foi excluído.`);
+          // Sem o último item, a página atual deixa de existir.
+          const page = this.query().page;
+          if (page > 1 && this.result()?.items.length === 1) {
+            this.goTo(page - 1);
+          } else {
+            this.load();
+          }
+          this.access.reload();
+        },
+        // A API recusa excluir recurso com filhos ou privilégios e explica o motivo.
+        error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+      });
+  }
+
+  protected open(id: string): void {
+    this.notice.set('');
+    this.info.set('');
+    this.editing.set(id);
+  }
+
+  protected saved(): void {
+    this.info.set(this.editing() ? 'Alterações salvas.' : 'Recurso cadastrado.');
+    this.editing.set(null);
+    this.load();
+    this.access.reload(); // o recurso pode aparecer no menu
+  }
+
+  private change(part: Partial<ResourceQuery>, delay = 0): void {
+    this.notice.set('');
+    this.query.update((query) => ({ ...query, ...part }));
+    this.load(delay);
+  }
+
+  private load(delay = 0): void {
+    this.reload.next(delay);
+  }
+}

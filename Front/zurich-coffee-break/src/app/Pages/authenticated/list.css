@@ -59,6 +59,7 @@ input:focus-visible {
 }
 
 .tabela {
+  position: relative; /* prende o rótulo oculto de "Ações" dentro da rolagem */
   margin-top: 1rem;
   overflow-x: auto;
   background: var(--cor-cartao);

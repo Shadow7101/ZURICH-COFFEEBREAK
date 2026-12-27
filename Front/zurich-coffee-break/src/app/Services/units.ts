@@ -34,14 +34,19 @@ export interface UnitQuery {
   search: string;
   sort: 'name' | 'code' | 'city';
   descending: boolean;
+  /** Sem valor, a API usa 20; o máximo é 100. */
+  pageSize?: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class Units {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending }: UnitQuery): Observable<Page<UnitItem>> {
+  list({ page, search, sort, descending, pageSize }: UnitQuery): Observable<Page<UnitItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });
+    if (pageSize) {
+      params = params.set('pageSize', pageSize);
+    }
     if (search.trim()) {
       params = params.set('search', search.trim());
     }

@@ -41,6 +41,22 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+legend {
+  padding: 0 0.25rem;
+  font-weight: 500;
+}
+
 .opcao,
 .botoes {
   grid-column: 1 / -1;

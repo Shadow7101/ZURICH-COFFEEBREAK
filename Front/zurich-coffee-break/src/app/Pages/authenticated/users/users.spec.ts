@@ -21,11 +21,16 @@ describe('Usuários', () => {
   let page: HTMLElement;
   let api: HttpTestingController;
 
-  async function setup(actions = [1, 2, 3, 4, 5], isAdministrator = true) {
+  async function setup(actions = [1, 2, 3, 4, 5], isAdministrator = true, links = false) {
     const access = {
       isAdministrator,
       menu: [],
-      permissions: actions.map((securityActionId) => ({ url: '/users', securityActionId })),
+      permissions: [
+        ...actions.map((securityActionId) => ({ url: '/users', securityActionId })),
+        ...(links ? ['/user-roles', '/user-units', '/user-teams'] : []).flatMap((url) =>
+          [3, 5].map((securityActionId) => ({ url, securityActionId })),
+        ),
+      ],
     };
     await TestBed.configureTestingModule({
       imports: [UsersPage],
@@ -184,6 +189,76 @@ describe('Usuários', () => {
     await answerList();
 
     expect(page.querySelector('.informacao')?.textContent).toContain('Usuário cadastrado');
+  });
+
+  function answerOptions() {
+    api
+      .expectOne((r) => r.url === '/api/roles')
+      .flush({ items: [{ id: 'vendas', name: 'Vendas' }] });
+    api.expectOne((r) => r.url === '/api/units').flush({ items: [{ id: 'sul', name: 'Sul' }] });
+    api.expectOne((r) => r.url === '/api/teams').flush({ items: [] });
+  }
+
+  const check = (group: string, id: string) =>
+    click(page.querySelector(`[data-group="${group}"] input[value="${id}"]`));
+
+  it('grava os vínculos marcados e retira os desmarcados', async () => {
+    await setup(undefined, true, true);
+    await answerList();
+    await click(rows()[0].querySelector('.editar'));
+    answerOptions();
+    api.expectOne('/api/users/ana').flush({
+      firstName: 'Ana',
+      lastName: 'Silva',
+      email: 'ana@empresa.com',
+      position: 'Analista',
+      version: 'AAAAAAAAB9E=',
+      roles: [],
+      units: [{ id: 'sul', name: 'Sul' }],
+      teams: [],
+    });
+    await settle();
+
+    await check('roles', 'vendas');
+    await check('units', 'sul');
+    await click(page.querySelector('button[type="submit"]'));
+    api.expectOne((r) => r.method === 'PUT').flush(null, { status: 204, statusText: 'x' });
+
+    const add = api.expectOne('/api/user-roles');
+    expect(add.request.body).toEqual({ userId: 'ana', roleId: 'vendas' });
+    add.flush({});
+    const remove = api.expectOne('/api/user-units/ana/sul');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null);
+    await settle();
+    await answerList();
+
+    expect(page.querySelector('.informacao')?.textContent).toContain('Alterações salvas');
+  });
+
+  it('avisa quando o usuário é criado mas um vínculo é recusado', async () => {
+    await setup(undefined, true, true);
+    await answerList();
+    await click(page.querySelector('.principal'));
+    answerOptions();
+    await settle();
+
+    await type('#firstName', 'Caio');
+    await type('#lastName', 'Lima');
+    await type('#email', 'caio@empresa.com');
+    await type('#position', 'Analista');
+    await type('#password', 'Inicial@1');
+    await check('roles', 'vendas');
+    await click(page.querySelector('button[type="submit"]'));
+
+    api.expectOne((r) => r.url === '/api/users' && r.method === 'POST').flush({ id: 'caio' });
+    api
+      .expectOne('/api/user-roles')
+      .flush({ detail: 'Sem permissão.' }, { status: 403, statusText: 'x' });
+    await settle();
+    await answerList();
+
+    expect(page.querySelector('.aviso')?.textContent).toContain('nem todos os vínculos');
   });
 
   it('altera mantendo a senha e devolvendo a versão lida', async () => {

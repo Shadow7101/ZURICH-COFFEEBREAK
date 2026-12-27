@@ -1,0 +1,86 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize, Observable } from 'rxjs';
+import { Access } from '../../../Services/access';
+import { errorMessage } from '../../../Services/error-message';
+import { Roles } from '../../../Services/roles';
+
+/** Cadastro e alteração. Os limites acompanham os do RoleRequest da API. */
+@Component({
+  imports: [ReactiveFormsModule],
+  selector: 'app-role-form',
+  styleUrls: ['../content.css', '../form.css'],
+  templateUrl: './role-form.html',
+})
+export class RoleForm implements OnInit {
+  private readonly roles = inject(Roles);
+  private readonly access = inject(Access);
+  private readonly formBuilder = inject(NonNullableFormBuilder);
+
+  /** Vazio para um cadastro novo. */
+  readonly roleId = input('');
+  readonly saved = output<void>();
+  readonly cancelled = output<void>();
+
+  protected readonly form = this.formBuilder.group({
+    name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
+    description: ['', Validators.maxLength(255)],
+    isSystem: false,
+  });
+
+  /** Só o Administrador marca um perfil como de sistema. */
+  protected readonly canSetSystem = computed(() => !!this.access.data()?.isAdministrator);
+  protected readonly ready = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly notice = signal('');
+  private version: string | undefined;
+
+  ngOnInit(): void {
+    const id = this.roleId();
+    if (!id) {
+      this.ready.set(true);
+      return;
+    }
+
+    this.roles.get(id).subscribe({
+      next: (role) => {
+        this.version = role.version;
+        this.form.patchValue({
+          name: role.name,
+          description: role.description ?? '',
+          isSystem: role.isSystem,
+        });
+        this.ready.set(true);
+      },
+      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+    });
+  }
+
+  protected invalidName(): boolean {
+    const control = this.form.controls.name;
+    return control.invalid && control.touched;
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    if (this.pending()) {
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    const data = { ...value, description: value.description || null, version: this.version };
+    const id = this.roleId();
+    const call: Observable<unknown> = id ? this.roles.update(id, data) : this.roles.create(data);
+
+    this.notice.set('');
+    this.pending.set(true);
+    call.pipe(finalize(() => this.pending.set(false))).subscribe({
+      next: () => this.saved.emit(),
+      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+    });
+  }
+}

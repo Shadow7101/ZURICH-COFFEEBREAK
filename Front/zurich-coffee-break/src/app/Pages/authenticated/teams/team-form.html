@@ -1,0 +1,42 @@
+<h1>{{ teamId() ? 'Editar equipe' : 'Nova equipe' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="80" />
+      @if (invalid('name')) {
+        <small class="erro">Informe o nome, com ao menos 2 caracteres.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="unitId">Unidade</label>
+      <select id="unitId" formControlName="unitId">
+        <option value="" disabled>Escolha uma unidade</option>
+        @for (item of unitOptions(); track item.id) {
+          <option [value]="item.id">{{ item.name }}</option>
+        }
+      </select>
+      @if (invalid('unitId')) {
+        <small class="erro">Escolha a unidade.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="description">Descrição</label>
+      <input id="description" formControlName="description" maxlength="255" />
+    </div>
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

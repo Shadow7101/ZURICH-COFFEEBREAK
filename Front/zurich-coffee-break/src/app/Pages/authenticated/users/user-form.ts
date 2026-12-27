@@ -1,12 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, Observable } from 'rxjs';
+import { catchError, concat, finalize, forkJoin, map, Observable, of, switchMap, toArray } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
 import { PASSWORD_RULE, passwordPolicy } from '../../../Services/password-policy';
-import { PROTECTED_USER_ID, Users } from '../../../Services/users';
+import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
+import { Link, LinkOption, LINKS, UserLinks } from '../../../Services/user-links';
+import { PROTECTED_USER_ID, UserDetail, Users } from '../../../Services/users';
+
+const CREATE = 3;
+const DELETE = 5;
+
+interface Group {
+  link: Link;
+  options: LinkOption[];
+}
 
 type Field = 'firstName' | 'lastName' | 'email' | 'position' | 'password';
 
@@ -19,13 +29,15 @@ type Field = 'firstName' | 'lastName' | 'email' | 'position' | 'password';
 })
 export class UserForm implements OnInit {
   private readonly users = inject(Users);
+  private readonly links = inject(UserLinks);
   private readonly auth = inject(Auth);
   private readonly access = inject(Access);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
   /** Vazio para um cadastro novo. */
   readonly userId = input('');
-  readonly saved = output<void>();
+  /** Emite o aviso sobre vínculos recusados, ou vazio. */
+  readonly saved = output<string>();
   readonly cancelled = output<void>();
 
   protected readonly rule = PASSWORD_RULE;
@@ -44,6 +56,11 @@ export class UserForm implements OnInit {
   protected readonly notice = signal('');
   private version: string | undefined;
 
+  protected readonly groups = signal<Group[]>([]);
+  /** Vínculos gravados e marcados na tela, como "chave:id". */
+  private readonly linked = new Set<string>();
+  private readonly checked = signal(new Set<string>());
+
   /** A própria senha é trocada em "Trocar senha", que exige a atual. */
   protected readonly isSelf = computed(() => this.userId() === this.auth.user()?.id);
   /** Só um administrador marca outro, e o Admin do sistema não perde o perfil. */
@@ -56,18 +73,82 @@ export class UserForm implements OnInit {
     if (!id) {
       this.form.controls.password.addValidators(Validators.required);
       this.form.controls.password.updateValueAndValidity();
-      this.ready.set(true);
-      return;
     }
 
-    this.users.get(id).subscribe({
-      next: ({ version, ...user }) => {
-        this.version = version;
-        this.form.patchValue(user);
+    forkJoin({
+      user: id ? this.users.get(id) : of<UserDetail | null>(null),
+      // Sem poder vincular não há o que oferecer; sem poder listar, ficam só os atuais.
+      options: forkJoin(
+        LINKS.map((link) =>
+          this.allowed(link, CREATE)
+            ? this.links.options(link).pipe(catchError(() => of<LinkOption[]>([])))
+            : of<LinkOption[]>([]),
+        ),
+      ),
+    }).subscribe({
+      next: ({ user, options }) => {
+        if (user) {
+          this.version = user.version;
+          this.form.patchValue(user);
+        }
+        this.groups.set(
+          LINKS.map((link, index) => {
+            const current = user?.[link.key] ?? [];
+            current.forEach((item) => this.linked.add(`${link.key}:${item.id}`));
+            const missing = current.filter((c) => !options[index].some((o) => o.id === c.id));
+            return {
+              link,
+              options: [...options[index], ...missing].filter(
+                (o) => o.id !== ADMINISTRATOR_ROLE_ID,
+              ),
+            };
+          }).filter((group) => group.options.length),
+        );
+        this.checked.set(new Set(this.linked));
         this.ready.set(true);
       },
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
+  }
+
+  protected isChecked(link: Link, id: string): boolean {
+    return this.checked().has(`${link.key}:${id}`);
+  }
+
+  /** Vincular exige criar; desvincular exige excluir. */
+  protected locked(link: Link, id: string): boolean {
+    return !this.allowed(link, this.linked.has(`${link.key}:${id}`) ? DELETE : CREATE);
+  }
+
+  protected toggle(link: Link, id: string, checked: boolean): void {
+    this.checked.update((current) => {
+      const next = new Set(current);
+      if (checked) {
+        next.add(`${link.key}:${id}`);
+      } else {
+        next.delete(`${link.key}:${id}`);
+      }
+      return next;
+    });
+  }
+
+  private allowed(link: Link, action: number): boolean {
+    return !!this.access
+      .data()
+      ?.permissions.some((p) => p.url === link.url && p.securityActionId === action);
+  }
+
+  private linkCalls(userId: string): Observable<unknown>[] {
+    return this.groups().flatMap(({ link, options }) =>
+      options.flatMap(({ id }) => {
+        const before = this.linked.has(`${link.key}:${id}`);
+        const now = this.isChecked(link, id);
+        if (before === now) {
+          return [];
+        }
+        return [now ? this.links.add(link, userId, id) : this.links.remove(link, userId, id)];
+      }),
+    );
   }
 
   protected invalid(name: Field): boolean {
@@ -87,18 +168,39 @@ export class UserForm implements OnInit {
     const value = this.form.getRawValue();
     const data = { ...value, password: value.password || null, version: this.version };
     const id = this.userId();
-    const call: Observable<unknown> = id ? this.users.update(id, data) : this.users.create(data);
+    const save: Observable<string> = id
+      ? this.users.update(id, data).pipe(map(() => id))
+      : this.users.create(data).pipe(map((created) => created.id));
 
     this.notice.set('');
     this.pending.set(true);
-    call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => {
-        if (this.isSelf()) {
-          this.auth.reload(); // o nome no cabeçalho pode ter mudado
-        }
-        this.saved.emit();
-      },
-      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
-    });
+    save
+      .pipe(
+        switchMap((userId) => {
+          const calls = this.linkCalls(userId);
+          if (!calls.length) {
+            return of('');
+          }
+          // A conta já foi gravada: uma recusa aqui não pode reabrir o cadastro.
+          return concat(...calls).pipe(
+            toArray(),
+            map(() => ''),
+            catchError((error: HttpErrorResponse) =>
+              of(`Os dados foram salvos, mas nem todos os vínculos: ${errorMessage(error)}`),
+            ),
+          );
+        }),
+        finalize(() => this.pending.set(false)),
+      )
+      .subscribe({
+        next: (warning) => {
+          if (this.isSelf()) {
+            this.auth.reload(); // o nome no cabeçalho pode ter mudado
+            this.access.reload(); // e os vínculos mudam as permissões
+          }
+          this.saved.emit(warning);
+        },
+        error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+      });
   }
 }

@@ -203,8 +203,9 @@ export class UsersPage {
     this.editing.set(id);
   }
 
-  protected saved(): void {
+  protected saved(warning: string): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Usuário cadastrado.');
+    this.notice.set(warning);
     this.editing.set(null);
     this.load();
   }

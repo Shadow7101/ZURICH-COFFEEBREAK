@@ -1,0 +1,36 @@
+<h1>{{ roleId() ? 'Editar perfil' : 'Novo perfil' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="80" />
+      @if (invalidName()) {
+        <small class="erro">Informe o nome, com ao menos 3 caracteres.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="description">Descrição</label>
+      <input id="description" formControlName="description" maxlength="255" />
+    </div>
+
+    @if (canSetSystem()) {
+      <label class="opcao">
+        <input type="checkbox" formControlName="isSystem" />
+        Perfil de sistema (só o Administrador altera)
+      </label>
+    }
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

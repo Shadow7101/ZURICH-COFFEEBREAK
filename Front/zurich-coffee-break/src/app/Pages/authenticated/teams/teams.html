@@ -1,0 +1,106 @@
+@if (editing() !== null) {
+  <app-team-form [teamId]="editing()!" (saved)="saved()" (cancelled)="editing.set(null)" />
+} @else {
+  <div class="titulo">
+    <h1>Equipes</h1>
+    @if (canCreate()) {
+      <button type="button" class="principal" (click)="open('')">Nova equipe</button>
+    }
+  </div>
+
+  <input
+    type="search"
+    class="busca"
+    aria-label="Buscar equipes"
+    placeholder="Buscar por nome ou unidade"
+    maxlength="100"
+    [value]="query().search"
+    (input)="search($any($event.target).value)"
+  />
+
+  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
+
+  @if (result(); as page) {
+    <div class="tabela" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            @for (column of columns; track column.key) {
+              <th
+                [attr.aria-sort]="
+                  query().sort === column.key
+                    ? query().descending
+                      ? 'descending'
+                      : 'ascending'
+                    : null
+                "
+              >
+                <button type="button" class="ordenar" (click)="sortBy(column.key)">
+                  {{ column.label }}
+                  @if (query().sort === column.key) {
+                    <span aria-hidden="true">{{ query().descending ? '▼' : '▲' }}</span>
+                  }
+                </button>
+              </th>
+            }
+            <th>Criada por</th>
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (team of page.items; track team.id) {
+            <tr>
+              <td>{{ team.name }}</td>
+              <td>{{ team.unitName }}</td>
+              <td>{{ team.createdByName }}</td>
+              <td class="acoes">
+                @if (canEdit()) {
+                  <button type="button" class="editar" (click)="open(team.id)">Editar</button>
+                }
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="pending() === team.id"
+                    (click)="ask(team)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="suave">Nenhuma equipe encontrada.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paginacao">
+      <span class="suave">{{ page.totalCount }} equipe(s)</span>
+      <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
+        Anterior
+      </button>
+      <span>Página {{ page.page }} de {{ page.totalPages || 1 }}</span>
+      <button type="button" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">
+        Próxima
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="suave">Carregando…</p>
+  }
+}
+
+@if (confirming(); as team) {
+  <app-confirm-dialog
+    heading="Excluir equipe"
+    [message]="'Excluir ' + team.name + '? A ação não pode ser desfeita pela tela.'"
+    action="Excluir"
+    [danger]="true"
+    (confirmed)="remove(team)"
+    (cancelled)="confirming.set(null)"
+  />
+}

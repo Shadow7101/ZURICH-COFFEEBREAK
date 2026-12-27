@@ -1,5 +1,5 @@
 @if (editing() !== null) {
-  <app-user-form [userId]="editing()!" (saved)="saved()" (cancelled)="editing.set(null)" />
+  <app-user-form [userId]="editing()!" (saved)="saved($event)" (cancelled)="editing.set(null)" />
 } @else {
   <div class="titulo">
     <h1>Usuários</h1>

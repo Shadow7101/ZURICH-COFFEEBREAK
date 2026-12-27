@@ -63,6 +63,24 @@
       </label>
     }
 
+    @for (group of groups(); track group.link.key) {
+      <fieldset [attr.data-group]="group.link.key">
+        <legend>{{ group.link.title }}</legend>
+        @for (item of group.options; track item.id) {
+          <label class="opcao">
+            <input
+              type="checkbox"
+              [value]="item.id"
+              [checked]="isChecked(group.link, item.id)"
+              [disabled]="locked(group.link, item.id)"
+              (change)="toggle(group.link, item.id, $any($event.target).checked)"
+            />
+            {{ item.name }}
+          </label>
+        }
+      </fieldset>
+    }
+
     <div class="botoes">
       <button type="submit" class="principal" [disabled]="pending()">
         {{ pending() ? 'Salvando…' : 'Salvar' }}
