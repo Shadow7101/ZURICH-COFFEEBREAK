@@ -3,9 +3,12 @@
 } @else {
   <div class="titulo">
     <h1>Módulos</h1>
-    @if (canCreate()) {
-      <button type="button" class="principal" (click)="open('')">Novo módulo</button>
-    }
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open('')">Novo módulo</button>
+      }
+    </div>
   </div>
 
   <input

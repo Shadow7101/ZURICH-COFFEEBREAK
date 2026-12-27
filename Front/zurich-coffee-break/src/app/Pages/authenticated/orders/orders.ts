@@ -88,6 +88,12 @@ export class OrdersPage {
     this.reload.next(delay);
   }
 
+  /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
+  protected refresh(): void {
+    this.notice.set('');
+    this.reload.next(0);
+  }
+
   protected open(id: string): void {
     this.notice.set('');
     this.editing.set(id);

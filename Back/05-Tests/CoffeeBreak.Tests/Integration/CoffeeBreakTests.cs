@@ -203,6 +203,28 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Feriado_cadastrado_adia_a_data_minima()
+    {
+        var s = await Arrange();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        // Um feriado não pode afetar os outros testes: todos usam eventos a 20 dias.
+        var event_ = OrderRules.EarliestEventDate(today, 3);
+        var id = await s.Facilities.Api.Create("api/orders", Header(s, date: event_));
+        Assert.DoesNotContain((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+
+        var day = today.AddDays(1);
+        while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            day = day.AddDays(1);
+        await s.Facilities.Api.Post("api/holidays", new { date = day, name = "Feriado" }, HttpStatusCode.Forbidden);
+        var holiday = await Admin.Create("api/holidays", new { date = day, name = "Feriado de teste" });
+        await Admin.Post("api/holidays", new { date = day, name = "Repetido" }, HttpStatusCode.BadRequest);
+        Assert.Contains((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+
+        await Admin.Delete($"api/holidays/{holiday}");
+        Assert.DoesNotContain((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+    }
+
+    [Fact]
     public async Task Cancela_e_clona()
     {
         var s = await Arrange();

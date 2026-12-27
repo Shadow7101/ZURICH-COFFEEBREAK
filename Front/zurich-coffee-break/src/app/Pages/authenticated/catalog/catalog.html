@@ -11,9 +11,12 @@
 } @else {
   <div class="titulo">
     <h1>{{ config.title }}</h1>
-    @if (canCreate()) {
-      <button type="button" class="principal" (click)="open('')">{{ config.newLabel }}</button>
-    }
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open('')">{{ config.newLabel }}</button>
+      }
+    </div>
   </div>
 
   <div class="filtros">

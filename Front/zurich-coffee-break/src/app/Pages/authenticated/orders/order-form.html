@@ -12,6 +12,32 @@
 <p class="informacao" role="status">{{ info() }}</p>
 <p class="aviso" role="alert">{{ notice() }}</p>
 
+<ng-template #actions>
+  @if (can('submit')) {
+    <button type="button" class="principal" [disabled]="pending()" (click)="asking.set('submit')">
+      Enviar para aprovação
+    </button>
+  }
+  @if (can('approve')) {
+    <button type="button" class="principal" [disabled]="pending()" (click)="asking.set('approve')">
+      Aprovar
+    </button>
+  }
+  @if (can('reject')) {
+    <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('reject')">
+      Rejeitar
+    </button>
+  }
+  @if (can('cancel')) {
+    <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('cancel')">
+      Cancelar
+    </button>
+  }
+  @if (can('clone')) {
+    <button type="button" [disabled]="pending()" (click)="clone()">Clonar</button>
+  }
+</ng-template>
+
 @if (ready()) {
   @if (order()?.issues?.length) {
     <ul class="aviso" aria-label="Problemas a corrigir">
@@ -72,21 +98,42 @@
       </div>
       <div class="campo">
         <label for="eventDate">Data</label>
-        <input id="eventDate" type="date" formControlName="eventDate" />
+        <app-masked-field kind="date" inputId="eventDate" formControlName="eventDate" />
         <small class="suave">
-          Antecedência mínima de 3 dias úteis; feriados não são considerados.
+          Antecedência mínima de 3 dias úteis; fins de semana e feriados cadastrados não contam.
         </small>
       </div>
       <div class="campo">
         <label for="eventStartTime">Hora</label>
-        <input id="eventStartTime" type="time" formControlName="eventStartTime" />
+        <app-masked-field kind="time" inputId="eventStartTime" formControlName="eventStartTime" />
       </div>
-      <div class="campo">
-        <label for="quantityOfPerson">Participantes</label>
-        <input id="quantityOfPerson" type="number" min="1" formControlName="quantityOfPerson" />
+      <div class="lado-a-lado">
+        <div class="campo">
+          <label for="quantityOfPerson">Participantes</label>
+          <input id="quantityOfPerson" type="number" min="1" formControlName="quantityOfPerson" />
+        </div>
+        <div class="campo">
+          <label for="totalAmount">Valor total</label>
+          <input id="totalAmount" [value]="money(order()?.totalAmount ?? 0)" readonly />
+        </div>
+        <div class="campo">
+          <label for="itemCount">Itens</label>
+          <input id="itemCount" [value]="order()?.items?.length ?? 0" readonly />
+        </div>
+        <div class="campo">
+          <label for="createdAt">Criado em</label>
+          <input id="createdAt" [value]="order() ? when(order()!.createdAt) : '—'" readonly />
+        </div>
       </div>
       <div class="botoes">
-        <button type="submit" class="principal" [disabled]="pending()">Salvar rascunho</button>
+        <button type="submit" class="principal" [disabled]="pending()">Salvar</button>
+        <button type="button" [disabled]="pending()" (click)="save(true)">Salvar e fechar</button>
+        @if (can('edit') && itemsReady()) {
+          <button type="button" [disabled]="pending()" (click)="openItem(null)">
+            Adicionar item
+          </button>
+        }
+        <ng-container [ngTemplateOutlet]="actions" />
       </div>
     </form>
   } @else if (order(); as current) {
@@ -140,26 +187,14 @@
                   <small class="aviso">{{ item.issue }}</small>
                 }
               </td>
-              <td>
-                @if (can('edit') && itemsReady()) {
-                  <input
-                    #quantity
-                    type="number"
-                    min="1"
-                    [attr.aria-label]="'Quantidade de ' + item.productName"
-                    [value]="item.quantity"
-                    (change)="changeItem(item, quantity)"
-                  />
-                } @else {
-                  {{ item.quantity }}
-                }
-              </td>
+              <td>{{ item.quantity }}</td>
               <td>{{ item.maximumQuantity }}</td>
               <td>{{ money(item.unitPrice) }}</td>
               <td>{{ money(item.totalPrice) }}</td>
               <td class="acoes">
                 @if (can('edit') && itemsReady()) {
-                  <button type="button" class="excluir" (click)="removeItem(item)">Remover</button>
+                  <button type="button" (click)="openItem(item)">Editar</button>
+                  <button type="button" class="excluir" (click)="askRemove(item)">Remover</button>
                 }
               </td>
             </tr>
@@ -178,66 +213,11 @@
       </table>
     </div>
 
-    @if (can('edit') && itemsReady()) {
-      <div class="filtros">
-        <select #product class="filtro" aria-label="Produto">
-          <option value="">Selecione o produto</option>
-          @for (option of products(); track option.id) {
-            <option [value]="option.id">
-              {{ option.name }} - {{ money(option.unitPrice!) }} (até
-              {{ option.quantityPerPerson }} por pessoa)
-            </option>
-          }
-        </select>
-        <input
-          #amount
-          type="number"
-          min="1"
-          class="busca"
-          aria-label="Quantidade"
-          placeholder="Quantidade"
-        />
-        <button type="button" [disabled]="pending()" (click)="addItem(product, amount)">
-          Adicionar item
-        </button>
+    @if (!editable()) {
+      <div class="botoes">
+        <ng-container [ngTemplateOutlet]="actions" />
       </div>
     }
-
-    <div class="botoes">
-      @if (can('submit')) {
-        <button
-          type="button"
-          class="principal"
-          [disabled]="pending()"
-          (click)="asking.set('submit')"
-        >
-          Enviar para aprovação
-        </button>
-      }
-      @if (can('approve')) {
-        <button
-          type="button"
-          class="principal"
-          [disabled]="pending()"
-          (click)="asking.set('approve')"
-        >
-          Aprovar
-        </button>
-      }
-      @if (can('reject')) {
-        <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('reject')">
-          Rejeitar
-        </button>
-      }
-      @if (can('cancel')) {
-        <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('cancel')">
-          Cancelar pedido
-        </button>
-      }
-      @if (can('clone')) {
-        <button type="button" [disabled]="pending()" (click)="clone()">Clonar</button>
-      }
-    </div>
 
     @if (history().length) {
       <h2>Histórico</h2>
@@ -254,6 +234,29 @@
       </ul>
     }
   }
+}
+
+@if (itemDialog(); as dialog) {
+  <app-item-dialog
+    [item]="dialog.item"
+    [products]="products()"
+    [participants]="order()?.quantityOfPerson"
+    [error]="notice()"
+    [pending]="pending()"
+    (confirmed)="saveItem($event)"
+    (cancelled)="closeItem()"
+  />
+}
+
+@if (removing(); as item) {
+  <app-confirm-dialog
+    heading="Remover item"
+    [message]="'Remover ' + item.productName + ' do pedido?'"
+    action="Remover"
+    [danger]="true"
+    (confirmed)="removeItem(item)"
+    (cancelled)="removing.set(null)"
+  />
 }
 
 @switch (asking()) {

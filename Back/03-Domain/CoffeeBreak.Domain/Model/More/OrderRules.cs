@@ -28,16 +28,16 @@ public static partial class OrderRules
 
     /// <summary>
     /// Primeira data de evento aceita: entre a submissão e o evento precisa haver a quantidade pedida de dias úteis
-    /// (segunda a sexta; feriados não são considerados), sem contar os dois extremos.
+    /// (segunda a sexta, fora os feriados), sem contar os dois extremos.
     /// </summary>
-    public static DateOnly EarliestEventDate(DateOnly submission, int businessDays)
+    public static DateOnly EarliestEventDate(DateOnly submission, int businessDays, IReadOnlySet<DateOnly>? holidays = null)
     {
         var date = submission;
         var counted = 0;
         while (counted < businessDays)
         {
             date = date.AddDays(1);
-            if (date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            if (date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && holidays?.Contains(date) != true)
                 counted++;
         }
         return date.AddDays(1);

@@ -3,6 +3,7 @@ import {
   BRANDS,
   CATEGORIES,
   EVENT_LOCATIONS,
+  HOLIDAYS,
   PRODUCTS,
   SUPPLIERS,
 } from './Pages/authenticated/catalog/catalog-config';
@@ -104,6 +105,14 @@ export const routes: Routes = [
         canActivate: [resourceGuard],
         loadComponent: () =>
           import('./Pages/authenticated/states/states').then((m) => m.StatesPage),
+      },
+      {
+        path: 'holidays',
+        title: 'Feriados',
+        canActivate: [resourceGuard],
+        data: { config: HOLIDAYS },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
         path: 'brands',

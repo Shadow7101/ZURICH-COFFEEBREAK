@@ -26,6 +26,14 @@ public class OrderRulesTests
     public void Antecedencia_conta_tres_dias_uteis_completos(string submission, string earliest)
         => Assert.Equal(DateOnly.Parse(earliest), OrderRules.EarliestEventDate(DateOnly.Parse(submission), 3));
 
+    [Fact]
+    public void Feriado_nao_conta_como_dia_util()
+    {
+        // Sexta 01/01/2027 é feriado: os três dias úteis passam a ser 31/12, 04/01 e 05/01.
+        var holidays = new HashSet<DateOnly> { new(2027, 1, 1) };
+        Assert.Equal(new DateOnly(2027, 1, 6), OrderRules.EarliestEventDate(new DateOnly(2026, 12, 30), 3, holidays));
+    }
+
     [Theory]
     [InlineData("11.222.333/0001-81", true)]
     [InlineData("12.ABC.345/01DE-35", true)]

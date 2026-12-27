@@ -16,7 +16,7 @@ const CREATE = 3;
 const UPDATE = 4;
 const DELETE = 5;
 
-/** Listagem dos cadastros do Coffee Break, configurada pela rota. */
+/** Listagem dos cadastros de tela única, configurada pela rota. */
 @Component({
   imports: [ConfirmDialog, CatalogForm],
   selector: 'app-catalog',
@@ -32,7 +32,7 @@ export class CatalogPage {
   protected readonly query = signal<Record<string, string | number | boolean>>({
     page: 1,
     search: '',
-    sort: 'name',
+    sort: this.config.sort ?? 'name',
     descending: false,
   });
   protected readonly result = signal<Page<Row> | null>(null);
@@ -100,6 +100,9 @@ export class CatalogPage {
     if (column.format === 'money') {
       return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
+    if (column.format === 'date') {
+      return String(value).split('-').reverse().join('/');
+    }
     return value === null || value === undefined ? '' : String(value);
   }
 
@@ -118,6 +121,13 @@ export class CatalogPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
+  protected refresh(): void {
+    this.notice.set('');
+    this.info.set('');
+    this.load();
   }
 
   protected open(id: string): void {

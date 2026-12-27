@@ -167,6 +167,7 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
+| `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |
 | `/api/user-roles`, `/api/user-units`, `/api/user-teams` | Chave composta `{userId}/{id}`; a listagem filtra por `roleId`, `unitId` ou `teamId`. |

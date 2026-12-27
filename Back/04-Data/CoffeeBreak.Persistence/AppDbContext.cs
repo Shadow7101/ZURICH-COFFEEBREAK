@@ -1,4 +1,5 @@
 ﻿using CoffeeBreak.Domain.Model.Entities.Location;
+using CoffeeBreak.Domain.Model.Entities.Calendar;
 using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
 using CoffeeBreak.Domain.Model.Entities.Menu;
 using CoffeeBreak.Domain.Model.Entities.Security;
@@ -15,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     }
 
     #region [Coffee Break]
+    public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();

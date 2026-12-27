@@ -6,11 +6,12 @@ import { Access } from '../../../Services/access';
 import { Catalog } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { CatalogConfig, Field, Option } from './catalog-config';
+import { MaskedField } from '../orders/masked-field';
 import { SupplierLinks } from './supplier-links';
 
 /** Cadastro e alteração. Os limites acompanham os dos Request da API. */
 @Component({
-  imports: [ReactiveFormsModule, SupplierLinks],
+  imports: [ReactiveFormsModule, SupplierLinks, MaskedField],
   selector: 'app-catalog-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './catalog-form.html',

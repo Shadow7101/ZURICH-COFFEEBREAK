@@ -23,7 +23,7 @@ public static class ResourceKeys
         Resources = "/resources", Privileges = "/privileges", Scopes = "/scopes",
         SecurityActions = "/security-actions", UserRoles = "/user-roles", UserTeams = "/user-teams",
         UserUnits = "/user-units", UserTokens = "/user-tokens",
-        Countries = "/countries", States = "/states",
+        Countries = "/countries", States = "/states", Holidays = "/holidays",
         Orders = "/orders", Products = "/products", Suppliers = "/suppliers", EventLocations = "/event-locations",
         Brands = "/brands", Categories = "/categories", SupplierUnits = "/supplier-units", SupplierUsers = "/supplier-users";
 }

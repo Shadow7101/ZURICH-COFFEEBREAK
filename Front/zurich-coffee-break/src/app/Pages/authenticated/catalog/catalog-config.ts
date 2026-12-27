@@ -1,4 +1,4 @@
-/** Descrição das telas de cadastro do Coffee Break: uma só tela, configurada por recurso. */
+/** Descrição dos cadastros de tela única (Coffee Break e feriados), configurada por recurso. */
 
 export interface Option {
   id: string | number;
@@ -8,7 +8,7 @@ export interface Option {
 export interface Column {
   key: string;
   label: string;
-  format?: 'money' | 'active';
+  format?: 'money' | 'active' | 'date';
   /** A API só ordena pelos campos do item. */
   sortable?: boolean;
 }
@@ -16,7 +16,7 @@ export interface Column {
 export interface Field {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'email' | 'number' | 'select' | 'checkbox';
+  type: 'text' | 'textarea' | 'email' | 'number' | 'select' | 'checkbox' | 'date';
   required?: boolean;
   maxLength?: number;
   min?: number;
@@ -46,6 +46,8 @@ export interface CatalogConfig {
   columns: Column[];
   fields: Field[];
   filters?: Filter[];
+  /** Ordenação inicial; o padrão é o nome. */
+  sort?: string;
   /** A tela do fornecedor tem também as unidades atendidas e os usuários. */
   supplierLinks?: boolean;
 }
@@ -71,6 +73,23 @@ const named = (url: string, title: string, newLabel: string): CatalogConfig => (
 
 export const BRANDS = named('/brands', 'Marcas', 'Nova marca');
 export const CATEGORIES = named('/categories', 'Categorias', 'Nova categoria');
+
+export const HOLIDAYS: CatalogConfig = {
+  url: '/holidays',
+  title: 'Feriados',
+  newLabel: 'Novo feriado',
+  sort: 'date',
+  columns: [
+    { key: 'date', label: 'Data', format: 'date', sortable: true },
+    { key: 'name', label: 'Nome', sortable: true },
+    status,
+  ],
+  fields: [
+    { key: 'date', label: 'Data', type: 'date', required: true },
+    { key: 'name', label: 'Nome', type: 'text', required: true, maxLength: 80 },
+    active,
+  ],
+};
 
 export const SUPPLIERS: CatalogConfig = {
   url: '/suppliers',

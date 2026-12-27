@@ -55,7 +55,7 @@ Cada pedido registra o evento, o local de entrega, a unidade, a equipe, o fornec
 
 ### 1.2 Fora do escopo
 
-Pagamento, notas fiscais, estoque, acompanhamento de entrega em tempo real, integração com ERP, reserva de salas, orçamento por centro de custo, cupons, descontos, impostos, frete, múltiplas moedas, anexos, calendário de feriados e compra automática.
+Pagamento, notas fiscais, estoque, acompanhamento de entrega em tempo real, integração com ERP, reserva de salas, orçamento por centro de custo, cupons, descontos, impostos, frete, múltiplas moedas, anexos e compra automática.
 
 ## 2. Glossário
 
@@ -106,7 +106,7 @@ Um usuário interno pode acumular perfis. Um usuário de fornecedor não pode te
 
 | ID | Regra |
 |---|---|
-| RN-15 | **DA.** Antecedência mínima de **3 dias úteis completos** entre a submissão e o evento, sem contar o dia da submissão nem o do evento. |
+| RN-15 | **DA.** Antecedência mínima de **3 dias úteis completos** entre a submissão e o evento, sem contar o dia da submissão nem o do evento. Sábados, domingos e os feriados cadastrados não são dias úteis. |
 | RN-16 | **DA.** Um pedido pendente cuja data e hora do evento já passaram não pode mais ser aprovado; só rejeitado ou cancelado. |
 
 ### 4.3 Aprovação, cancelamento e edição
@@ -660,7 +660,7 @@ Com 61 pães de queijo, o item é recusado. Se os participantes caírem para 10,
 
 - Instantes de auditoria são gravados em UTC (`DateTime`), como no restante do sistema.
 - `EventDate` e `EventStartTime` são hora local e não são convertidos isoladamente.
-- **DA.** Fuso `America/Sao_Paulo` para todos os eventos; dias úteis de segunda a sexta. O sistema não tem calendário de feriados: eles **não são considerados**, e a tela informa isso.
+- **DA.** Fuso `America/Sao_Paulo` para todos os eventos; dias úteis de segunda a sexta, exceto os feriados ativos do cadastro (Administração → Feriados), que valem para todas as unidades.
 - "Hoje" é a data do servidor convertida para o fuso do evento.
 
 ```csharp
@@ -685,7 +685,7 @@ public static DateOnly EarliestEventDate(DateOnly submission, int businessDays)
 | Sexta, 08/01/2027 | 11, 12, 13 | Quinta, 14/01 |
 | Sábado, 09/01/2027 | 11, 12, 13 | Quinta, 14/01 |
 | Quinta, 28/01/2027 | 29/01, 01/02, 02/02 | Quarta, 03/02 |
-| Quarta, 30/12/2026 | 31/12, 01/01, 04/01 | Terça, 05/01 (01/01 conta, pois não há feriados) |
+| Quarta, 30/12/2026 | 31/12, 01/01, 04/01 | Terça, 05/01 (sem 01/01 cadastrado; com o feriado, o mínimo passa a 06/01) |
 
 O evento pode cair em fim de semana, desde que os 3 dias úteis estejam completos antes dele.
 
@@ -969,7 +969,7 @@ Todas em `Pages/authenticated`, seguindo o padrão de `/users`, com os estilos `
 - Trocar fornecedor ou unidade pede confirmação quando há itens.
 - Rejeitar e cancelar abrem diálogo com o campo de justificativa.
 - Nos preços de rascunho, indicar "estimado".
-- Junto à data, informar: "Antecedência mínima de 3 dias úteis; feriados não são considerados."
+- Junto à data, informar: "Antecedência mínima de 3 dias úteis; fins de semana e feriados cadastrados não contam."
 - A tela inicial mostra ao aprovador a quantidade de pedidos aguardando sua decisão.
 
 ## 16. Implementação no projeto
@@ -1070,7 +1070,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 5 | Sem aprovador possível, a submissão é bloqueada. | RN-22 |
 | 6 | Cancelar pedido aprovado usa o direito de Excluir. | RN-26 |
 | 7 | Evento já passado não pode ser aprovado. | RN-16 |
-| 8 | Sem feriados e com fuso único na versão inicial. | 10.2 |
+| 8 | Feriados de cadastro único (sem distinção por estado ou cidade) e fuso único. | 10.2 |
 | 9 | Fornecedores e produtos são visíveis a todas as unidades. | RN-32 |
 | 10 | Basta um aprovador por etapa, sem valor limite de alçada. | 11.4 |
 

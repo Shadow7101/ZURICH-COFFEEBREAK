@@ -3,9 +3,12 @@
 } @else {
   <div class="titulo">
     <h1>Usuários</h1>
-    @if (canCreate()) {
-      <button type="button" class="principal" (click)="open('')">Novo usuário</button>
-    }
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open('')">Novo usuário</button>
+      }
+    </div>
   </div>
 
   <input

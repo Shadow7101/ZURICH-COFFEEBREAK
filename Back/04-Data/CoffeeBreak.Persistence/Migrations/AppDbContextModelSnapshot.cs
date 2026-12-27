@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227224518_ModuloCoffeeBreak";
+    public override string LastMigrationId => "20261227235337_Feriados";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.HasSequence<int>("OrderNumbers");
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("HolidayId");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("Date")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("Holidays");
+            });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Approver", b =>
             {
@@ -1666,6 +1726,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Name = "Usuários do fornecedor",
                         RowVersion = new byte[0],
                         Url = "/supplier-users"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 5,
+                        Icon = "event",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550001"),
+                        Name = "Feriados",
+                        RowVersion = new byte[0],
+                        Url = "/holidays"
                     });
             });
 
@@ -2433,6 +2509,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 590, DateTimeKind.Unspecified).AddTicks(755),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Approver", b =>

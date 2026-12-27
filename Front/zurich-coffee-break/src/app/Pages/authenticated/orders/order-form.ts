@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,24 +18,36 @@ import {
 } from '../../../Services/orders';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ReasonDialog } from '../reason-dialog/reason-dialog';
+import { ItemChoice, ItemDialog } from './item-dialog';
+import { MaskedField } from './masked-field';
 
 type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
 
 /** Um pedido: edição do rascunho, itens, decisões e histórico. */
 @Component({
-  imports: [ReactiveFormsModule, ConfirmDialog, ReasonDialog],
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    ConfirmDialog,
+    ReasonDialog,
+    ItemDialog,
+    MaskedField,
+  ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
   styles: `
-    .filtros {
-      margin-top: 1rem;
+    .lado-a-lado {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1rem;
     }
-    .filtros select,
-    .filtros input {
-      width: auto;
+    .lado-a-lado .campo {
+      flex: 1 1 7rem;
     }
-    td input {
-      width: 7rem;
+    input[readonly] {
+      background: var(--cor-fundo);
+      color: var(--cor-texto-suave);
     }
     .botoes {
       display: flex;
@@ -84,6 +97,9 @@ export class OrderForm implements OnInit {
   protected readonly ready = signal(false);
   protected readonly pending = signal(false);
   protected readonly asking = signal<Ask>(null);
+  /** Modal de item aberto: `item` nulo para incluir um novo. */
+  protected readonly itemDialog = signal<{ item: OrderItemView | null } | null>(null);
+  protected readonly removing = signal<OrderItemView | null>(null);
   protected readonly notice = signal('');
   protected readonly info = signal('');
 
@@ -130,10 +146,14 @@ export class OrderForm implements OnInit {
     return !!order?.supplierId && order.supplierId === this.form.controls.supplierId.value;
   }
 
-  protected save(): void {
+  /** Se o salvamento em andamento deve voltar à lista; vale também após a confirmação de troca. */
+  private closeAfterSave = false;
+
+  protected save(close = false): void {
+    this.closeAfterSave = close;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.notice.set('Confira o título, a unidade e os participantes.');
+      this.notice.set('Confira o título, a unidade, a data, a hora e os participantes.');
       return;
     }
     const order = this.order();
@@ -150,10 +170,16 @@ export class OrderForm implements OnInit {
     this.asking.set(null);
     const id = this.orderId();
     if (!id) {
-      this.run(this.orders.create(this.data()), (result) => this.opened.emit(result.id));
+      this.run(this.orders.create(this.data()), (result) =>
+        this.closeAfterSave ? this.closed.emit() : this.opened.emit(result.id),
+      );
       return;
     }
     this.run(this.orders.update(id, this.data()), () => {
+      if (this.closeAfterSave) {
+        this.closed.emit();
+        return;
+      }
       this.info.set('Rascunho salvo.');
       this.load(id);
     });
@@ -161,6 +187,11 @@ export class OrderForm implements OnInit {
 
   protected submit(): void {
     this.asking.set(null);
+    if (this.form.dirty && this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.notice.set('Confira o título, a unidade, a data, a hora e os participantes.');
+      return;
+    }
     const id = this.orderId();
     // Grava o que está na tela e submete a versão resultante.
     const saved: Observable<string> = this.form.dirty
@@ -196,34 +227,41 @@ export class OrderForm implements OnInit {
     this.run(this.orders.clone(this.orderId()), (result) => this.opened.emit(result.id));
   }
 
-  protected addItem(product: HTMLSelectElement, quantity: HTMLInputElement): void {
-    const amount = Number(quantity.value);
-    if (!product.value || !Number.isInteger(amount) || amount < 1) {
-      this.notice.set('Escolha o produto e informe a quantidade.');
+  protected openItem(item: OrderItemView | null): void {
+    this.notice.set('');
+    this.info.set('');
+    this.itemDialog.set({ item });
+  }
+
+  protected closeItem(): void {
+    this.notice.set('');
+    this.itemDialog.set(null);
+  }
+
+  protected saveItem({ productId, quantity }: ItemChoice): void {
+    const item = this.itemDialog()?.item;
+    if (item && item.quantity === quantity) {
+      this.closeItem();
       return;
     }
-    const call = this.orders.addItem(this.orderId(), product.value, amount, this.order()!.version);
+    const { version } = this.order()!;
+    const call = item
+      ? this.orders.changeItem(this.orderId(), item.id, quantity, version)
+      : this.orders.addItem(this.orderId(), productId, quantity, version);
     this.run(call, (order) => {
-      product.value = '';
-      quantity.value = '';
       this.order.set(order);
+      this.itemDialog.set(null);
     });
   }
 
-  protected changeItem(item: OrderItemView, input: HTMLInputElement): void {
-    const amount = Number(input.value);
-    if (amount === item.quantity || !Number.isInteger(amount) || amount < 1) {
-      input.value = String(item.quantity);
-      return;
-    }
-    this.run(
-      this.orders.changeItem(this.orderId(), item.id, amount, this.order()!.version),
-      (order) => this.order.set(order),
-      () => (input.value = String(item.quantity)),
-    );
+  protected askRemove(item: OrderItemView): void {
+    this.notice.set('');
+    this.info.set('');
+    this.removing.set(item);
   }
 
   protected removeItem(item: OrderItemView): void {
+    this.removing.set(null);
     this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) =>
       this.order.set(order),
     );

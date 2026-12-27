@@ -139,6 +139,13 @@ export class ModulesPage {
       });
   }
 
+  /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
+  protected refresh(): void {
+    this.notice.set('');
+    this.info.set('');
+    this.load();
+  }
+
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');

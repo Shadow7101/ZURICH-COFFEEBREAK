@@ -551,7 +551,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
         if (order.EventDate is { } date)
         {
-            var earliest = OrderRules.EarliestEventDate(DateOnly.FromDateTime(LocalNow), settings.MinimumBusinessDays);
+            var today = DateOnly.FromDateTime(LocalNow);
+            var holidays = await context.Holidays.Where(x => !x.IsDeleted && x.IsActive && x.Date > today)
+                .Select(x => x.Date).ToListAsync(cancellationToken);
+            var earliest = OrderRules.EarliestEventDate(today, settings.MinimumBusinessDays, holidays.ToHashSet());
             if (date < earliest)
                 problems.Add($"A data mínima para este pedido é {earliest:dd/MM/yyyy}.");
         }

@@ -1,3 +1,7 @@
+using CoffeeBreak.Application.Calendar;
+using CoffeeBreak.Domain.Interfaces.Repositories.Calendar;
+using CoffeeBreak.Domain.Model.DTO.Calendar;
+using CoffeeBreak.Persistence.Repositories.Calendar;
 ﻿using CoffeeBreak.Application.Security;
 using CoffeeBreak.Application.Common;
 using CoffeeBreak.Application.Security.Authorization;
@@ -125,6 +129,12 @@ public static class DependencyInjection
         services.AddScoped<IUserTokensRepository, UserTokenRepository>();
         services.AddCrud<UserTokenRequest, UserTokenResponse, UserTokenShort, Guid, UserTokensServiceAuthorization>(
             sp => sp.GetRequiredService<IUserTokensRepository>(), sessionData: true);
+        #endregion
+
+        #region [Calendar]
+        services.AddScoped<IHolidaysRepository, HolidayRepository>();
+        services.AddCrud<HolidayRequest, HolidayResponse, HolidayShort, Guid, HolidaysServiceAuthorization>(
+            sp => sp.GetRequiredService<IHolidaysRepository>());
         #endregion
 
         #region [Coffee Break]

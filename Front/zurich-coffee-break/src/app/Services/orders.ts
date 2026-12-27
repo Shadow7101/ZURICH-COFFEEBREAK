@@ -56,6 +56,7 @@ export interface Order extends OrderData {
   totalAmount: number;
   cancellationReason: string | null;
   createdByName: string;
+  createdAt: string;
   items: OrderItemView[];
   issues: string[];
   allowedActions: string[];
