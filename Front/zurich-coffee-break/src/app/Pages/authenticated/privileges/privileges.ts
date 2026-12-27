@@ -28,6 +28,17 @@ export class PrivilegesPage {
   protected readonly roleOptions = signal<RoleItem[]>([]);
   protected readonly rows = signal<ResourceItem[]>([]);
   protected readonly roleId = signal('');
+  /** Vazio: todos os módulos. Filtrar só esconde linhas; as alterações pendentes continuam. */
+  protected readonly moduleId = signal('');
+  protected readonly moduleOptions = computed(() =>
+    [...new Map(this.rows().map((r) => [r.moduleId, r.moduleName]))].map(([id, name]) => ({
+      id,
+      name,
+    })),
+  );
+  protected readonly visibleRows = computed(() =>
+    this.rows().filter((r) => !this.moduleId() || r.moduleId === this.moduleId()),
+  );
   protected readonly loading = signal(false);
   protected readonly pending = signal(false);
   protected readonly notice = signal('');

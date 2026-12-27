@@ -10,7 +10,7 @@ public sealed class CacheDecorator<TRequest, TResponse, TShort, TKey>(
     where TRequest : class where TResponse : class
 {
     public override Task<PagedResult<TShort>> GetAll(ListQuery query, Guid currentUserId, CancellationToken cancellationToken)
-        => cache.GetPage($"{typeof(TRequest).Name}_{typeof(TShort).Name}_{currentUserId}_{query.LinkedId}", query,
+        => cache.GetPage($"{typeof(TRequest).Name}_{typeof(TShort).Name}_{currentUserId}_{query.LinkedId}_{query.LinkedCode}", query,
             () => base.GetAll(query, currentUserId, cancellationToken), sessionData);
 
     public override Task<TResponse?> GetById(TKey Id, Guid currentUserId, CancellationToken cancellationToken)

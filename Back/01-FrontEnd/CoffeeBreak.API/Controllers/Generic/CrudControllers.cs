@@ -27,9 +27,10 @@ public abstract class CrudController<TRequest, TResponse, TShort, TKey>(IGeneric
         return StatusCode(StatusCodes.Status201Created, new { id });
     }
 
-    protected Task<PagedResult<TShort>> List(PageRequest paging, Guid? linkedId, CancellationToken cancellationToken)
+    protected Task<PagedResult<TShort>> List(PageRequest paging, Guid? linkedId, CancellationToken cancellationToken,
+        int? linkedCode = null)
         => Service.GetAll(new ListQuery(paging.Page, paging.PageSize, paging.Search)
-            { LinkedId = linkedId, Sort = paging.Sort, Descending = paging.Descending },
+            { LinkedId = linkedId, LinkedCode = linkedCode, Sort = paging.Sort, Descending = paging.Descending },
             CurrentUserId, cancellationToken);
 
     protected async Task<ActionResult<TResponse>> Read(TKey key, CancellationToken cancellationToken)

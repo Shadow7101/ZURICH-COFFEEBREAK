@@ -20,6 +20,8 @@ export interface StateQuery {
   search: string;
   sort: 'countryName' | 'name' | 'code' | '';
   descending: boolean;
+  /** Sem valor, estados de todos os países. */
+  countryId?: number;
   /** Sem valor, a API usa 20; o máximo é 100. */
   pageSize?: number;
 }
@@ -28,8 +30,11 @@ export interface StateQuery {
 export class States {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending, pageSize }: StateQuery): Observable<Page<StateItem>> {
+  list({ page, search, sort, descending, countryId, pageSize }: StateQuery): Observable<Page<StateItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });
+    if (countryId) {
+      params = params.set('countryId', countryId);
+    }
     if (pageSize) {
       params = params.set('pageSize', pageSize);
     }

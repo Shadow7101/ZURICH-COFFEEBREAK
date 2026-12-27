@@ -51,6 +51,8 @@ public class StateRepository(AppDbContext context) : IStatesRepository
     public async Task<PagedResult<StateShort>> GetAll(ListQuery query, CancellationToken cancellationToken)
     {
         var items = context.States.AsNoTracking();
+        if (query.LinkedCode is { } countryId)
+            items = items.Where(x => x.CountryId == countryId);
         if (query.Term is { } term)
             items = items.Where(x => x.Name.Contains(term) || x.Code.Contains(term) || x.Country!.Name.Contains(term));
 

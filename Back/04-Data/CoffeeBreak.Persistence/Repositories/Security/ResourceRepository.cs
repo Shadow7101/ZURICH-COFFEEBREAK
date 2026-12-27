@@ -70,6 +70,8 @@ public class ResourceRepository : IResourcesRepository
         var items = _context.VisibleResources(query.RequireScope()).AsNoTracking();
         if (query.Term is { } term)
             items = items.Where(x => x.Name.Contains(term) || x.Url.Contains(term));
+        if (query.LinkedId is { } moduleId)
+            items = items.Where(x => x.ModuleId == moduleId);
 
         return await items
             .OrderBy(x => x.Module!.DisplayOrder).ThenBy(x => x.Module!.Name)

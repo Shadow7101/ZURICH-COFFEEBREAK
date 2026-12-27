@@ -46,6 +46,9 @@ describe('Recursos', () => {
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
+    api
+      .expectOne((r) => r.url === '/api/modules')
+      .flush({ items: [{ id: 'adm', name: 'Administração' }], totalPages: 1 });
     await answerList();
   }
 
@@ -90,6 +93,21 @@ describe('Recursos', () => {
     field.dispatchEvent(new Event(select ? 'change' : 'input'));
     await settle();
   }
+
+  it('filtra pelo módulo', async () => {
+    await setup();
+
+    await set('.filtro', 'Administração');
+    const call = api.expectOne((r) => r.url === '/api/resources');
+    expect(call.request.params.get('moduleId')).toBe('adm');
+    call.flush({ items, page: 1, totalCount: items.length, totalPages: 1 });
+    await settle();
+
+    await set('.filtro', 'Todos os módulos');
+    const all = api.expectOne((r) => r.url === '/api/resources');
+    expect(all.request.params.has('moduleId')).toBe(false);
+    all.flush({ items, page: 1, totalCount: items.length, totalPages: 1 });
+  });
 
   it('protege os recursos do sistema', async () => {
     await setup();

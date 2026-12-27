@@ -34,6 +34,7 @@ describe('Estados', () => {
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
+    api.expectOne('/api/lookups/countries').flush([{ id: 76, name: 'Brasil', code: 'BR' }]);
     await answerList();
   }
 
@@ -85,6 +86,21 @@ describe('Estados', () => {
     await answerList();
 
     expect(page.querySelector('.informacao')?.textContent).toContain('Estado cadastrado');
+  });
+
+  it('filtra pelo país', async () => {
+    await setup();
+
+    await set('.filtro', 'Brasil');
+    const call = api.expectOne((r) => r.url === '/api/states');
+    expect(call.request.params.get('countryId')).toBe('76');
+    call.flush({ items: [item], page: 1, totalCount: 1, totalPages: 1 });
+    await settle();
+
+    await set('.filtro', 'Todos os países');
+    const all = api.expectOne((r) => r.url === '/api/states');
+    expect(all.request.params.has('countryId')).toBe(false);
+    all.flush({ items: [item], page: 1, totalCount: 1, totalPages: 1 });
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

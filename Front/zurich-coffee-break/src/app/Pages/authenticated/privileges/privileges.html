@@ -2,19 +2,31 @@
   <h1>Permissões</h1>
 </div>
 
-<label class="perfil">
-  Perfil
-  <select
-    [value]="roleId()"
-    [disabled]="changes() > 0 || pending()"
-    (change)="select($any($event.target).value)"
-  >
-    <option value="">Escolha um perfil</option>
-    @for (role of roleOptions(); track role.id) {
-      <option [value]="role.id" [selected]="role.id === roleId()">{{ role.name }}</option>
-    }
-  </select>
-</label>
+<div class="filtros">
+  <label class="perfil">
+    Perfil
+    <select
+      [value]="roleId()"
+      [disabled]="changes() > 0 || pending()"
+      (change)="select($any($event.target).value)"
+    >
+      <option value="">Escolha um perfil</option>
+      @for (role of roleOptions(); track role.id) {
+        <option [value]="role.id" [selected]="role.id === roleId()">{{ role.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="modulo">
+    Módulo
+    <select [value]="moduleId()" (change)="moduleId.set($any($event.target).value)">
+      <option value="">Todos os módulos</option>
+      @for (module of moduleOptions(); track module.id) {
+        <option [value]="module.id">{{ module.name }}</option>
+      }
+    </select>
+  </label>
+</div>
 
 <p class="suave">
   O Administrador tem acesso total e não aparece aqui. Sem "Listar", a tela não aparece no menu.
@@ -38,7 +50,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (resource of rows(); track resource.id) {
+          @for (resource of visibleRows(); track resource.id) {
             <tr>
               <td>
                 {{ resource.name }}

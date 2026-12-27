@@ -8,15 +8,31 @@
     }
   </div>
 
-  <input
-    type="search"
-    class="busca"
-    aria-label="Buscar recursos"
-    placeholder="Buscar por nome ou Url"
-    maxlength="100"
-    [value]="query().search"
-    (input)="search($any($event.target).value)"
-  />
+  <div class="filtros">
+    <input
+      type="search"
+      class="busca"
+      aria-label="Buscar recursos"
+      placeholder="Buscar por nome ou Url"
+      maxlength="100"
+      [value]="query().search"
+      (input)="search($any($event.target).value)"
+    />
+    @if (moduleOptions().length) {
+      <select
+        class="filtro"
+        aria-label="Filtrar por módulo"
+        (change)="filterByModule($any($event.target).value)"
+      >
+        <option value="">Todos os módulos</option>
+        @for (module of moduleOptions(); track module.id) {
+          <option [value]="module.id" [selected]="module.id === query().moduleId">
+            {{ module.name }}
+          </option>
+        }
+      </select>
+    }
+  </div>
 
   <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>

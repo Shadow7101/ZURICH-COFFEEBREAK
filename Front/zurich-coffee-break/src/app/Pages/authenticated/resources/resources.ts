@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
+import { ModuleItem, Modules } from '../../../Services/modules';
 import { ResourceItem, ResourceQuery, Resources } from '../../../Services/resources';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -23,6 +24,7 @@ const DELETE = 5;
 export class ResourcesPage {
   private readonly resources = inject(Resources);
   private readonly access = inject(Access);
+  private readonly modules = inject(Modules);
   private readonly reload = new Subject<number>();
 
   protected readonly query = signal<ResourceQuery>({
@@ -31,6 +33,7 @@ export class ResourcesPage {
     sort: '',
     descending: false,
   });
+  protected readonly moduleOptions = signal<ModuleItem[]>([]);
   protected readonly result = signal<Page<ResourceItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly pending = signal('');
@@ -83,6 +86,11 @@ export class ResourcesPage {
         this.result.set(result);
         this.loading.set(false);
       });
+    // Quem não pode listar módulos fica só sem o filtro.
+    this.modules
+      .list({ page: 1, pageSize: 100, search: '', sort: 'displayOrder', descending: false })
+      .pipe(catchError(() => EMPTY))
+      .subscribe((page) => this.moduleOptions.set(page.items));
     this.load();
   }
 
@@ -93,6 +101,10 @@ export class ResourcesPage {
 
   protected search(term: string): void {
     this.change({ search: term, page: 1 }, 300);
+  }
+
+  protected filterByModule(moduleId: string): void {
+    this.change({ moduleId: moduleId || undefined, page: 1 });
   }
 
   protected sortBy(sort: ResourceQuery['sort']): void {

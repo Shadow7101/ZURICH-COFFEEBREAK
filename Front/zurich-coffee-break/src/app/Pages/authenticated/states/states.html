@@ -8,15 +8,29 @@
     }
   </div>
 
-  <input
-    type="search"
-    class="busca"
-    aria-label="Buscar estados"
-    placeholder="Buscar por nome, sigla ou país"
-    maxlength="100"
-    [value]="query().search"
-    (input)="search($any($event.target).value)"
-  />
+  <div class="filtros">
+    <input
+      type="search"
+      class="busca"
+      aria-label="Buscar estados"
+      placeholder="Buscar por nome, sigla ou país"
+      maxlength="100"
+      [value]="query().search"
+      (input)="search($any($event.target).value)"
+    />
+    <select
+      class="filtro"
+      aria-label="Filtrar por país"
+      (change)="filterByCountry($any($event.target).value)"
+    >
+      <option value="">Todos os países</option>
+      @for (country of countries(); track country.id) {
+        <option [value]="country.id" [selected]="country.id === query().countryId">
+          {{ country.name }}
+        </option>
+      }
+    </select>
+  </div>
 
   <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>

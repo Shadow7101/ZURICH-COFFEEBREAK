@@ -1,5 +1,12 @@
-.perfil {
-  display: inline-grid;
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.perfil,
+.modulo {
+  display: grid;
   gap: 0.375rem;
   width: min(100%, 24rem);
   font-weight: 500;

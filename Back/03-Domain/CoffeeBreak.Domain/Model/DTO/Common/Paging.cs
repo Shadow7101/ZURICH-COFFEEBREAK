@@ -33,8 +33,11 @@ public record ListQuery(int Page = 1, int PageSize = PageRequest.DefaultPageSize
 {
     public ScopeFilter? Scope { get; init; }
 
-    /// <summary>Restringe a lista ao perfil, unidade ou equipe (vínculos).</summary>
+    /// <summary>Restringe a lista ao perfil, unidade ou equipe (vínculos), ou ao módulo (recursos).</summary>
     public Guid? LinkedId { get; init; }
+
+    /// <summary>Restringe a lista a um registro de chave inteira (o país dos estados).</summary>
+    public int? LinkedCode { get; init; }
 
     public string? Sort { get; init; }
     public bool Descending { get; init; }

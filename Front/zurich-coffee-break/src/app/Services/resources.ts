@@ -39,6 +39,8 @@ export interface ResourceQuery {
   search: string;
   sort: 'moduleName' | 'name' | 'url' | '';
   descending: boolean;
+  /** Sem valor, recursos de todos os módulos. */
+  moduleId?: string;
   /** Sem valor, a API usa 20; o máximo é 100. */
   pageSize?: number;
 }
@@ -47,11 +49,14 @@ export interface ResourceQuery {
 export class Resources {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending, pageSize }: ResourceQuery): Observable<Page<ResourceItem>> {
+  list({ page, search, sort, descending, moduleId, pageSize }: ResourceQuery): Observable<Page<ResourceItem>> {
     let params = new HttpParams({ fromObject: { page, descending } });
     // Sem ordenação escolhida, a API segue a ordem do menu.
     if (sort) {
       params = params.set('sort', sort);
+    }
+    if (moduleId) {
+      params = params.set('moduleId', moduleId);
     }
     if (pageSize) {
       params = params.set('pageSize', pageSize);

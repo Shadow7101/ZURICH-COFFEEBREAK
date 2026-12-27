@@ -50,7 +50,22 @@ describe('Permissões', () => {
     api
       .expectOne((r) => r.url === '/api/resources')
       .flush({
-        items: [{ id: 'users', name: 'Usuários', url: '/users', moduleName: 'Administração' }],
+        items: [
+          {
+            id: 'users',
+            name: 'Usuários',
+            url: '/users',
+            moduleId: 'adm',
+            moduleName: 'Administração',
+          },
+          {
+            id: 'countries',
+            name: 'Países',
+            url: '/countries',
+            moduleId: 'loc',
+            moduleName: 'Localidades',
+          },
+        ],
       });
     await fixture.whenStable();
   }
@@ -132,6 +147,23 @@ describe('Permissões', () => {
     await answerRole();
 
     expect(page.querySelector('.aviso')!.textContent).toContain('não tem permissão');
+  });
+
+  it('filtra por módulo sem perder as alterações pendentes', async () => {
+    await setup();
+    await openRole();
+    await set(cell(3), '4');
+    const filter = page.querySelector<HTMLSelectElement>('.modulo select')!;
+    const rows = () => page.querySelectorAll('tbody tr');
+
+    await set(filter, 'loc');
+    expect(rows().length).toBe(1);
+    expect(rows()[0].textContent).toContain('Países');
+    expect(page.textContent).toContain('1 alteração(ões)');
+
+    await set(filter, '');
+    expect(rows().length).toBe(2);
+    expect(cell(3).value).toBe('4');
   });
 
   it('quem só consulta não altera', async () => {

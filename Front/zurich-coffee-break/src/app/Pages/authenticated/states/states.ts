@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
+import { Country, Locations } from '../../../Services/locations';
 import { StateItem, StateQuery, States } from '../../../Services/states';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -23,6 +24,7 @@ const DELETE = 5;
 export class StatesPage {
   private readonly states = inject(States);
   private readonly access = inject(Access);
+  private readonly locations = inject(Locations);
   private readonly reload = new Subject<number>();
 
   protected readonly query = signal<StateQuery>({
@@ -31,6 +33,7 @@ export class StatesPage {
     sort: '',
     descending: false,
   });
+  protected readonly countries = signal<Country[]>([]);
   protected readonly result = signal<Page<StateItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly pending = signal<number | null>(null);
@@ -83,11 +86,19 @@ export class StatesPage {
         this.result.set(result);
         this.loading.set(false);
       });
+    this.locations.countries().subscribe({
+      next: (countries) => this.countries.set(countries),
+      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+    });
     this.load();
   }
 
   protected search(term: string): void {
     this.change({ search: term, page: 1 }, 300);
+  }
+
+  protected filterByCountry(value: string): void {
+    this.change({ countryId: Number(value) || undefined, page: 1 });
   }
 
   protected sortBy(sort: StateQuery['sort']): void {

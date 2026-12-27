@@ -1,4 +1,6 @@
+using CoffeeBreak.Domain.Model.DTO.Common;
 using CoffeeBreak.Domain.Model.DTO.Location;
+using CoffeeBreak.Domain.Model.DTO.Security.ResourcesDTO;
 using CoffeeBreak.Domain.Model.More;
 using CoffeeBreak.Domain.Model.Seed;
 using CoffeeBreak.Tests.Support;
@@ -37,6 +39,30 @@ public class LocationTests(ApiFactory factory) : ApiTest(factory)
         // A unidade excluída não prende o estado. O 23 é do seed: recriado em seguida para os outros testes.
         await Admin.Delete("api/states/23");
         await Admin.Create<int>("api/states", new { id = 23, name = "Ceará", code = "CE", countryId = Locations.BrazilId });
+    }
+
+    [Fact]
+    public async Task Lista_os_estados_de_um_pais()
+    {
+        await Admin.Create<int>("api/countries", new { id = 600, name = "Paraguai", code = "PY" });
+        await Admin.Create<int>("api/states", new { id = 6001, name = "Central", code = "CE", countryId = 600 });
+
+        // Em sequência, para o cache não devolver a lista de um país no lugar da de outro.
+        var brazil = await Admin.Get<PagedResult<StateShort>>($"api/states?countryId={Locations.BrazilId}");
+        var paraguay = await Admin.Get<PagedResult<StateShort>>("api/states?countryId=600");
+
+        Assert.Equal(27, brazil.TotalCount);
+        Assert.Equal("Central", Assert.Single(paraguay.Items).Name);
+        await Admin.Delete("api/states/6001");
+        await Admin.Delete("api/countries/600");
+    }
+
+    [Fact]
+    public async Task Lista_os_recursos_de_um_modulo()
+    {
+        var page = await Admin.Get<PagedResult<ResourceShort>>("api/resources?moduleId=7a1f0c52-3b9d-4e6a-8c41-4d4f44550004");
+
+        Assert.Equal([ResourceKeys.Countries, ResourceKeys.States], page.Items.Select(x => x.Url).Order());
     }
 
     [Fact]
