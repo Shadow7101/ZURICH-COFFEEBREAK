@@ -13,8 +13,9 @@ public class UnitRequest
     public string? Code { get; set; }
     [StringLength(80)]
     public string? City { get; set; }
-    [RegularExpression("^[A-Za-z]{2}$", ErrorMessage = "Informe a sigla do estado com 2 letras.")]
-    public string? State { get; set; }
+    /// <summary>Em branco, é preenchido pelo país do estado.</summary>
+    public int? CountryId { get; set; }
+    public int? StateId { get; set; }
     public Guid? ManagerId { get; set; }
 
     /// <summary>Obrigatória na alteração.</summary>

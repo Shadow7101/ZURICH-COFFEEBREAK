@@ -1,4 +1,6 @@
+using CoffeeBreak.Domain.Model.DTO.Location;
 using CoffeeBreak.Domain.Model.DTO.Security.UnitsDTO;
+using CoffeeBreak.Domain.Model.Seed;
 using CoffeeBreak.Tests.Support;
 using System.Net;
 
@@ -12,24 +14,40 @@ public class UnitTests(ApiFactory factory) : ApiTest(factory)
         var manager = await CreateUser();
         var code = Unique("c");
         var id = await Admin.Create("api/units",
-            new { name = Unique("unidade"), code, city = " Curitiba ", state = "pr", managerId = manager.Id });
+            new { name = Unique("unidade"), code, city = " Curitiba ", stateId = 41, managerId = manager.Id });
 
         var unit = await Admin.Get<UnitResponse>($"api/units/{id}");
 
-        Assert.Equal((code, "Curitiba", "PR", manager.Id), (unit.Code, unit.City, unit.State, unit.ManagerId));
+        Assert.Equal((code, "Curitiba", manager.Id), (unit.Code, unit.City, unit.ManagerId));
+        // O país vem do estado quando não é informado.
+        Assert.Equal((Locations.BrazilId, "Brasil", 41, "PR", "Paraná"),
+            (unit.CountryId, unit.CountryName, unit.StateId, unit.StateCode, unit.StateName));
         Assert.False(string.IsNullOrWhiteSpace(unit.ManagerName));
         Assert.Contains(await Admin.All<UnitShort>("api/units"), x => x.Id == id && x.Code == code && x.ManagerName == unit.ManagerName);
     }
 
     [Fact]
-    public async Task Recusa_codigo_repetido_estado_invalido_e_responsavel_inexistente()
+    public async Task Recusa_codigo_repetido_local_invalido_e_responsavel_inexistente()
     {
         var code = Guid.NewGuid().ToString("N")[..12];
         await Admin.Create("api/units", new { name = Unique("unidade"), code });
 
         await Admin.Post("api/units", new { name = Unique("unidade"), code }, HttpStatusCode.BadRequest);
-        await Admin.Post("api/units", new { name = Unique("unidade"), state = "Paraná" }, HttpStatusCode.BadRequest);
+        await Admin.Post("api/units", new { name = Unique("unidade"), stateId = 999 }, HttpStatusCode.BadRequest);
+        await Admin.Post("api/units", new { name = Unique("unidade"), countryId = 999 }, HttpStatusCode.BadRequest);
+        await Admin.Post("api/units", new { name = Unique("unidade"), countryId = 999, stateId = 41 }, HttpStatusCode.BadRequest);
         await Admin.Post("api/units", new { name = Unique("unidade"), managerId = Guid.NewGuid() }, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Paises_e_estados_sao_consultados_por_usuario_autenticado()
+    {
+        var user = await CreateUser();
+
+        var country = Assert.Single(await user.Api.Get<List<CountryItem>>("api/countries"));
+        Assert.Equal(27, (await user.Api.Get<List<StateItem>>($"api/states?countryId={country.Id}")).Count);
+        Assert.Empty(await user.Api.Get<List<StateItem>>("api/states?countryId=999"));
+        await Anonymous.Get("api/states", HttpStatusCode.Unauthorized);
     }
 
     [Fact]

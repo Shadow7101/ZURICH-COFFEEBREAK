@@ -1,0 +1,42 @@
+<h1>{{ moduleId() ? 'Editar módulo' : 'Novo módulo' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="80" />
+      @if (invalid('name')) {
+        <small class="erro">Informe o nome, com ao menos 2 caracteres.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="displayOrder">Ordem no menu</label>
+      <input id="displayOrder" type="number" min="0" formControlName="displayOrder" />
+      @if (invalid('displayOrder')) {
+        <small class="erro">Informe um número inteiro, a partir de zero.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="description">Descrição</label>
+      <input id="description" formControlName="description" maxlength="255" />
+    </div>
+
+    <div class="campo">
+      <label for="icon">Ícone (nome)</label>
+      <input id="icon" formControlName="icon" maxlength="50" />
+    </div>
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

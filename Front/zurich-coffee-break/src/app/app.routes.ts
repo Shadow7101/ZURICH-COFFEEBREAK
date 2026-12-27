@@ -45,6 +45,19 @@ export const routes: Routes = [
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/users/users').then((m) => m.UsersPage),
       },
+      {
+        path: 'units',
+        title: 'Unidades',
+        canActivate: [resourceGuard],
+        loadComponent: () => import('./Pages/authenticated/units/units').then((m) => m.UnitsPage),
+      },
+      {
+        path: 'modules',
+        title: 'Módulos',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/modules/modules').then((m) => m.ModulesPage),
+      },
       // Telas dos recursos do menu que ainda não foram construídas.
       {
         path: '**',

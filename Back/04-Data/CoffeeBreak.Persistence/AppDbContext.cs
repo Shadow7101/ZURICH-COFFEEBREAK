@@ -1,4 +1,5 @@
-﻿using CoffeeBreak.Domain.Model.Entities.Menu;
+﻿using CoffeeBreak.Domain.Model.Entities.Location;
+using CoffeeBreak.Domain.Model.Entities.Menu;
 using CoffeeBreak.Domain.Model.Entities.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+
+    #region [Location]
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<State> States => Set<State>();
+    #endregion
 
     #region [Menu]
     public DbSet<Module> Modules => Set<Module>();

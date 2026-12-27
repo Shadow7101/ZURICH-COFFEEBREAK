@@ -19,7 +19,8 @@ label {
   font-weight: 500;
 }
 
-input:not([type='checkbox']) {
+input:not([type='checkbox']),
+select {
   width: 100%;
   padding: 0.5rem 0.75rem;
   font: inherit;
@@ -29,7 +30,12 @@ input:not([type='checkbox']) {
   border-radius: var(--raio-controle);
 }
 
+select {
+  background: var(--cor-cartao);
+}
+
 input:focus-visible,
+select:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--cor-link);
   outline-offset: 2px;

@@ -1,4 +1,5 @@
 ﻿using CoffeeBreak.Domain.Model.Entities.Generic;
+using CoffeeBreak.Domain.Model.Entities.Location;
 
 namespace CoffeeBreak.Domain.Model.Entities.Security;
 
@@ -13,8 +14,13 @@ public class Unit : BaseEntity, IAuditableEntity
 
     public string? City { get; set; }
 
-    /// <summary>Sigla do estado (UF).</summary>
-    public string? State { get; set; }
+    public int? CountryId { get; set; }
+
+    public Country? Country { get; set; }
+
+    public int? StateId { get; set; }
+
+    public State? State { get; set; }
 
     /// <summary>Responsável pela unidade. Apenas informativo: não concede permissão.</summary>
     public Guid? ManagerId { get; set; }

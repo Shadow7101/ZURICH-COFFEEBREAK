@@ -14,7 +14,7 @@ type Field = 'firstName' | 'lastName' | 'email' | 'position' | 'password';
 @Component({
   imports: [ReactiveFormsModule],
   selector: 'app-user-form',
-  styleUrls: ['../content.css', './user-form.css'],
+  styleUrls: ['../content.css', '../form.css'],
   templateUrl: './user-form.html',
 })
 export class UserForm implements OnInit {

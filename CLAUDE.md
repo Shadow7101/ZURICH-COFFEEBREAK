@@ -60,6 +60,7 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
+- `/units` e `/modules` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração
@@ -152,6 +153,7 @@ Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sist
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
+| `/api/countries`, `/api/states` | Só consulta, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |
 | `/api/user-roles`, `/api/user-units`, `/api/user-teams` | Chave composta `{userId}/{id}`; a listagem filtra por `roleId`, `unitId` ou `teamId`. |
 | `/api/user-tokens` | Só listar, consultar e revogar. |
@@ -180,6 +182,7 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - A chave primária no banco é `<Entidade>Id` (a propriedade continua `Id`). `Unit` usa a tabela `BusinessUnits`.
 - Configure os dois lados de cada relacionamento (`WithMany(x => x.Navegacao)`); do contrário o EF cria colunas duplicadas `...Id1`.
 - O seed (`Domain/Model/Seed`) é aplicado com `HasData`: mudá-lo exige migration. Use GUIDs e datas fixos. `SystemCatalog` considera de sistema os módulos e recursos do seed.
+- Países e estados (`Entities/Location`) são catálogos fixos do seed, com chave inteira (ISO e IBGE). A unidade usa `CountryId` e `StateId`; o país é preenchido pelo estado.
 - O seed ainda contém o recurso `/tenants` (fora do menu), sem entidade nem endpoint.
 
 ## Autenticação e sessões

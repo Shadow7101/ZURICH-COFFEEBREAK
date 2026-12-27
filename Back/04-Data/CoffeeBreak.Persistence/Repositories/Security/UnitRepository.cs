@@ -17,7 +17,7 @@ public class UnitRepository : IUnitsRepository
 
     public async Task<Guid> Create(UnitRequest request, Guid createdById, CancellationToken cancellationToken)
     {
-        await Validate(null, request, cancellationToken);
+        var countryId = await Validate(null, request, cancellationToken);
 
         var entity = new Unit
         {
@@ -25,7 +25,7 @@ public class UnitRepository : IUnitsRepository
             CreatedAt = DateTime.UtcNow,
             CreatedById = createdById
         };
-        Apply(entity, request);
+        Apply(entity, request, countryId);
 
         _context.Units.Add(entity);
         await _context.SaveChangesAsync(cancellationToken);
@@ -36,9 +36,9 @@ public class UnitRepository : IUnitsRepository
     {
         var entity = await Find(Id, cancellationToken);
         entity.EnsureVersion(request.Version);
-        await Validate(Id, request, cancellationToken);
+        var countryId = await Validate(Id, request, cancellationToken);
 
-        Apply(entity, request);
+        Apply(entity, request, countryId);
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedById = updatedById;
 
@@ -75,7 +75,7 @@ public class UnitRepository : IUnitsRepository
                 Name = x.Name,
                 Code = x.Code,
                 City = x.City,
-                State = x.State,
+                StateCode = x.State!.Code,
                 ManagerName = x.Manager == null ? null : x.Manager.FirstName + " " + x.Manager.LastName,
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName
@@ -96,7 +96,11 @@ public class UnitRepository : IUnitsRepository
                 Description = x.Description,
                 Code = x.Code,
                 City = x.City,
-                State = x.State,
+                CountryId = x.CountryId,
+                CountryName = x.Country!.Name,
+                StateId = x.StateId,
+                StateCode = x.State!.Code,
+                StateName = x.State!.Name,
                 ManagerId = x.ManagerId,
                 ManagerName = x.Manager == null ? null : x.Manager.FirstName + " " + x.Manager.LastName,
                 Teams = _context.Teams.Where(t => t.UnitId == x.Id && !t.IsDeleted).Select(t => new ItemDTO { Id = t.Id, Name = t.Name }).ToList(),
@@ -112,19 +116,21 @@ public class UnitRepository : IUnitsRepository
         => await _context.Units.FirstOrDefaultAsync(x => x.Id == Id && !x.IsDeleted, cancellationToken)
             ?? throw new NotFoundException("Unit not found");
 
-    private static void Apply(Unit entity, UnitRequest request)
+    private static void Apply(Unit entity, UnitRequest request, int? countryId)
     {
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.Code = Clean(request.Code);
         entity.City = Clean(request.City);
-        entity.State = Clean(request.State)?.ToUpperInvariant();
+        entity.CountryId = countryId;
+        entity.StateId = request.StateId;
         entity.ManagerId = request.ManagerId;
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private async Task Validate(Guid? Id, UnitRequest request, CancellationToken cancellationToken)
+    /// <summary>Valida os dados e devolve o país a gravar.</summary>
+    private async Task<int?> Validate(Guid? Id, UnitRequest request, CancellationToken cancellationToken)
     {
         var name = request.Name.Trim();
         await _context.Units.Forbid(x => x.Id != Id && x.Name == name && !x.IsDeleted,
@@ -137,5 +143,25 @@ public class UnitRepository : IUnitsRepository
         if (request.ManagerId is { } managerId &&
             !await _context.Users.AnyAsync(x => x.Id == managerId && !x.IsDeleted, cancellationToken))
             throw new BusinessException("Responsável não encontrado.");
+
+        return await ResolveCountry(request, cancellationToken);
+    }
+
+    private async Task<int?> ResolveCountry(UnitRequest request, CancellationToken cancellationToken)
+    {
+        if (request.StateId is { } stateId)
+        {
+            var state = await _context.States.AsNoTracking().FirstOrDefaultAsync(x => x.Id == stateId, cancellationToken)
+                ?? throw new BusinessException("Estado não encontrado.");
+            if (request.CountryId is { } informed && informed != state.CountryId)
+                throw new BusinessException("O estado não pertence ao país informado.");
+            return state.CountryId;
+        }
+
+        if (request.CountryId is { } countryId &&
+            !await _context.Countries.AnyAsync(x => x.Id == countryId, cancellationToken))
+            throw new BusinessException("País não encontrado.");
+
+        return request.CountryId;
     }
 }

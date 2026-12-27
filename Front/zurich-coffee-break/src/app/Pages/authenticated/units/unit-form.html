@@ -1,0 +1,69 @@
+<h1>{{ unitId() ? 'Editar unidade' : 'Nova unidade' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="80" />
+      @if (invalid('name')) {
+        <small class="erro">Informe o nome, com ao menos 2 caracteres.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="code">Código</label>
+      <input id="code" formControlName="code" maxlength="20" />
+    </div>
+
+    <div class="campo">
+      <label for="description">Descrição</label>
+      <input id="description" formControlName="description" maxlength="255" />
+    </div>
+
+    <div class="campo">
+      <label for="managerId">Responsável</label>
+      <select id="managerId" formControlName="managerId">
+        <option [ngValue]="null">Sem responsável</option>
+        @for (item of managers(); track item.id) {
+          <option [ngValue]="item.id">{{ item.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="countryId">País</label>
+      <select id="countryId" formControlName="countryId">
+        <option [ngValue]="null">Não informado</option>
+        @for (item of countries(); track item.id) {
+          <option [ngValue]="item.id">{{ item.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="stateId">Estado</label>
+      <select id="stateId" formControlName="stateId">
+        <option [ngValue]="null">Não informado</option>
+        @for (item of countryStates(); track item.id) {
+          <option [ngValue]="item.id">{{ item.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="city">Cidade</label>
+      <input id="city" formControlName="city" maxlength="80" />
+    </div>
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

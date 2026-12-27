@@ -9,7 +9,11 @@ public class UnitResponse
     public string? Description { get; set; }
     public string? Code { get; set; }
     public string? City { get; set; }
-    public string? State { get; set; }
+    public int? CountryId { get; set; }
+    public string? CountryName { get; set; }
+    public int? StateId { get; set; }
+    public string? StateCode { get; set; }
+    public string? StateName { get; set; }
     public Guid? ManagerId { get; set; }
     public string? ManagerName { get; set; }
     public List<ItemDTO> Teams { get; set; } = [];

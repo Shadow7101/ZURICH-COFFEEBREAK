@@ -28,7 +28,7 @@ interface Confirmation {
 @Component({
   imports: [ConfirmDialog, UserForm],
   selector: 'app-users',
-  styleUrls: ['../content.css', './users.css'],
+  styleUrls: ['../content.css', '../list.css'],
   templateUrl: './users.html',
 })
 export class UsersPage {

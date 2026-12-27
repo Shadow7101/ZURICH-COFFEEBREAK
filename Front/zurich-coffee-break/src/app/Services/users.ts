@@ -41,6 +41,8 @@ export interface UserQuery {
   search: string;
   sort: 'name' | 'email' | 'position';
   descending: boolean;
+  /** Sem valor, a API usa 20; o máximo é 100. */
+  pageSize?: number;
 }
 
 /** O usuário Admin do sistema (ProtectedAccounts.AdminUserId na API). */
@@ -50,8 +52,11 @@ export const PROTECTED_USER_ID = 'da304dc7-e3fd-49e2-81c6-697a414ede45';
 export class Users {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending }: UserQuery): Observable<Page<UserItem>> {
+  list({ page, search, sort, descending, pageSize }: UserQuery): Observable<Page<UserItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });
+    if (pageSize) {
+      params = params.set('pageSize', pageSize);
+    }
     if (search.trim()) {
       params = params.set('search', search.trim());
     }

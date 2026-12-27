@@ -1,0 +1,154 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
+import { Access } from '../../../Services/access';
+import { errorMessage } from '../../../Services/error-message';
+import { UnitItem, UnitQuery, Units } from '../../../Services/units';
+import { Page } from '../../../Services/users';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { UnitForm } from './unit-form';
+
+const READ = 2;
+const CREATE = 3;
+const UPDATE = 4;
+const DELETE = 5;
+
+@Component({
+  imports: [ConfirmDialog, UnitForm],
+  selector: 'app-units',
+  styleUrls: ['../content.css', '../list.css'],
+  templateUrl: './units.html',
+})
+export class UnitsPage {
+  private readonly units = inject(Units);
+  private readonly access = inject(Access);
+  private readonly reload = new Subject<number>();
+
+  protected readonly query = signal<UnitQuery>({
+    page: 1,
+    search: '',
+    sort: 'name',
+    descending: false,
+  });
+  protected readonly result = signal<Page<UnitItem> | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly pending = signal('');
+  protected readonly confirming = signal<UnitItem | null>(null);
+  protected readonly notice = signal('');
+  protected readonly info = signal('');
+  /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
+  protected readonly editing = signal<string | null>(null);
+
+  // Só decidem o que aparece: a API confere cada chamada, inclusive o alcance.
+  private readonly actions = computed(
+    () =>
+      new Set(
+        this.access
+          .data()
+          ?.permissions.filter((p) => p.url === '/units')
+          .map((p) => p.securityActionId),
+      ),
+  );
+  protected readonly canCreate = computed(() => this.actions().has(CREATE));
+  protected readonly canEdit = computed(
+    () => this.actions().has(READ) && this.actions().has(UPDATE),
+  );
+  protected readonly canDelete = computed(() => this.actions().has(DELETE));
+
+  protected readonly columns = [
+    { key: 'code', label: 'Código' },
+    { key: 'name', label: 'Nome' },
+    { key: 'city', label: 'Cidade' },
+  ] as const;
+
+  constructor() {
+    this.reload
+      .pipe(
+        tap(() => this.loading.set(true)),
+        debounce((delay) => timer(delay)),
+        // Uma busca nova cancela a anterior: a resposta atrasada não sobrescreve a atual.
+        switchMap(() =>
+          this.units.list(this.query()).pipe(
+            catchError((error: HttpErrorResponse) => {
+              this.notice.set(errorMessage(error));
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.result.set(result);
+        this.loading.set(false);
+      });
+    this.load();
+  }
+
+  protected search(term: string): void {
+    this.change({ search: term, page: 1 }, 300);
+  }
+
+  protected sortBy(sort: UnitQuery['sort']): void {
+    const current = this.query();
+    this.change({ sort, descending: current.sort === sort && !current.descending, page: 1 });
+  }
+
+  protected goTo(page: number): void {
+    this.change({ page });
+  }
+
+  protected ask(unit: UnitItem): void {
+    if (this.pending()) {
+      return;
+    }
+    this.notice.set('');
+    this.info.set('');
+    this.confirming.set(unit);
+  }
+
+  protected remove(unit: UnitItem): void {
+    this.confirming.set(null);
+    this.pending.set(unit.id);
+    this.units
+      .delete(unit.id)
+      .pipe(finalize(() => this.pending.set('')))
+      .subscribe({
+        next: () => {
+          this.info.set(`${unit.name} foi excluída.`);
+          // Sem o último item, a página atual deixa de existir.
+          const page = this.query().page;
+          if (page > 1 && this.result()?.items.length === 1) {
+            this.goTo(page - 1);
+          } else {
+            this.load();
+          }
+        },
+        // A API recusa excluir unidade com equipes ou usuários e explica o motivo.
+        error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+      });
+  }
+
+  protected open(id: string): void {
+    this.notice.set('');
+    this.info.set('');
+    this.editing.set(id);
+  }
+
+  protected saved(): void {
+    this.info.set(this.editing() ? 'Alterações salvas.' : 'Unidade cadastrada.');
+    this.editing.set(null);
+    this.load();
+  }
+
+  private change(part: Partial<UnitQuery>, delay = 0): void {
+    this.notice.set('');
+    this.query.update((query) => ({ ...query, ...part }));
+    this.load(delay);
+  }
+
+  private load(delay = 0): void {
+    this.reload.next(delay);
+  }
+}

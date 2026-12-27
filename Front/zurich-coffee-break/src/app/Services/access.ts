@@ -41,6 +41,13 @@ export class Access {
     ));
   }
 
+  /** Busca de novo, mantendo o que está na tela até a resposta chegar. */
+  reload(): void {
+    this.http
+      .get<UserAccess>('/api/security/access')
+      .subscribe((access) => this.current.set(access));
+  }
+
   /** O endereço pertence a um recurso que o usuário pode listar? Vale também para os subcaminhos. */
   canOpen(access: UserAccess, url: string): boolean {
     const path = url.split(/[?#;]/)[0].toLowerCase();

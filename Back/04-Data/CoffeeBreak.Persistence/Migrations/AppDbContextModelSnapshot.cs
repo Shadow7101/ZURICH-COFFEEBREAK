@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227164436_CamposDaUnidade";
+    public override string LastMigrationId => "20261227164854_PaisesEstados";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,256 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Location.Country", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int")
+                    .HasColumnName("CountryId");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("nvarchar(2)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.ToTable("Countries");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 76,
+                        Code = "BR",
+                        Name = "Brasil"
+                    });
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Location.State", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int")
+                    .HasColumnName("StateId");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("nvarchar(2)");
+
+                b.Property<int>("CountryId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CountryId", "Code")
+                    .IsUnique();
+
+                b.ToTable("States");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 11,
+                        Code = "RO",
+                        CountryId = 76,
+                        Name = "Rondônia"
+                    },
+                    new
+                    {
+                        Id = 12,
+                        Code = "AC",
+                        CountryId = 76,
+                        Name = "Acre"
+                    },
+                    new
+                    {
+                        Id = 13,
+                        Code = "AM",
+                        CountryId = 76,
+                        Name = "Amazonas"
+                    },
+                    new
+                    {
+                        Id = 14,
+                        Code = "RR",
+                        CountryId = 76,
+                        Name = "Roraima"
+                    },
+                    new
+                    {
+                        Id = 15,
+                        Code = "PA",
+                        CountryId = 76,
+                        Name = "Pará"
+                    },
+                    new
+                    {
+                        Id = 16,
+                        Code = "AP",
+                        CountryId = 76,
+                        Name = "Amapá"
+                    },
+                    new
+                    {
+                        Id = 17,
+                        Code = "TO",
+                        CountryId = 76,
+                        Name = "Tocantins"
+                    },
+                    new
+                    {
+                        Id = 21,
+                        Code = "MA",
+                        CountryId = 76,
+                        Name = "Maranhão"
+                    },
+                    new
+                    {
+                        Id = 22,
+                        Code = "PI",
+                        CountryId = 76,
+                        Name = "Piauí"
+                    },
+                    new
+                    {
+                        Id = 23,
+                        Code = "CE",
+                        CountryId = 76,
+                        Name = "Ceará"
+                    },
+                    new
+                    {
+                        Id = 24,
+                        Code = "RN",
+                        CountryId = 76,
+                        Name = "Rio Grande do Norte"
+                    },
+                    new
+                    {
+                        Id = 25,
+                        Code = "PB",
+                        CountryId = 76,
+                        Name = "Paraíba"
+                    },
+                    new
+                    {
+                        Id = 26,
+                        Code = "PE",
+                        CountryId = 76,
+                        Name = "Pernambuco"
+                    },
+                    new
+                    {
+                        Id = 27,
+                        Code = "AL",
+                        CountryId = 76,
+                        Name = "Alagoas"
+                    },
+                    new
+                    {
+                        Id = 28,
+                        Code = "SE",
+                        CountryId = 76,
+                        Name = "Sergipe"
+                    },
+                    new
+                    {
+                        Id = 29,
+                        Code = "BA",
+                        CountryId = 76,
+                        Name = "Bahia"
+                    },
+                    new
+                    {
+                        Id = 31,
+                        Code = "MG",
+                        CountryId = 76,
+                        Name = "Minas Gerais"
+                    },
+                    new
+                    {
+                        Id = 32,
+                        Code = "ES",
+                        CountryId = 76,
+                        Name = "Espírito Santo"
+                    },
+                    new
+                    {
+                        Id = 33,
+                        Code = "RJ",
+                        CountryId = 76,
+                        Name = "Rio de Janeiro"
+                    },
+                    new
+                    {
+                        Id = 35,
+                        Code = "SP",
+                        CountryId = 76,
+                        Name = "São Paulo"
+                    },
+                    new
+                    {
+                        Id = 41,
+                        Code = "PR",
+                        CountryId = 76,
+                        Name = "Paraná"
+                    },
+                    new
+                    {
+                        Id = 42,
+                        Code = "SC",
+                        CountryId = 76,
+                        Name = "Santa Catarina"
+                    },
+                    new
+                    {
+                        Id = 43,
+                        Code = "RS",
+                        CountryId = 76,
+                        Name = "Rio Grande do Sul"
+                    },
+                    new
+                    {
+                        Id = 50,
+                        Code = "MS",
+                        CountryId = 76,
+                        Name = "Mato Grosso do Sul"
+                    },
+                    new
+                    {
+                        Id = 51,
+                        Code = "MT",
+                        CountryId = 76,
+                        Name = "Mato Grosso"
+                    },
+                    new
+                    {
+                        Id = 52,
+                        Code = "GO",
+                        CountryId = 76,
+                        Name = "Goiás"
+                    },
+                    new
+                    {
+                        Id = 53,
+                        Code = "DF",
+                        CountryId = 76,
+                        Name = "Distrito Federal"
+                    });
+            });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Menu.Module", b =>
             {
@@ -900,6 +1150,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)");
 
+                b.Property<int?>("CountryId")
+                    .HasColumnType("int");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime");
 
@@ -937,9 +1190,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
 
-                b.Property<string>("State")
-                    .HasMaxLength(2)
-                    .HasColumnType("nvarchar(2)");
+                b.Property<int?>("StateId")
+                    .HasColumnType("int");
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("datetime");
@@ -953,6 +1205,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasFilter("[Code] IS NOT NULL AND [IsDeleted] = 0");
 
+                b.HasIndex("CountryId");
+
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("DeletedById");
@@ -962,6 +1216,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique()
                     .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("StateId");
 
                 b.HasIndex("UpdatedById");
 
@@ -1353,6 +1609,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Location.State", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.Country", "Country")
+                    .WithMany()
+                    .HasForeignKey("CountryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Country");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Menu.Module", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
@@ -1535,6 +1802,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Unit", b =>
             {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.Country", "Country")
+                    .WithMany()
+                    .HasForeignKey("CountryId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
                     .WithMany()
                     .HasForeignKey("CreatedById")
@@ -1551,16 +1823,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ManagerId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.State", "State")
+                    .WithMany()
+                    .HasForeignKey("StateId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
                     .WithMany()
                     .HasForeignKey("UpdatedById")
                     .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Country");
 
                 b.Navigation("CreatedBy");
 
                 b.Navigation("DeletedBy");
 
                 b.Navigation("Manager");
+
+                b.Navigation("State");
 
                 b.Navigation("UpdatedBy");
             });
