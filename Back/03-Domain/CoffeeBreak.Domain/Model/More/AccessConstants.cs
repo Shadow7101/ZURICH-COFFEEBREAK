@@ -22,7 +22,8 @@ public static class ResourceKeys
     public const string Users = "/users", Roles = "/roles", Units = "/units", Teams = "/teams", Modules = "/modules",
         Resources = "/resources", Privileges = "/privileges", Scopes = "/scopes",
         SecurityActions = "/security-actions", UserRoles = "/user-roles", UserTeams = "/user-teams",
-        UserUnits = "/user-units", UserTokens = "/user-tokens";
+        UserUnits = "/user-units", UserTokens = "/user-tokens",
+        Countries = "/countries", States = "/states";
 }
 
 /// <summary>Catálogo de sistema (o que o seed grava): base da autorização, só o Administrador o altera.</summary>

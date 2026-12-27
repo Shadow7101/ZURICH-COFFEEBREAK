@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227164854_PaisesEstados";
+    public override string LastMigrationId => "20261227175437_ModuloLocalidades";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -367,6 +367,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsActive = true,
                         IsDeleted = false,
                         Name = "Segurança",
+                        RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550004"),
+                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "Países e estados.",
+                        DisplayOrder = 4,
+                        Icon = "public",
+                        IsActive = true,
+                        IsDeleted = false,
+                        Name = "Localidades",
                         RowVersion = new byte[0]
                     });
             });
@@ -850,6 +863,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         UpdatedAt = new DateTime(2026, 12, 26, 3, 10, 58, 215, DateTimeKind.Unspecified).AddTicks(9040),
                         UpdatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
                         Url = "/user-tokens"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000016"),
+                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 1,
+                        Icon = "public",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550004"),
+                        Name = "Países",
+                        RowVersion = new byte[0],
+                        Url = "/countries"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000017"),
+                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 2,
+                        Icon = "map",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550004"),
+                        Name = "Estados",
+                        RowVersion = new byte[0],
+                        Url = "/states"
                     });
             });
 

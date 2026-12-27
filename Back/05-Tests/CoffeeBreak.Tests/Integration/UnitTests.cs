@@ -44,10 +44,10 @@ public class UnitTests(ApiFactory factory) : ApiTest(factory)
     {
         var user = await CreateUser();
 
-        var country = Assert.Single(await user.Api.Get<List<CountryItem>>("api/countries"));
-        Assert.Equal(27, (await user.Api.Get<List<StateItem>>($"api/states?countryId={country.Id}")).Count);
-        Assert.Empty(await user.Api.Get<List<StateItem>>("api/states?countryId=999"));
-        await Anonymous.Get("api/states", HttpStatusCode.Unauthorized);
+        var country = Assert.Single(await user.Api.Get<List<CountryItem>>("api/lookups/countries"));
+        Assert.Equal(27, (await user.Api.Get<List<StateItem>>($"api/lookups/states?countryId={country.Id}")).Count);
+        Assert.Empty(await user.Api.Get<List<StateItem>>("api/lookups/states?countryId=999"));
+        await Anonymous.Get("api/lookups/states", HttpStatusCode.Unauthorized);
     }
 
     [Fact]

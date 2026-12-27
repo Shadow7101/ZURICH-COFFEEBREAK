@@ -60,7 +60,7 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
-- `/units`, `/modules`, `/resources`, `/roles` e `/teams` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
+- `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
@@ -155,7 +155,8 @@ Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sist
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
-| `/api/countries`, `/api/states` | Só consulta, para qualquer usuário autenticado; `states` aceita `countryId`. |
+| `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. |
+| `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |
 | `/api/user-roles`, `/api/user-units`, `/api/user-teams` | Chave composta `{userId}/{id}`; a listagem filtra por `roleId`, `unitId` ou `teamId`. |
 | `/api/user-tokens` | Só listar, consultar e revogar. |

@@ -84,6 +84,19 @@ export const routes: Routes = [
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/teams/teams').then((m) => m.TeamsPage),
       },
+      {
+        path: 'countries',
+        title: 'Países',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/countries/countries').then((m) => m.CountriesPage),
+      },
+      {
+        path: 'states',
+        title: 'Estados',
+        canActivate: [resourceGuard],
+        loadComponent: () => import('./Pages/authenticated/states/states').then((m) => m.StatesPage),
+      },
       // Telas dos recursos do menu que ainda não foram construídas.
       {
         path: '**',

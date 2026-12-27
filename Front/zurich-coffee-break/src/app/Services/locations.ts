@@ -17,10 +17,10 @@ export class Locations {
   private readonly http = inject(HttpClient);
 
   countries(): Observable<Country[]> {
-    return this.http.get<Country[]>('/api/countries');
+    return this.http.get<Country[]>('/api/lookups/countries');
   }
 
   states(): Observable<State[]> {
-    return this.http.get<State[]>('/api/states');
+    return this.http.get<State[]>('/api/lookups/states');
   }
 }

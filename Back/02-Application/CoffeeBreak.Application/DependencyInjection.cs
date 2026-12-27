@@ -8,7 +8,9 @@ using CoffeeBreak.Persistence.Repositories.Security;
 using CoffeeBreak.Persistence.Repositories.Users;
 using CoffeeBreak.Domain.Interfaces.Repositories.Security;
 using CoffeeBreak.Domain.Interfaces.Repositories.Generic;
+using CoffeeBreak.Application.Location;
 using CoffeeBreak.Domain.Interfaces.Repositories.Location;
+using CoffeeBreak.Domain.Model.DTO.Location;
 using CoffeeBreak.Persistence.Repositories.Location;
 using CoffeeBreak.Domain.Interfaces.Repositories.Users;
 using CoffeeBreak.Domain.Interfaces.Services.Generic;
@@ -53,6 +55,14 @@ public static class DependencyInjection
 
         #region [Organização]
         services.AddScoped<ILocationRepository, LocationRepository>();
+
+        services.AddScoped<ICountriesRepository, CountryRepository>();
+        services.AddCrud<CountryRequest, CountryResponse, CountryShort, int, CountriesServiceAuthorization>(
+            sp => sp.GetRequiredService<ICountriesRepository>());
+
+        services.AddScoped<IStatesRepository, StateRepository>();
+        services.AddCrud<StateRequest, StateResponse, StateShort, int, StatesServiceAuthorization>(
+            sp => sp.GetRequiredService<IStatesRepository>());
 
         services.AddScoped<IUnitsRepository, UnitRepository>();
         services.AddCrud<UnitRequest, UnitResponse, UnitShort, Guid, UnitsServiceAuthorization>(

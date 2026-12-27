@@ -6,17 +6,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CoffeeBreak.API.Controllers.Location;
 
-/// <summary>Catálogos de consulta, liberados a qualquer usuário autenticado.</summary>
+/// <summary>Listas completas para as caixas de seleção, liberadas a qualquer usuário autenticado.</summary>
 [ApiController]
 [Authorize(Policies.PasswordChanged)]
 [Produces("application/json")]
 public class LocationsController(ILocationRepository repository) : ControllerBase
 {
-    [HttpGet("api/countries")]
+    [HttpGet("api/lookups/countries")]
     public Task<List<CountryItem>> Countries(CancellationToken cancellationToken)
         => repository.GetCountries(cancellationToken);
 
-    [HttpGet("api/states")]
+    [HttpGet("api/lookups/states")]
     public Task<List<StateItem>> States([FromQuery] int? countryId, CancellationToken cancellationToken)
         => repository.GetStates(countryId, cancellationToken);
 }

@@ -61,8 +61,8 @@ describe('Unidades', () => {
   }
 
   async function answerOptions() {
-    api.expectOne('/api/countries').flush([{ id: 76, name: 'Brasil', code: 'BR' }]);
-    api.expectOne('/api/states').flush([{ id: 41, name: 'Paraná', code: 'PR', countryId: 76 }]);
+    api.expectOne('/api/lookups/countries').flush([{ id: 76, name: 'Brasil', code: 'BR' }]);
+    api.expectOne('/api/lookups/states').flush([{ id: 41, name: 'Paraná', code: 'PR', countryId: 76 }]);
     api
       .expectOne((r) => r.url === '/api/users')
       .flush({ items: [{ id: 'ana', name: 'Ana Silva' }], page: 1, totalCount: 1, totalPages: 1 });

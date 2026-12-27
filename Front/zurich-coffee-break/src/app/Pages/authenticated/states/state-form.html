@@ -1,0 +1,55 @@
+<h1>{{ stateId() ? 'Editar estado' : 'Novo estado' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="id">Código numérico (IBGE)</label>
+      <input id="id" type="number" min="1" formControlName="id" [readonly]="!!stateId()" />
+      @if (invalid('id')) {
+        <small class="erro">Informe um número inteiro maior que zero.</small>
+      } @else if (stateId()) {
+        <small class="suave">O código numérico não muda.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="80" />
+      @if (invalid('name')) {
+        <small class="erro">Informe o nome, com ao menos 2 caracteres.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="code">Sigla (UF)</label>
+      <input id="code" formControlName="code" maxlength="2" />
+      @if (invalid('code')) {
+        <small class="erro">Informe 2 letras.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="countryId">País</label>
+      <select id="countryId" formControlName="countryId">
+        <option [ngValue]="null" disabled>Escolha um país</option>
+        @for (item of countries(); track item.id) {
+          <option [ngValue]="item.id">{{ item.name }}</option>
+        }
+      </select>
+      @if (invalid('countryId')) {
+        <small class="erro">Escolha o país.</small>
+      }
+    </div>
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

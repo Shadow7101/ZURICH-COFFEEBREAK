@@ -36,6 +36,7 @@ export interface ModuleQuery {
 export const SYSTEM_MODULE_IDS = [
   '7a1f0c52-3b9d-4e6a-8c41-4d4f44550001',
   '7a1f0c52-3b9d-4e6a-8c41-4d4f44550002',
+  '7a1f0c52-3b9d-4e6a-8c41-4d4f44550004',
 ];
 
 @Injectable({ providedIn: 'root' })
