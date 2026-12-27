@@ -70,6 +70,10 @@ export class Users {
     return this.http.put<void>(`/api/users/${id}`, data);
   }
 
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/users/${id}`);
+  }
+
   setBlocked(id: string, blocked: boolean): Observable<void> {
     return this.http.post<void>(`/api/users/${id}/${blocked ? 'block' : 'unblock'}`, {});
   }

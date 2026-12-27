@@ -65,7 +65,7 @@ public class UnitRepository : IUnitsRepository
     {
         var items = _context.VisibleUnits(query.RequireScope()).AsNoTracking();
         if (query.Term is { } term)
-            items = items.Where(x => x.Name.Contains(term));
+            items = items.Where(x => x.Name.Contains(term) || x.Code!.Contains(term) || x.City!.Contains(term));
 
         return await items
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
@@ -73,6 +73,10 @@ public class UnitRepository : IUnitsRepository
             {
                 Id = x.Id,
                 Name = x.Name,
+                Code = x.Code,
+                City = x.City,
+                State = x.State,
+                ManagerName = x.Manager == null ? null : x.Manager.FirstName + " " + x.Manager.LastName,
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName
             })
@@ -90,6 +94,11 @@ public class UnitRepository : IUnitsRepository
                 Version = x.RowVersion,
                 Name = x.Name,
                 Description = x.Description,
+                Code = x.Code,
+                City = x.City,
+                State = x.State,
+                ManagerId = x.ManagerId,
+                ManagerName = x.Manager == null ? null : x.Manager.FirstName + " " + x.Manager.LastName,
                 Teams = _context.Teams.Where(t => t.UnitId == x.Id && !t.IsDeleted).Select(t => new ItemDTO { Id = t.Id, Name = t.Name }).ToList(),
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName,
@@ -107,12 +116,26 @@ public class UnitRepository : IUnitsRepository
     {
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
+        entity.Code = Clean(request.Code);
+        entity.City = Clean(request.City);
+        entity.State = Clean(request.State)?.ToUpperInvariant();
+        entity.ManagerId = request.ManagerId;
     }
 
-    private Task Validate(Guid? Id, UnitRequest request, CancellationToken cancellationToken)
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private async Task Validate(Guid? Id, UnitRequest request, CancellationToken cancellationToken)
     {
         var name = request.Name.Trim();
-        return _context.Units.Forbid(x => x.Id != Id && x.Name == name && !x.IsDeleted,
+        await _context.Units.Forbid(x => x.Id != Id && x.Name == name && !x.IsDeleted,
             "Já existe uma unidade com este nome.", cancellationToken);
+
+        if (Clean(request.Code) is { } code)
+            await _context.Units.Forbid(x => x.Id != Id && x.Code == code && !x.IsDeleted,
+                "Já existe uma unidade com este código.", cancellationToken);
+
+        if (request.ManagerId is { } managerId &&
+            !await _context.Users.AnyAsync(x => x.Id == managerId && !x.IsDeleted, cancellationToken))
+            throw new BusinessException("Responsável não encontrado.");
     }
 }

@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { PROTECTED_USER_ID } from '../../../Services/users';
@@ -22,7 +21,7 @@ describe('Usuários', () => {
   let page: HTMLElement;
   let api: HttpTestingController;
 
-  async function setup(actions = [1, 2, 3, 4], isAdministrator = true) {
+  async function setup(actions = [1, 2, 3, 4, 5], isAdministrator = true) {
     const access = {
       isAdministrator,
       menu: [],
@@ -44,10 +43,7 @@ describe('Usuários', () => {
     await settle();
   }
 
-  afterEach(() => {
-    api.verify();
-    vi.restoreAllMocks();
-  });
+  afterEach(() => api.verify());
 
   // O carregamento passa por um timer, mesmo sem espera.
   async function settle(ms = 0) {
@@ -90,8 +86,8 @@ describe('Usuários', () => {
     ]);
 
     expect(rows()[0].textContent).toContain('Ativo');
-    expect(buttons(rows()[0])).toEqual(['Editar', 'Bloquear']);
-    expect(buttons(rows()[1])).toEqual(['Editar', 'Desbloquear']);
+    expect(buttons(rows()[0])).toEqual(['Editar', 'Bloquear', 'Excluir']);
+    expect(buttons(rows()[1])).toEqual(['Editar', 'Desbloquear', 'Excluir']);
     expect(buttons(rows()[2])).toEqual(['Editar']);
     expect(buttons(rows()[3])).toEqual([]);
   });
@@ -119,9 +115,8 @@ describe('Usuários', () => {
   it('bloqueia depois de confirmar e recarrega a lista', async () => {
     await setup();
     await answerList();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-
     await click(rows()[0].querySelector('.bloquear'));
+    await click(page.querySelector('.confirmar'));
     api.expectOne('/api/users/ana/block').flush(null, { status: 204, statusText: 'x' });
     await settle();
     await answerList([item('ana', 'Ana', false)]);
@@ -130,12 +125,36 @@ describe('Usuários', () => {
     expect(buttons(rows()[0])).toContain('Desbloquear');
   });
 
-  it('sem confirmação não bloqueia', async () => {
+  it('cancelar não bloqueia', async () => {
     await setup();
     await answerList();
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-
     await click(rows()[0].querySelector('.bloquear'));
+    await click(page.querySelector('.cancelar'));
+    expect(page.querySelector('dialog')).toBeNull();
+  });
+
+  it('exclui depois de confirmar e recarrega a lista', async () => {
+    await setup();
+    await answerList();
+    await click(rows()[0].querySelector('.excluir'));
+    expect(page.querySelector('dialog')?.textContent).toContain('Excluir Ana?');
+    await click(page.querySelector('.confirmar'));
+    const call = api.expectOne('/api/users/ana');
+    expect(call.request.method).toBe('DELETE');
+    call.flush(null, { status: 204, statusText: 'x' });
+    await settle();
+    await answerList([item('bia', 'Bia')]);
+
+    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi excluído');
+    expect(rows().length).toBe(1);
+  });
+
+  it('cancelar não exclui', async () => {
+    await setup();
+    await answerList();
+    await click(rows()[0].querySelector('.excluir'));
+    await click(page.querySelector('.cancelar'));
+    expect(page.querySelector('dialog')).toBeNull();
   });
 
   it('cadastra um usuário', async () => {

@@ -72,6 +72,14 @@ public class UserRepository : IUsersRepository
         _context.UserUnits.RemoveRange(await _context.UserUnits.Where(x => x.UserId == Id).ToListAsync(cancellationToken));
         await RevokeTokens(Id, cancellationToken);
 
+        // Uma conta excluída deixa de ser responsável por unidades.
+        foreach (var unit in await _context.Units.Where(x => x.ManagerId == Id).ToListAsync(cancellationToken))
+        {
+            unit.ManagerId = null;
+            unit.UpdatedAt = entity.DeletedAt;
+            unit.UpdatedById = deletedById;
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
     }
 

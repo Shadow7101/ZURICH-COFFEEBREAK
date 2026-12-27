@@ -13,7 +13,7 @@ button {
   color: inherit;
   background: var(--cor-cartao);
   border: 1px solid var(--cor-borda);
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
   cursor: pointer;
 }
 
@@ -41,7 +41,7 @@ input:focus-visible {
   color: inherit;
   background: var(--cor-cartao);
   border: 1px solid var(--cor-borda);
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
 }
 
 .informacao,
@@ -88,6 +88,11 @@ td {
 .acoes {
   white-space: nowrap;
   text-align: right;
+}
+
+.excluir {
+  color: var(--cor-erro);
+  border-color: var(--cor-erro);
 }
 
 .acoes button + button {

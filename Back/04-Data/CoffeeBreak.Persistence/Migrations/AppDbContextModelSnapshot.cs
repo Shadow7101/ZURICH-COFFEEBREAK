@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227162009_RemoveEventos";
+    public override string LastMigrationId => "20261227164436_CamposDaUnidade";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -892,6 +892,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("UnitId");
 
+                b.Property<string>("City")
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<string>("Code")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime");
 
@@ -915,6 +923,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("BIT");
 
+                b.Property<Guid?>("ManagerId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(80)
@@ -926,6 +937,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
 
+                b.Property<string>("State")
+                    .HasMaxLength(2)
+                    .HasColumnType("nvarchar(2)");
+
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("datetime");
 
@@ -934,9 +949,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Code")
+                    .IsUnique()
+                    .HasFilter("[Code] IS NOT NULL AND [IsDeleted] = 0");
+
                 b.HasIndex("CreatedById");
 
                 b.HasIndex("DeletedById");
+
+                b.HasIndex("ManagerId");
 
                 b.HasIndex("Name")
                     .IsUnique()
@@ -1525,6 +1546,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DeletedById")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "Manager")
+                    .WithMany()
+                    .HasForeignKey("ManagerId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
                     .WithMany()
                     .HasForeignKey("UpdatedById")
@@ -1533,6 +1559,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("CreatedBy");
 
                 b.Navigation("DeletedBy");
+
+                b.Navigation("Manager");
 
                 b.Navigation("UpdatedBy");
             });

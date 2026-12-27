@@ -1,19 +1,32 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
+import { catchError, debounce, EMPTY, finalize, Observable, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
 import { Page, PROTECTED_USER_ID, UserItem, UserQuery, Users } from '../../../Services/users';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { UserForm } from './user-form';
 
 const READ = 2;
 const CREATE = 3;
 const UPDATE = 4;
+const DELETE = 5;
+
+interface Confirmation {
+  userId: string;
+  heading: string;
+  message: string;
+  action: string;
+  danger: boolean;
+  run: () => Observable<void>;
+  done: string;
+  removes: boolean;
+}
 
 @Component({
-  imports: [UserForm],
+  imports: [ConfirmDialog, UserForm],
   selector: 'app-users',
   styleUrls: ['../content.css', './users.css'],
   templateUrl: './users.html',
@@ -33,6 +46,7 @@ export class UsersPage {
   protected readonly result = signal<Page<UserItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly pending = signal('');
+  protected readonly confirming = signal<Confirmation | null>(null);
   protected readonly notice = signal('');
   protected readonly info = signal('');
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
@@ -53,6 +67,8 @@ export class UsersPage {
     () => this.actions().has(READ) && this.actions().has(UPDATE),
   );
   protected readonly canBlock = computed(() => this.actions().has(UPDATE));
+
+  private readonly canDelete = computed(() => this.actions().has(DELETE));
 
   protected readonly columns = [
     { key: 'name', label: 'Nome' },
@@ -114,28 +130,71 @@ export class UsersPage {
     return this.canBlock() && !this.isProtected(user) && !this.isSelf(user);
   }
 
+  protected deletable(user: UserItem): boolean {
+    return this.canDelete() && !this.isProtected(user) && !this.isSelf(user);
+  }
+
+  protected remove(user: UserItem): void {
+    this.ask(user, {
+      heading: 'Excluir usuário',
+      message: `Excluir ${user.name}? A ação não pode ser desfeita pela tela.`,
+      action: 'Excluir',
+      danger: true,
+      run: () => this.users.delete(user.id),
+      done: `${user.name} foi excluído.`,
+      removes: true,
+    });
+  }
+
   protected toggleBlock(user: UserItem): void {
     const block = user.isActive;
-    const question = block
-      ? `Bloquear ${user.name}? As sessões abertas serão encerradas.`
-      : `Desbloquear ${user.name}?`;
-    if (this.pending() || !confirm(question)) {
+    this.ask(user, {
+      heading: block ? 'Bloquear usuário' : 'Desbloquear usuário',
+      message: block
+        ? `Bloquear ${user.name}? As sessões abertas serão encerradas.`
+        : `Desbloquear ${user.name}?`,
+      action: block ? 'Bloquear' : 'Desbloquear',
+      danger: block,
+      run: () => this.users.setBlocked(user.id, block),
+      done: `${user.name} foi ${block ? 'bloqueado' : 'desbloqueado'}.`,
+      removes: false,
+    });
+  }
+
+  protected confirm(): void {
+    const request = this.confirming();
+    if (!request) {
+      return;
+    }
+
+    this.confirming.set(null);
+    this.pending.set(request.userId);
+    request
+      .run()
+      .pipe(finalize(() => this.pending.set('')))
+      .subscribe({
+        next: () => {
+          this.info.set(request.done);
+          // Sem o último item, a página atual deixa de existir.
+          const page = this.query().page;
+          if (request.removes && page > 1 && this.result()?.items.length === 1) {
+            this.goTo(page - 1);
+          } else {
+            this.load();
+          }
+        },
+        error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+      });
+  }
+
+  private ask(user: UserItem, request: Omit<Confirmation, 'userId'>): void {
+    if (this.pending()) {
       return;
     }
 
     this.notice.set('');
     this.info.set('');
-    this.pending.set(user.id);
-    this.users
-      .setBlocked(user.id, block)
-      .pipe(finalize(() => this.pending.set('')))
-      .subscribe({
-        next: () => {
-          this.info.set(`${user.name} foi ${block ? 'bloqueado' : 'desbloqueado'}.`);
-          this.load();
-        },
-        error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
-      });
+    this.confirming.set({ ...request, userId: user.id });
   }
 
   protected open(id: string): void {

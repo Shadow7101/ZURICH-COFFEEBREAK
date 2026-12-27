@@ -60,6 +60,7 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
+- Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração
 

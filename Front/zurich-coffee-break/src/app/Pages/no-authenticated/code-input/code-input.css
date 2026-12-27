@@ -14,7 +14,7 @@ input {
   color: inherit;
   background: transparent;
   border: 1px solid var(--cor-borda);
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
 }
 
 input:focus {

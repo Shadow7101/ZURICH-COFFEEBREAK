@@ -78,6 +78,16 @@
                     {{ user.isActive ? 'Bloquear' : 'Desbloquear' }}
                   </button>
                 }
+                @if (deletable(user)) {
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="pending() === user.id"
+                    (click)="remove(user)"
+                  >
+                    Excluir
+                  </button>
+                }
               </td>
             </tr>
           } @empty {
@@ -102,4 +112,15 @@
   } @else if (loading()) {
     <p class="suave">Carregando…</p>
   }
+}
+
+@if (confirming(); as request) {
+  <app-confirm-dialog
+    [heading]="request.heading"
+    [message]="request.message"
+    [action]="request.action"
+    [danger]="request.danger"
+    (confirmed)="confirm()"
+    (cancelled)="confirming.set(null)"
+  />
 }

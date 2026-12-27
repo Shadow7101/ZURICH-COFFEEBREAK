@@ -63,7 +63,7 @@ input {
   color: inherit;
   background: transparent;
   border: 1px solid var(--cor-borda);
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
 }
 
 input:focus {
@@ -99,7 +99,7 @@ input[aria-invalid='true'] {
   color: var(--cor-texto-suave);
   background: none;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
   cursor: pointer;
   transform: translateY(-50%);
 }
@@ -117,7 +117,7 @@ input[aria-invalid='true'] {
   color: #fff;
   background: var(--cor-primaria);
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
   cursor: pointer;
 }
 

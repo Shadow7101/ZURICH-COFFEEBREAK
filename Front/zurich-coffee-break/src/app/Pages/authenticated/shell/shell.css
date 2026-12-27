@@ -31,7 +31,7 @@ button {
   color: inherit;
   background: none;
   border: 1px solid var(--cor-borda);
-  border-radius: 0.25rem;
+  border-radius: var(--raio-controle);
   cursor: pointer;
 }
 

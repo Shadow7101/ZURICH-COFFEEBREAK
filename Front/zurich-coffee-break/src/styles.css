@@ -1,5 +1,6 @@
 /* Cores e base de toda a aplicação. O tema escuro segue a preferência do sistema. */
 :root {
+  --raio-controle: 2px; /* botões e campos */
   color-scheme: light dark;
   --cor-fundo: light-dark(#f6f8fb, #121212);
   --cor-cartao: light-dark(#ffffff, #1e1e1e);

@@ -1,0 +1,10 @@
+<dialog #dialog aria-labelledby="confirmacao-titulo" (cancel)="dismiss($event)">
+  <h2 id="confirmacao-titulo">{{ heading() }}</h2>
+  <p>{{ message() }}</p>
+  <div class="botoes">
+    <button type="button" class="cancelar" autofocus (click)="cancelled.emit()">Cancelar</button>
+    <button type="button" class="confirmar" [class.perigo]="danger()" (click)="confirmed.emit()">
+      {{ action() }}
+    </button>
+  </div>
+</dialog>
