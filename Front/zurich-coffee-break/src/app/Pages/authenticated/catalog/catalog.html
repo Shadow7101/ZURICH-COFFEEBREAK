@@ -1,0 +1,125 @@
+@if (editing() !== null) {
+  <p class="informacao" role="status">{{ info() }}</p>
+  @for (id of [editing()!]; track id) {
+    <app-catalog-form
+      [config]="config"
+      [recordId]="id"
+      (saved)="saved($event)"
+      (cancelled)="editing.set(null)"
+    />
+  }
+} @else {
+  <div class="titulo">
+    <h1>{{ config.title }}</h1>
+    @if (canCreate()) {
+      <button type="button" class="principal" (click)="open('')">{{ config.newLabel }}</button>
+    }
+  </div>
+
+  <div class="filtros">
+    <input
+      type="search"
+      class="busca"
+      [attr.aria-label]="'Buscar em ' + config.title"
+      placeholder="Buscar"
+      maxlength="100"
+      [value]="query()['search']"
+      (input)="search($any($event.target).value)"
+    />
+    @for (item of config.filters ?? []; track item.param) {
+      <select
+        class="filtro"
+        [attr.aria-label]="item.label"
+        (change)="filter(item.param, $any($event.target).value)"
+      >
+        <option value="">{{ item.label }}: todos</option>
+        @for (option of filterOptions()[item.param] ?? []; track option.id) {
+          <option [value]="option.id" [selected]="query()[item.param] === option.id">
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    }
+  </div>
+
+  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
+
+  @if (result(); as page) {
+    <div class="tabela" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            @for (column of config.columns; track column.key) {
+              <th>
+                @if (column.sortable) {
+                  <button type="button" class="ordenar" (click)="sortBy(column.key)">
+                    {{ column.label }}
+                    @if (query()['sort'] === column.key) {
+                      <span aria-hidden="true">{{ query()['descending'] ? '▼' : '▲' }}</span>
+                    }
+                  </button>
+                } @else {
+                  {{ column.label }}
+                }
+              </th>
+            }
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page.items; track row.id) {
+            <tr>
+              @for (column of config.columns; track column.key) {
+                <td>{{ display(row, column) }}</td>
+              }
+              <td class="acoes">
+                @if (canEdit()) {
+                  <button type="button" class="editar" (click)="open(row.id)">Editar</button>
+                }
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="pending() === row.id"
+                    (click)="ask(row)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="config.columns.length + 1" class="suave">Nada encontrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paginacao">
+      <span class="suave">{{ page.totalCount }} registro(s)</span>
+      <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
+        Anterior
+      </button>
+      <span>Página {{ page.page }} de {{ page.totalPages || 1 }}</span>
+      <button type="button" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">
+        Próxima
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="suave">Carregando…</p>
+  }
+}
+
+@if (confirming(); as row) {
+  <app-confirm-dialog
+    heading="Excluir cadastro"
+    [message]="'Excluir ' + row['name'] + '? A ação não pode ser desfeita pela tela.'"
+    action="Excluir"
+    [danger]="true"
+    (confirmed)="remove(row)"
+    (cancelled)="confirming.set(null)"
+  />
+}

@@ -1,0 +1,318 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { catchError, finalize, map, Observable, of, switchMap } from 'rxjs';
+import { errorMessage } from '../../../Services/error-message';
+import {
+  APPROVAL_ACTIONS,
+  money,
+  Order,
+  OrderData,
+  OrderHistory,
+  OrderItemView,
+  OrderOption,
+  ORDER_STATUS,
+  Orders,
+  shortDate,
+} from '../../../Services/orders';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { ReasonDialog } from '../reason-dialog/reason-dialog';
+
+type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
+
+/** Um pedido: edição do rascunho, itens, decisões e histórico. */
+@Component({
+  imports: [ReactiveFormsModule, ConfirmDialog, ReasonDialog],
+  selector: 'app-order-form',
+  styleUrls: ['../content.css', '../list.css', '../form.css'],
+  styles: `
+    .filtros {
+      margin-top: 1rem;
+    }
+    .filtros select,
+    .filtros input {
+      width: auto;
+    }
+    td input {
+      width: 7rem;
+    }
+    .botoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+  `,
+  templateUrl: './order-form.html',
+})
+export class OrderForm implements OnInit {
+  private readonly orders = inject(Orders);
+  private readonly formBuilder = inject(NonNullableFormBuilder);
+
+  /** Vazio para um pedido novo. */
+  readonly orderId = input('');
+  /** Um pedido foi criado ou clonado: a tela passa a mostrá-lo. */
+  readonly opened = output<string>();
+  readonly closed = output<void>();
+
+  protected readonly money = money;
+  protected readonly shortDate = shortDate;
+  protected readonly approvalActions = APPROVAL_ACTIONS;
+
+  protected readonly form = this.formBuilder.group({
+    title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+    description: ['', Validators.maxLength(2000)],
+    unitId: ['', Validators.required],
+    teamId: [''],
+    eventLocationId: [''],
+    supplierId: [''],
+    eventDate: [''],
+    eventStartTime: [''],
+    quantityOfPerson: this.formBuilder.control<number | null>(null, [
+      Validators.min(1),
+      Validators.max(100000),
+    ]),
+  });
+
+  protected readonly order = signal<Order | null>(null);
+  protected readonly history = signal<OrderHistory[]>([]);
+  protected readonly units = signal<OrderOption[]>([]);
+  protected readonly teams = signal<OrderOption[]>([]);
+  protected readonly locations = signal<OrderOption[]>([]);
+  protected readonly suppliers = signal<OrderOption[]>([]);
+  protected readonly products = signal<OrderOption[]>([]);
+  protected readonly ready = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly asking = signal<Ask>(null);
+  protected readonly notice = signal('');
+  protected readonly info = signal('');
+
+  ngOnInit(): void {
+    const id = this.orderId();
+    if (id) {
+      this.load(id);
+    } else {
+      this.loadOptions('units').subscribe((units) => this.units.set(units));
+      this.ready.set(true);
+    }
+  }
+
+  protected can(action: string): boolean {
+    return !!this.order()?.allowedActions.includes(action);
+  }
+
+  protected editable(): boolean {
+    return !this.orderId() || this.can('edit');
+  }
+
+  protected statusName(status: number): string {
+    return ORDER_STATUS.find((item) => item.id === status)?.name ?? '';
+  }
+
+  protected when(value: string): string {
+    // A API grava em UTC e devolve sem o sufixo.
+    return new Date(value.endsWith('Z') ? value : `${value}Z`).toLocaleString('pt-BR');
+  }
+
+  protected location(): OrderOption | undefined {
+    return this.locations().find((x) => x.id === this.form.controls.eventLocationId.value);
+  }
+
+  /** Trocar de unidade descarta equipe e local, que pertencem a ela. */
+  protected unitChanged(): void {
+    this.form.patchValue({ teamId: '', eventLocationId: '' });
+    this.loadUnitLists(this.form.controls.unitId.value);
+  }
+
+  /** Os itens só podem ser mexidos com o fornecedor escolhido e já salvo. */
+  protected itemsReady(): boolean {
+    const order = this.order();
+    return !!order?.supplierId && order.supplierId === this.form.controls.supplierId.value;
+  }
+
+  protected save(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.notice.set('Confira o título, a unidade e os participantes.');
+      return;
+    }
+    const order = this.order();
+    const value = this.data();
+    // Trocar de fornecedor apaga os itens: pede confirmação.
+    if (order?.items.length && order.supplierId !== value.supplierId) {
+      this.asking.set('discard');
+      return;
+    }
+    this.persist();
+  }
+
+  protected persist(): void {
+    this.asking.set(null);
+    const id = this.orderId();
+    if (!id) {
+      this.run(this.orders.create(this.data()), (result) => this.opened.emit(result.id));
+      return;
+    }
+    this.run(this.orders.update(id, this.data()), () => {
+      this.info.set('Rascunho salvo.');
+      this.load(id);
+    });
+  }
+
+  protected submit(): void {
+    this.asking.set(null);
+    const id = this.orderId();
+    // Grava o que está na tela e submete a versão resultante.
+    const saved: Observable<string> = this.form.dirty
+      ? this.orders.update(id, this.data()).pipe(
+          switchMap(() => this.orders.get(id)),
+          map((order) => order.version),
+        )
+      : of(this.order()!.version);
+    this.run(
+      saved.pipe(switchMap((version) => this.orders.act(id, 'submit', version))),
+      () => {
+        this.info.set('Pedido enviado para aprovação.');
+        this.load(id);
+      },
+      () => this.load(id),
+    );
+  }
+
+  protected decide(action: 'approve' | 'reject' | 'cancel', reason?: string): void {
+    this.asking.set(null);
+    const id = this.orderId();
+    this.run(this.orders.act(id, action, this.order()!.version, reason), () => {
+      this.info.set(
+        { approve: 'Pedido aprovado.', reject: 'Pedido rejeitado.', cancel: 'Pedido cancelado.' }[
+          action
+        ],
+      );
+      this.load(id);
+    });
+  }
+
+  protected clone(): void {
+    this.run(this.orders.clone(this.orderId()), (result) => this.opened.emit(result.id));
+  }
+
+  protected addItem(product: HTMLSelectElement, quantity: HTMLInputElement): void {
+    const amount = Number(quantity.value);
+    if (!product.value || !Number.isInteger(amount) || amount < 1) {
+      this.notice.set('Escolha o produto e informe a quantidade.');
+      return;
+    }
+    const call = this.orders.addItem(this.orderId(), product.value, amount, this.order()!.version);
+    this.run(call, (order) => {
+      product.value = '';
+      quantity.value = '';
+      this.order.set(order);
+    });
+  }
+
+  protected changeItem(item: OrderItemView, input: HTMLInputElement): void {
+    const amount = Number(input.value);
+    if (amount === item.quantity || !Number.isInteger(amount) || amount < 1) {
+      input.value = String(item.quantity);
+      return;
+    }
+    this.run(
+      this.orders.changeItem(this.orderId(), item.id, amount, this.order()!.version),
+      (order) => this.order.set(order),
+      () => (input.value = String(item.quantity)),
+    );
+  }
+
+  protected removeItem(item: OrderItemView): void {
+    this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) =>
+      this.order.set(order),
+    );
+  }
+
+  private data(): OrderData {
+    const value = this.form.getRawValue();
+    return {
+      title: value.title,
+      description: value.description || null,
+      unitId: value.unitId,
+      teamId: value.teamId || null,
+      eventLocationId: value.eventLocationId || null,
+      supplierId: value.supplierId || null,
+      eventDate: value.eventDate || null,
+      eventStartTime: value.eventStartTime ? `${value.eventStartTime}:00` : null,
+      quantityOfPerson: value.quantityOfPerson || null,
+      version: this.order()?.version,
+    };
+  }
+
+  private run<T>(call: Observable<T>, next: (result: T) => void, failed?: () => void): void {
+    if (this.pending()) {
+      return;
+    }
+    this.notice.set('');
+    this.info.set('');
+    this.pending.set(true);
+    call.pipe(finalize(() => this.pending.set(false))).subscribe({
+      next,
+      error: (error: HttpErrorResponse) => {
+        this.notice.set(errorMessage(error));
+        failed?.();
+      },
+    });
+  }
+
+  private load(id: string): void {
+    this.orders.get(id).subscribe({
+      next: (order) => {
+        this.order.set(order);
+        this.form.reset({
+          title: order.title,
+          description: order.description ?? '',
+          unitId: order.unitId,
+          teamId: order.teamId ?? '',
+          eventLocationId: order.eventLocationId ?? '',
+          supplierId: order.supplierId ?? '',
+          eventDate: order.eventDate ?? '',
+          eventStartTime: order.eventStartTime?.slice(0, 5) ?? '',
+          quantityOfPerson: order.quantityOfPerson,
+        });
+        if (order.allowedActions.includes('edit')) {
+          this.loadOptions('units').subscribe((units) => this.units.set(units));
+          this.loadUnitLists(order.unitId);
+          if (order.supplierId) {
+            this.loadOptions('products', { supplierId: order.supplierId }).subscribe((products) =>
+              this.products.set(products),
+            );
+          }
+        }
+        this.ready.set(true);
+      },
+      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+    });
+    this.orders
+      .history(id)
+      .pipe(catchError(() => of<OrderHistory[]>([])))
+      .subscribe((history) => this.history.set(history));
+  }
+
+  private loadUnitLists(unitId: string): void {
+    this.teams.set([]);
+    this.locations.set([]);
+    this.suppliers.set([]);
+    if (!unitId) {
+      return;
+    }
+    this.loadOptions('teams', { unitId }).subscribe((list) => this.teams.set(list));
+    this.loadOptions('event-locations', { unitId }).subscribe((list) => this.locations.set(list));
+    this.loadOptions('suppliers', { unitId }).subscribe((list) => this.suppliers.set(list));
+  }
+
+  private loadOptions(list: string, query: Record<string, string> = {}): Observable<OrderOption[]> {
+    return this.orders.options(list, query).pipe(
+      catchError((error: HttpErrorResponse) => {
+        this.notice.set(errorMessage(error));
+        return of<OrderOption[]>([]);
+      }),
+    );
+  }
+}

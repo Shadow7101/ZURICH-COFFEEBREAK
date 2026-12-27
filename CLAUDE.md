@@ -123,7 +123,7 @@ Não há uma classe de serviço por entidade. O `AddCrud`, em `DependencyInjecti
 
 Um `Privilege` concede a um `Role` uma `SecurityAction` em um `Resource`, com um `Scope`.
 
-- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete.
+- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete, 6 Approve (usada só em `/orders`).
 - **Escopos**, cumulativos: 1 Own (o que o usuário criou, e ele mesmo), 2 Team, 3 Unit, 4 Tenant. Como não há entidade de empresa, "Tenant" significa todos os registros. `0` é a ausência de acesso.
 - Com vários perfis, vale o maior escopo para cada par recurso e ação.
 - `Resource.Url` liga privilégios, `ResourceKeys` e o menu do frontend.
@@ -145,6 +145,17 @@ Escopos mínimos além do padrão:
 Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sistema ou usuário como administrador, e alterar módulos e recursos do seed.
 
 `GET /api/security/access` devolve o menu e as permissões do usuário, apenas para o frontend exibir ou esconder itens. Quem autoriza é sempre a API.
+
+## Módulo Coffee Break
+
+A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/CoffeeBreak`; o restante usa a pasta `Orders` em cada camada.
+
+- **Namespace:** `...Entities.CoffeeBreak` esconde o namespace raiz: dentro de `CoffeeBreak.Domain.*`, um nome completo `CoffeeBreak.X` precisa de `global::`.
+- Os cadastros usam a cadeia de CRUD, com alcance em `CoffeeBreakScopes.cs` (catálogos globais, **não** `CreatedInScope`).
+- Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
+- Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
+- Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
+- Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`); pedidos em `Pages/authenticated/orders`.
 
 ## API
 

@@ -1,7 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
+
+const APPROVE = 6;
 
 @Component({
   imports: [RouterLink],
@@ -9,6 +12,11 @@ import { Auth } from '../../../Services/auth';
   styleUrls: ['../content.css'],
   template: `
     <h1>Olá, {{ auth.user()?.firstName }}</h1>
+    @if (pending()) {
+      <p>
+        <a routerLink="/orders">{{ pending() }} pedido(s) aguardando sua aprovação</a>
+      </p>
+    }
     @if (access.data(); as data) {
       @if (data.menu.length) {
         <p class="suave">Escolha por onde começar.</p>
@@ -31,4 +39,20 @@ import { Auth } from '../../../Services/auth';
 export class Home {
   protected readonly auth = inject(Auth);
   protected readonly access = inject(Access);
+  protected readonly pending = signal(0);
+  private readonly http = inject(HttpClient);
+
+  constructor() {
+    // Só para quem pode aprovar pedidos.
+    effect(() => {
+      const approves = this.access
+        .data()
+        ?.permissions.some((p) => p.url === '/orders' && p.securityActionId === APPROVE);
+      if (approves) {
+        this.http
+          .get<{ totalCount: number }>('/api/orders?pendingMyApproval=true&pageSize=1')
+          .subscribe({ next: (page) => this.pending.set(page.totalCount), error: () => {} });
+      }
+    });
+  }
 }

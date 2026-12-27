@@ -12,6 +12,8 @@ export interface MenuItem {
 
 export interface UserAccess {
   isAdministrator: boolean;
+  /** Usuário vinculado a um fornecedor. */
+  isSupplier?: boolean;
   menu: MenuItem[];
   permissions: { url: string; securityActionId: number; scopeId: number }[];
 }

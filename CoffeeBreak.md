@@ -1,7 +1,7 @@
 # Coffee Break | Especificação funcional e técnica
 
 **Versão:** 5.1 (completa, alinhada ao sistema existente)  
-**Estado:** pronta para revisão do responsável pelo produto  
+**Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações) e o código do repositório.
 
 > **Decisões assumidas (DA).** O que não estava na versão inicial foi preenchido com uma decisão assumida, marcada com **DA**. Ela vale como base para o código até ser alterada pelo responsável de negócio. As que mais mudam o desenho estão na [seção 20](#20-decisões-a-confirmar).
@@ -817,7 +817,7 @@ As duas últimas usam chave composta `{supplierId}/{id}`. `GET /api/supplier-use
 
 Não há `DELETE /api/orders/{id}`.
 
-Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. A ordem padrão é a data do evento, da mais próxima para a mais distante, com os pedidos sem data no início.
+Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. A ordem padrão é a data do evento, da mais distante no futuro para a mais antiga, com os pedidos sem data no início.
 
 ### 12.3 DTOs do pedido
 
@@ -874,7 +874,7 @@ public class OrderRequest
 }
 ```
 
-`allowedActions` serve só para a tela mostrar botões; quem autoriza é sempre a API. O `status` e os demais enums seguem o formato já usado pela API (confirmar se como texto ou número).
+`allowedActions` serve só para a tela mostrar botões; quem autoriza é sempre a API. O exemplo mostra os enums como texto para facilitar a leitura; a API os envia como número (`Draft` = 1, `Unit` = 1).
 
 ### 12.4 Listas de seleção
 

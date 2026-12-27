@@ -1,0 +1,304 @@
+<div class="titulo">
+  <h1>
+    @if (order(); as current) {
+      {{ current.number }} <span class="selo">{{ statusName(current.status) }}</span>
+    } @else {
+      Novo pedido
+    }
+  </h1>
+  <button type="button" (click)="closed.emit()">Voltar</button>
+</div>
+
+<p class="informacao" role="status">{{ info() }}</p>
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  @if (order()?.issues?.length) {
+    <ul class="aviso" aria-label="Problemas a corrigir">
+      @for (issue of order()!.issues; track issue) {
+        <li>{{ issue }}</li>
+      }
+    </ul>
+  }
+
+  @if (editable()) {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="campo">
+        <label for="title">Título do evento</label>
+        <input id="title" formControlName="title" maxlength="120" />
+      </div>
+      <div class="campo">
+        <label for="description">Descrição</label>
+        <input id="description" formControlName="description" maxlength="2000" />
+      </div>
+      <div class="campo">
+        <label for="unitId">Unidade</label>
+        <select id="unitId" formControlName="unitId" (change)="unitChanged()">
+          <option value="">Selecione</option>
+          @for (item of units(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="teamId">Equipe</label>
+        <select id="teamId" formControlName="teamId">
+          <option value="">Selecione</option>
+          @for (item of teams(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="eventLocationId">Local do evento</label>
+        <select id="eventLocationId" formControlName="eventLocationId">
+          <option value="">Selecione</option>
+          @for (item of locations(); track item.id) {
+            <option [value]="item.id">{{ item.name }} (até {{ item.maxPeople }})</option>
+          }
+        </select>
+        @if (location(); as place) {
+          <small class="suave">{{ place.address }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="supplierId">Fornecedor</label>
+        <select id="supplierId" formControlName="supplierId">
+          <option value="">Selecione</option>
+          @for (item of suppliers(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="eventDate">Data</label>
+        <input id="eventDate" type="date" formControlName="eventDate" />
+        <small class="suave">
+          Antecedência mínima de 3 dias úteis; feriados não são considerados.
+        </small>
+      </div>
+      <div class="campo">
+        <label for="eventStartTime">Hora</label>
+        <input id="eventStartTime" type="time" formControlName="eventStartTime" />
+      </div>
+      <div class="campo">
+        <label for="quantityOfPerson">Participantes</label>
+        <input id="quantityOfPerson" type="number" min="1" formControlName="quantityOfPerson" />
+      </div>
+      <div class="botoes">
+        <button type="submit" class="principal" [disabled]="pending()">Salvar rascunho</button>
+      </div>
+    </form>
+  } @else if (order(); as current) {
+    <dl>
+      <dt>Título</dt>
+      <dd>{{ current.title }}</dd>
+      <dt>Descrição</dt>
+      <dd>{{ current.description }}</dd>
+      <dt>Unidade e equipe</dt>
+      <dd>{{ current.unitName }} / {{ current.teamName }}</dd>
+      <dt>Local</dt>
+      <dd>{{ current.eventLocationName }} - {{ current.eventAddress }}</dd>
+      <dt>Data e hora</dt>
+      <dd>{{ shortDate(current.eventDate) }} {{ current.eventStartTime?.slice(0, 5) }}</dd>
+      <dt>Participantes</dt>
+      <dd>{{ current.quantityOfPerson }}</dd>
+      <dt>Fornecedor</dt>
+      <dd>{{ current.supplierName }}</dd>
+      <dt>Criado por</dt>
+      <dd>{{ current.createdByName }}</dd>
+      @if (current.cancellationReason) {
+        <dt>Motivo do cancelamento</dt>
+        <dd>{{ current.cancellationReason }}</dd>
+      }
+    </dl>
+  }
+
+  @if (order(); as current) {
+    <h2>Itens</h2>
+    @if (can('edit') && !itemsReady()) {
+      <p class="suave">Escolha o fornecedor e salve o rascunho para adicionar produtos.</p>
+    }
+    <div class="tabela">
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Quantidade</th>
+            <th>Máximo</th>
+            <th>{{ current.status === 1 ? 'Preço estimado' : 'Preço' }}</th>
+            <th>Total</th>
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of current.items; track item.id) {
+            <tr>
+              <td>
+                {{ item.productName }}
+                @if (item.issue) {
+                  <small class="aviso">{{ item.issue }}</small>
+                }
+              </td>
+              <td>
+                @if (can('edit') && itemsReady()) {
+                  <input
+                    #quantity
+                    type="number"
+                    min="1"
+                    [attr.aria-label]="'Quantidade de ' + item.productName"
+                    [value]="item.quantity"
+                    (change)="changeItem(item, quantity)"
+                  />
+                } @else {
+                  {{ item.quantity }}
+                }
+              </td>
+              <td>{{ item.maximumQuantity }}</td>
+              <td>{{ money(item.unitPrice) }}</td>
+              <td>{{ money(item.totalPrice) }}</td>
+              <td class="acoes">
+                @if (can('edit') && itemsReady()) {
+                  <button type="button" class="excluir" (click)="removeItem(item)">Remover</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="suave">Nenhum item.</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="4">{{ current.status === 1 ? 'Total estimado' : 'Total' }}</th>
+            <th colspan="2">{{ money(current.totalAmount) }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (can('edit') && itemsReady()) {
+      <div class="filtros">
+        <select #product class="filtro" aria-label="Produto">
+          <option value="">Selecione o produto</option>
+          @for (option of products(); track option.id) {
+            <option [value]="option.id">
+              {{ option.name }} - {{ money(option.unitPrice!) }} (até
+              {{ option.quantityPerPerson }} por pessoa)
+            </option>
+          }
+        </select>
+        <input
+          #amount
+          type="number"
+          min="1"
+          class="busca"
+          aria-label="Quantidade"
+          placeholder="Quantidade"
+        />
+        <button type="button" [disabled]="pending()" (click)="addItem(product, amount)">
+          Adicionar item
+        </button>
+      </div>
+    }
+
+    <div class="botoes">
+      @if (can('submit')) {
+        <button
+          type="button"
+          class="principal"
+          [disabled]="pending()"
+          (click)="asking.set('submit')"
+        >
+          Enviar para aprovação
+        </button>
+      }
+      @if (can('approve')) {
+        <button
+          type="button"
+          class="principal"
+          [disabled]="pending()"
+          (click)="asking.set('approve')"
+        >
+          Aprovar
+        </button>
+      }
+      @if (can('reject')) {
+        <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('reject')">
+          Rejeitar
+        </button>
+      }
+      @if (can('cancel')) {
+        <button type="button" class="excluir" [disabled]="pending()" (click)="asking.set('cancel')">
+          Cancelar pedido
+        </button>
+      }
+      @if (can('clone')) {
+        <button type="button" [disabled]="pending()" (click)="clone()">Clonar</button>
+      }
+    </div>
+
+    @if (history().length) {
+      <h2>Histórico</h2>
+      <ul>
+        @for (entry of history(); track $index) {
+          <li>
+            {{ when(entry.occurredAt) }} - {{ approvalActions[entry.action] }} por
+            {{ entry.actorName }}
+            @if (entry.reason) {
+              : {{ entry.reason }}
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}
+
+@switch (asking()) {
+  @case ('discard') {
+    <app-confirm-dialog
+      heading="Trocar fornecedor"
+      message="Os itens deste rascunho serão removidos. Deseja continuar?"
+      action="Trocar"
+      [danger]="true"
+      (confirmed)="persist()"
+      (cancelled)="asking.set(null)"
+    />
+  }
+  @case ('submit') {
+    <app-confirm-dialog
+      heading="Enviar para aprovação"
+      message="Depois de enviado, o pedido não pode mais ser editado."
+      action="Enviar"
+      (confirmed)="submit()"
+      (cancelled)="asking.set(null)"
+    />
+  }
+  @case ('approve') {
+    <app-confirm-dialog
+      heading="Aprovar pedido"
+      message="Confirma a aprovação?"
+      action="Aprovar"
+      (confirmed)="decide('approve')"
+      (cancelled)="asking.set(null)"
+    />
+  }
+  @case ('reject') {
+    <app-reason-dialog
+      heading="Rejeitar pedido"
+      action="Rejeitar"
+      (confirmed)="decide('reject', $event)"
+      (cancelled)="asking.set(null)"
+    />
+  }
+  @case ('cancel') {
+    <app-reason-dialog
+      heading="Cancelar pedido"
+      action="Cancelar pedido"
+      (confirmed)="decide('cancel', $event)"
+      (cancelled)="asking.set(null)"
+    />
+  }
+}

@@ -1,4 +1,11 @@
 import { Routes } from '@angular/router';
+import {
+  BRANDS,
+  CATEGORIES,
+  EVENT_LOCATIONS,
+  PRODUCTS,
+  SUPPLIERS,
+} from './Pages/authenticated/catalog/catalog-config';
 import { authGuard, guestGuard, internalGuard, resourceGuard } from './Services/guards';
 
 export const routes: Routes = [
@@ -95,7 +102,62 @@ export const routes: Routes = [
         path: 'states',
         title: 'Estados',
         canActivate: [resourceGuard],
-        loadComponent: () => import('./Pages/authenticated/states/states').then((m) => m.StatesPage),
+        loadComponent: () =>
+          import('./Pages/authenticated/states/states').then((m) => m.StatesPage),
+      },
+      {
+        path: 'brands',
+        title: 'Marcas',
+        canActivate: [resourceGuard],
+        data: { config: BRANDS },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'categories',
+        title: 'Categorias',
+        canActivate: [resourceGuard],
+        data: { config: CATEGORIES },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'suppliers',
+        title: 'Fornecedores',
+        canActivate: [resourceGuard],
+        data: { config: SUPPLIERS },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'event-locations',
+        title: 'Locais de evento',
+        canActivate: [resourceGuard],
+        data: { config: EVENT_LOCATIONS },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'products',
+        title: 'Produtos',
+        canActivate: [resourceGuard],
+        data: { config: PRODUCTS },
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'orders',
+        title: 'Pedidos',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/orders/orders').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'orders/:id',
+        title: 'Pedidos',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/orders/orders').then((m) => m.OrdersPage),
       },
       // Telas dos recursos do menu que ainda não foram construídas.
       {
