@@ -14,6 +14,8 @@ public sealed class UserTokenConfiguration : IEntityTypeConfiguration<UserToken>
 
         builder.Property(x => x.Type).HasConversion<byte>().IsRequired();
         builder.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false).IsRequired();
+        builder.Property(x => x.CsrfToken).HasMaxLength(64).IsUnicode(false);
+        builder.Property(x => x.LastUsedAt).HasColumnType("datetime2");
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").IsRequired();
         builder.Property(x => x.ExpiresAt).HasColumnType("datetime2").IsRequired();
         builder.Property(x => x.RevokedAt).HasColumnType("datetime2");

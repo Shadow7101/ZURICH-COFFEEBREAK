@@ -1,4 +1,4 @@
-using CoffeeBreak.Application.Security;
+﻿using CoffeeBreak.Application.Security;
 using CoffeeBreak.Application.Common;
 using CoffeeBreak.Application.Security.Authorization;
 using CoffeeBreak.Application.Security.Decorators.Auth;

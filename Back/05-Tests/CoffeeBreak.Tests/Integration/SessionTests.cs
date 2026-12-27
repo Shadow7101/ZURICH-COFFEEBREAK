@@ -12,8 +12,6 @@ public class SessionTests(ApiFactory factory) : ApiTest(factory)
 
     private static LoginRequest Credentials(string email, string password) => new() { Email = email, Password = password };
 
-    private static RefreshTokenRequest Refresh(string token) => new() { RefreshToken = token };
-
     private Task Block(ApiClient api, Guid id, HttpStatusCode expected = HttpStatusCode.NoContent)
         => api.Post($"api/users/{id}/block", new { }, expected);
 
@@ -24,46 +22,39 @@ public class SessionTests(ApiFactory factory) : ApiTest(factory)
     public async Task Senha_trocada_pelo_administrador_encerra_as_sessoes()
     {
         var user = await CreateUser();
-        var login = await Anonymous.Login(user.Email, Password);
 
         await Admin.Put($"api/users/{user.Id}", await Versioned(UserData(user.Email, password: "Outra@Senha123"), user.Id));
 
-        await Anonymous.WithToken(login.AccessToken).Get("api/auth/me", Denied);
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), Denied);
-        await Anonymous.Login(user.Email, "Outra@Senha123");
+        await user.Api.Get("api/auth/me", Denied);
+        await SignIn(user.Email, "Outra@Senha123");
     }
 
     [Fact]
     public async Task Alterar_o_cadastro_sem_trocar_a_senha_mantem_a_sessao()
     {
         var user = await CreateUser();
-        var login = await Anonymous.Login(user.Email, Password);
 
         await Admin.Put($"api/users/{user.Id}", await Versioned(UserData(user.Email), user.Id));
 
-        await Anonymous.Read(await Anonymous.Send(HttpMethod.Post, "api/auth/refresh", HttpStatusCode.OK, Refresh(login.RefreshToken)));
+        await user.Api.Get("api/auth/me", HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task Bloqueio_encerra_as_sessoes_e_o_desbloqueio_exige_novo_login()
     {
         var user = await CreateUser();
-        var login = await Anonymous.Login(user.Email, Password);
-        var api = Anonymous.WithToken(login.AccessToken);
 
         await Block(Admin, user.Id);
 
         Assert.False((await Admin.Get<UserResponse>($"api/users/{user.Id}")).IsActive);
-        await api.Get("api/auth/me", Denied);
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), Denied);
+        await user.Api.Get("api/auth/me", Denied);
         await Anonymous.Post("api/auth/login", Credentials(user.Email, Password), Denied);
 
         await Unblock(Admin, user.Id);
 
         Assert.True((await Admin.Get<UserResponse>($"api/users/{user.Id}")).IsActive);
-        await api.Get("api/auth/me", Denied);
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), Denied);
-        await Anonymous.Login(user.Email, Password);
+        await user.Api.Get("api/auth/me", Denied);
+        await SignIn(user.Email, Password);
     }
 
     [Fact]
@@ -76,7 +67,7 @@ public class SessionTests(ApiFactory factory) : ApiTest(factory)
 
         await Unblock(Admin, user.Id);
 
-        await Anonymous.Login(user.Email, Password);
+        await SignIn(user.Email, Password);
     }
 
     [Fact]
@@ -84,7 +75,7 @@ public class SessionTests(ApiFactory factory) : ApiTest(factory)
     {
         var email = $"{Unique("adm")}@exemplo.com";
         var id = await Admin.Create("api/users", UserData(email, isAdmin: true, password: Password));
-        var api = Anonymous.WithToken((await Anonymous.Login(email, Password)).AccessToken);
+        var api = await SignIn(email, Password);
 
         await Block(api, id, HttpStatusCode.BadRequest);
         await Block(api, ProtectedAccounts.AdminUserId, HttpStatusCode.BadRequest);

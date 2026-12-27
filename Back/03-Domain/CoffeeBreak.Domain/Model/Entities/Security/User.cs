@@ -32,7 +32,7 @@ public class User : BaseEntity, IAuditableEntity
 
     public IEnumerable<UserUnit> Units { get; set; } = new List<UserUnit>();
 
-    /// <summary>Refresh tokens e códigos de recuperação de senha.</summary>
+    /// <summary>Sessões e códigos de recuperação de senha.</summary>
     public IEnumerable<UserToken> Tokens { get; set; } = new List<UserToken>();
 
     public bool IsLockedOut(DateTime utcNow) => LockoutEnd.HasValue && LockoutEnd.Value > utcNow;

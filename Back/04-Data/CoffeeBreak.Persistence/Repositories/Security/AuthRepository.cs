@@ -18,9 +18,9 @@ public class AuthRepository : IAuthRepository
     public Task<User?> FindById(Guid userId, CancellationToken cancellationToken)
         => _context.Users.FirstOrDefaultAsync(x => x.Id == userId && !x.IsDeleted, cancellationToken);
 
-    public Task<UserToken?> FindRefreshToken(string tokenHash, CancellationToken cancellationToken)
-        => _context.UserTokens.Include(x => x.User)
-            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash && x.Type == UserTokenType.RefreshToken, cancellationToken);
+    public Task<UserToken?> FindSession(string tokenHash, CancellationToken cancellationToken)
+        => _context.UserTokens.AsNoTracking().Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash && x.Type == UserTokenType.Session, cancellationToken);
 
     public Task<UserToken?> FindActivePasswordReset(Guid userId, DateTime utcNow, CancellationToken cancellationToken)
         => _context.UserTokens
@@ -55,6 +55,15 @@ public class AuthRepository : IAuthRepository
         await _context.UserTokens.Where(x => x.Id == tokenId && x.FailedAttempts >= maxAttempts)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, utcNow), cancellationToken);
     }
+
+    public Task Touch(Guid tokenId, DateTime utcNow, CancellationToken cancellationToken)
+        => _context.UserTokens.Where(x => x.Id == tokenId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastUsedAt, utcNow), cancellationToken);
+
+    public Task DeleteDeadAnonymousSessions(DateTime utcNow, CancellationToken cancellationToken)
+        => _context.UserTokens
+            .Where(x => x.Type == UserTokenType.Session && x.UserId == null && (x.RevokedAt != null || x.ExpiresAt <= utcNow))
+            .ExecuteDeleteAsync(cancellationToken);
 
     public Task SaveChanges(CancellationToken cancellationToken) => _context.SaveChangesAsync(cancellationToken);
 }

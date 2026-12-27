@@ -1,18 +1,25 @@
 @host = https://localhost:5001
 
+# 1. Token CSRF e cookie de sessão anônima (o cliente HTTP guarda o cookie).
+# @name csrf
+GET {{host}}/api/security/csrf
+
+###
+
+# 2. Login: troca o cookie e devolve um novo token CSRF, obrigatório em POST, PUT e DELETE.
 POST {{host}}/api/auth/login
 Content-Type: application/json
+Origin: {{host}}
+X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
 
 { "email": "admin@br.zurich.com", "password": "SUA_SENHA" }
 
 ###
 
 GET {{host}}/api/security/access
-Authorization: Bearer {{token}}
 
 ###
 
 GET {{host}}/api/users
-Authorization: Bearer {{token}}
 
 ###

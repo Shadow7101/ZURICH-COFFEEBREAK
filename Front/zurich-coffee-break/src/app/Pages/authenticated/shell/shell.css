@@ -1,0 +1,122 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--cor-cartao);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.marca {
+  margin-right: auto;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+button {
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: 2px;
+}
+
+.abrir-menu {
+  display: none;
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 1rem 0.75rem;
+  background: var(--cor-cartao);
+  border-right: 1px solid var(--cor-borda);
+}
+
+nav h2 {
+  margin: 1rem 0.75rem 0.25rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+nav a {
+  padding: 0.5rem 0.75rem;
+  color: inherit;
+  border-radius: 0.25rem;
+}
+
+nav a.filho {
+  padding-left: 1.5rem;
+}
+
+nav a:hover,
+nav a.ativo {
+  color: var(--cor-link);
+  background: color-mix(in srgb, var(--cor-primaria) 12%, transparent);
+}
+
+main {
+  min-width: 0;
+  padding: 1.5rem;
+}
+
+.aviso {
+  color: var(--cor-erro);
+}
+
+@media (max-width: 45rem) {
+  .topo {
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+  }
+
+  .usuario {
+    display: none;
+  }
+
+  .abrir-menu {
+    display: block;
+  }
+
+  .corpo {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+
+  nav {
+    display: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  nav.aberto {
+    display: flex;
+  }
+}

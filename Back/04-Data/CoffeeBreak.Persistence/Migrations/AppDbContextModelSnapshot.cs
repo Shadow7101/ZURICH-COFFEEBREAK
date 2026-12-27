@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226213007_Inicial";
+    public override string LastMigrationId => "20261227153451_SessaoPorCookie";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1298,6 +1298,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(45)
                     .HasColumnType("nvarchar(45)");
 
+                b.Property<string>("CsrfToken")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(64)");
+
                 b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("datetime2");
 
@@ -1306,8 +1311,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int")
                     .HasDefaultValue(0);
 
+                b.Property<DateTime?>("LastUsedAt")
+                    .HasColumnType("datetime2");
+
                 b.Property<DateTime?>("RevokedAt")
                     .HasColumnType("datetime2");
+
+                b.Property<Guid?>("SecurityStamp")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("TokenHash")
                     .IsRequired()
@@ -1318,7 +1329,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("Type")
                     .HasColumnType("tinyint");
 
-                b.Property<Guid>("UserId")
+                b.Property<Guid?>("UserId")
                     .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
@@ -1665,8 +1676,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "User")
                     .WithMany("Tokens")
                     .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 b.Navigation("User");
             });

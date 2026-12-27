@@ -34,7 +34,7 @@ public class AuthorizationTests(ApiFactory factory) : ApiTest(factory)
     {
         var user = await CreateUser();
 
-        foreach (var url in CoffeeBreak.Domain.Model.Seed.Menus.Resources.Select(r => r.Url).Except(["/tenants", "/events"])) // ainda sem endpoint
+        foreach (var url in CoffeeBreak.Domain.Model.Seed.Menus.Resources.Select(r => r.Url).Except(["/tenants"])) // ainda sem endpoint
             await user.Api.Get($"api{url}", HttpStatusCode.Forbidden);
     }
 

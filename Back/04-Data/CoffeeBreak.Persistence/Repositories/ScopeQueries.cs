@@ -111,7 +111,7 @@ internal static class ScopeQueries
     public static IQueryable<UserToken> VisibleTokens(this AppDbContext context, ScopeFilter filter)
     {
         var users = context.VisibleUsers(filter).Select(x => x.Id);
-        return context.UserTokens.Where(x => users.Contains(x.UserId));
+        return context.UserTokens.Where(x => x.UserId != null && users.Contains(x.UserId.Value));
     }
 
     /// <summary>Executa somente a contagem e a página pedida.</summary>

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace CoffeeBreak.Application.Security;
 
 /// <summary>
-/// JWT de curta duração + refresh token opaco com rotação. Mensagens genéricas (sem revelar quais e-mails existem),
+/// Sessão no servidor, identificada por um valor opaco no cookie, com um token CSRF próprio. Mensagens genéricas (sem revelar quais e-mails existem),
 /// bloqueio por tentativas, tokens gravados apenas como hash e fim das sessões na troca de senha.
 /// </summary>
 public class AuthService : IAuthService
@@ -29,19 +29,42 @@ public class AuthService : IAuthService
     private static readonly Lazy<string> DummyHash = new(() => PasswordHasher.Hash(Guid.NewGuid().ToString()));
 
     private readonly IAuthRepository _repository;
-    private readonly ITokenService _tokenService;
+    private readonly SessionSettings _session;
     private readonly IEmailSender _emailSender;
     private readonly ILogger<AuthService> _logger;
 
-    public AuthService(IAuthRepository repository, ITokenService tokenService, IEmailSender emailSender, ILogger<AuthService> logger)
+    public AuthService(IAuthRepository repository, SessionSettings session, IEmailSender emailSender, ILogger<AuthService> logger)
     {
         _repository = repository;
-        _tokenService = tokenService;
+        _session = session;
         _emailSender = emailSender;
         _logger = logger;
     }
 
-    public async Task<AuthResponse> Login(LoginRequest request, string? ipAddress, CancellationToken cancellationToken)
+    public async Task<SessionInfo?> GetSession(string token, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var session = await _repository.FindSession(Hash(token), cancellationToken);
+        if (session?.CsrfToken == null || !session.IsActive(now)
+            || session.LastUsedAt == null || session.LastUsedAt.Value.Add(_session.Idle) <= now)
+            return null;
+
+        // Revogação imediata: usuário excluído, inativo ou que trocou de senha perde a sessão.
+        var user = session.User;
+        if (session.UserId != null && (user == null || user.IsDeleted || !user.IsActive || user.SecurityStamp != session.SecurityStamp))
+            return null;
+
+        // No máximo uma gravação por minuto para renovar o prazo de inatividade.
+        if (now - session.LastUsedAt.Value >= TimeSpan.FromMinutes(1))
+            await _repository.Touch(session.Id, now, cancellationToken);
+
+        return new SessionInfo(session.Id, session.UserId, session.CsrfToken, user?.MustChangePassword ?? false);
+    }
+
+    public Task<SessionTicket> StartAnonymousSession(string? ipAddress, CancellationToken cancellationToken)
+        => CreateSession(null, ipAddress, cancellationToken);
+
+    public async Task<SessionTicket> Login(LoginRequest request, Guid? currentSessionId, string? ipAddress, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var user = await _repository.FindByEmail(request.Email.Trim(), cancellationToken);
@@ -68,37 +91,15 @@ public class AuthService : IAuthService
         user.FailedLoginAttempts = 0;
         user.LockoutEnd = null;
         user.LastLoginAt = now;
-        return await IssueTokens(user, ipAddress, cancellationToken);
+
+        // Contra fixação de sessão: a anterior nunca é promovida a autenticada.
+        if (currentSessionId != null)
+            await _repository.TryRevoke(currentSessionId.Value, now, cancellationToken);
+        return await CreateSession(user, ipAddress, cancellationToken);
     }
 
-    public async Task<AuthResponse> Refresh(RefreshTokenRequest request, string? ipAddress, CancellationToken cancellationToken)
-    {
-        var now = DateTime.UtcNow;
-        var stored = await _repository.FindRefreshToken(Hash(request.RefreshToken), cancellationToken);
-        if (stored?.User == null)
-            throw new UnauthorizedException(InvalidSession);
-
-        // Reuso de um token já trocado indica roubo: encerra todas as sessões.
-        if (stored.RevokedAt != null || !await _repository.TryRevoke(stored.Id, now, cancellationToken))
-        {
-            _logger.LogWarning("Reuso de refresh token para {UserId}. IP {Ip}", stored.UserId, ipAddress);
-            await _repository.RevokeAll(stored.UserId, UserTokenType.RefreshToken, now, cancellationToken);
-            throw new UnauthorizedException(InvalidSession);
-        }
-
-        var user = stored.User;
-        if (stored.ExpiresAt <= now || !user.IsActive || user.IsDeleted || user.IsLockedOut(now))
-            throw new UnauthorizedException(InvalidSession);
-
-        return await IssueTokens(user, ipAddress, cancellationToken);
-    }
-
-    public async Task Logout(RefreshTokenRequest request, CancellationToken cancellationToken)
-    {
-        var stored = await _repository.FindRefreshToken(Hash(request.RefreshToken), cancellationToken);
-        if (stored != null)
-            await _repository.TryRevoke(stored.Id, DateTime.UtcNow, cancellationToken);
-    }
+    public Task Logout(Guid sessionId, CancellationToken cancellationToken)
+        => _repository.TryRevoke(sessionId, DateTime.UtcNow, cancellationToken);
 
     public async Task ForgotPassword(ForgotPasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
     {
@@ -119,9 +120,51 @@ public class AuthService : IAuthService
             "Se você não pediu a recuperação, ignore este e-mail.", cancellationToken);
     }
 
+    public Task VerifyResetCode(VerifyResetCodeRequest request, CancellationToken cancellationToken)
+        => CheckResetCode(request, DateTime.UtcNow, cancellationToken);
+
     public async Task ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
+        var (user, token) = await CheckResetCode(request, now, cancellationToken);
+
+        if (!await _repository.TryRevoke(token.Id, now, cancellationToken))
+            throw new BusinessException(InvalidResetCode);
+
+        await SetPassword(user, request.NewPassword, now, cancellationToken);
+        await _repository.SaveChanges(cancellationToken);
+    }
+
+    public async Task<SessionTicket> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var user = await _repository.FindById(userId, cancellationToken)
+            ?? throw new UnauthorizedException(InvalidSession);
+
+        // Também conta para o bloqueio: uma sessão roubada não pode servir para adivinhar a senha.
+        if (user.IsLockedOut(now))
+            throw new BusinessException("Senha atual incorreta.");
+        if (!PasswordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            await _repository.RegisterFailedLogin(user.Id, MaxFailedLoginAttempts, now.Add(LockoutDuration), cancellationToken);
+            throw new BusinessException("Senha atual incorreta.");
+        }
+        if (request.NewPassword == request.CurrentPassword)
+            throw new BusinessException("A nova senha deve ser diferente da atual.");
+
+        await SetPassword(user, request.NewPassword, now, cancellationToken);
+        return await CreateSession(user, ipAddress, cancellationToken);
+    }
+
+    public async Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _repository.FindById(userId, cancellationToken);
+        return user == null || !user.IsActive ? null : ToAuthUser(user);
+    }
+
+    private async Task<(User User, UserToken Token)> CheckResetCode(VerifyResetCodeRequest request, DateTime now,
+        CancellationToken cancellationToken)
+    {
         var user = await _repository.FindByEmail(request.Email.Trim(), cancellationToken);
         if (user == null || !user.IsActive)
             throw new BusinessException(InvalidResetCode);
@@ -136,73 +179,42 @@ public class AuthService : IAuthService
             throw new BusinessException(InvalidResetCode);
         }
 
-        if (!await _repository.TryRevoke(token.Id, now, cancellationToken))
-            throw new BusinessException(InvalidResetCode);
-
-        await SetPassword(user, request.NewPassword, now, cancellationToken);
-        await _repository.SaveChanges(cancellationToken);
-    }
-
-    public async Task<AuthResponse> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
-    {
-        var now = DateTime.UtcNow;
-        var user = await _repository.FindById(userId, cancellationToken)
-            ?? throw new UnauthorizedException(InvalidSession);
-
-        // Também conta para o bloqueio: um access token roubado não pode servir para adivinhar a senha.
-        if (user.IsLockedOut(now))
-            throw new BusinessException("Senha atual incorreta.");
-        if (!PasswordHasher.Verify(request.CurrentPassword, user.PasswordHash))
-        {
-            await _repository.RegisterFailedLogin(user.Id, MaxFailedLoginAttempts, now.Add(LockoutDuration), cancellationToken);
-            throw new BusinessException("Senha atual incorreta.");
-        }
-        if (request.NewPassword == request.CurrentPassword)
-            throw new BusinessException("A nova senha deve ser diferente da atual.");
-
-        await SetPassword(user, request.NewPassword, now, cancellationToken);
-        return await IssueTokens(user, ipAddress, cancellationToken);
-    }
-
-    public async Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken)
-    {
-        var user = await _repository.FindById(userId, cancellationToken);
-        return user == null || !user.IsActive ? null : ToAuthUser(user);
+        return (user, token);
     }
 
     private async Task SetPassword(User user, string password, DateTime now, CancellationToken cancellationToken)
     {
         user.PasswordHash = PasswordHasher.Hash(password);
-        user.SecurityStamp = Guid.NewGuid(); // invalida os access tokens já emitidos
+        user.SecurityStamp = Guid.NewGuid(); // invalida as sessões já abertas
         user.MustChangePassword = false;
         user.FailedLoginAttempts = 0;
         user.LockoutEnd = null;
         user.UpdatedAt = now;
         user.UpdatedById = user.Id;
-        await _repository.RevokeAll(user.Id, UserTokenType.RefreshToken, now, cancellationToken);
+        await _repository.RevokeAll(user.Id, UserTokenType.Session, now, cancellationToken);
     }
 
-    private async Task<AuthResponse> IssueTokens(User user, string? ipAddress, CancellationToken cancellationToken)
+    private async Task<SessionTicket> CreateSession(User? user, string? ipAddress, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var (accessToken, accessExpires) = _tokenService.CreateAccessToken(user);
-        var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-        var refreshExpires = now.Add(_tokenService.RefreshTokenLifetime);
+        var token = RandomValue();
+        var expiresAt = now.Add(user == null ? _session.Idle : _session.Absolute);
 
-        _repository.Add(NewToken(user.Id, UserTokenType.RefreshToken, Hash(refreshToken), refreshExpires, ipAddress));
+        var session = NewToken(user?.Id, UserTokenType.Session, Hash(token), expiresAt, ipAddress);
+        session.CsrfToken = RandomValue(); // independente do identificador da sessão
+        session.SecurityStamp = user?.SecurityStamp;
+        session.LastUsedAt = now;
+        _repository.Add(session);
         await _repository.SaveChanges(cancellationToken);
 
-        return new AuthResponse
-        {
-            AccessToken = accessToken,
-            AccessTokenExpiresAt = accessExpires,
-            RefreshToken = refreshToken,
-            RefreshTokenExpiresAt = refreshExpires,
-            User = ToAuthUser(user)
-        };
+        return new SessionTicket(token, session.CsrfToken, expiresAt, user == null ? null : ToAuthUser(user));
     }
 
-    private static UserToken NewToken(Guid userId, UserTokenType type, string hash, DateTime expiresAt, string? ipAddress) => new()
+    /// <summary>256 bits aleatórios, em base64 sem os caracteres reservados.</summary>
+    private static string RandomValue()
+        => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static UserToken NewToken(Guid? userId, UserTokenType type, string hash, DateTime expiresAt, string? ipAddress) => new()
     {
         Id = Guid.NewGuid(),
         UserId = userId,

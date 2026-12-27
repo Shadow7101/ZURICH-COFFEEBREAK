@@ -4,10 +4,10 @@ Este arquivo orienta o Claude Code (claude.ai/code) no trabalho com o código de
 
 ## Visão geral
 
-API REST em .NET 11 / ASP.NET Core, com autenticação JWT e autorização por perfil, recurso, ação e escopo, usando EF Core sobre SQL Server.
+API REST em .NET 11 / ASP.NET Core, com autenticação por sessão em cookie, proteção CSRF e autorização por perfil, recurso, ação e escopo, usando EF Core sobre SQL Server.
 
 - **Idioma:** comentários, mensagens de erro, nomes de testes e commits em português; identificadores de código em inglês.
-- **Pastas:** `Back/` contém a solução (`CoffeeBreak.slnx`); `Front/` está vazia; `Step01.md` registra a criação do projeto e o preparo de uma máquina nova.
+- **Pastas:** `Back/` contém a solução (`CoffeeBreak.slnx`); `Front/zurich-coffee-break/` é a SPA em Angular 22; `Step01.md` registra a criação do projeto e o preparo de uma máquina nova.
 - **Referência:** o backend foi modelado no projeto irmão `D:\Repositorios\ProEventos\current-version\Back`. Consulte-o para seguir as convenções ao criar funcionalidades. Lá há multiempresa (`Tenant`) e eventos, que **não** existem aqui, e `BusinessUnit`/`BusinessTeam` aqui se chamam `Unit`/`Team`.
 
 ## Comandos
@@ -36,26 +36,42 @@ dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/Coff
 
 # Certificado HTTPS de desenvolvimento
 dotnet dev-certs https --trust
-
-# Segredo do JWT fixo em desenvolvimento
-dotnet user-secrets set "Jwt:Key" "<32 caracteres ou mais>" --project 01-FrontEnd/CoffeeBreak.API
 ```
 
 - Não há linter configurado.
 - Uma API em execução (inclusive a iniciada pelo Visual Studio) trava os binários: pare-a antes de compilar, ou use `dotnet test --no-build` se o código não mudou.
+
+## Frontend
+
+Execute a partir de `Front/zurich-coffee-break/`, com a API no ar (perfil `https`).
+
+```shell
+ng serve              # https://localhost:4200, com proxy de /api para https://localhost:5001
+ng build
+ng test --watch=false
+```
+
+- O certificado do `ng serve` é autoassinado: o navegador pede confirmação no primeiro acesso.
+- Telas em `src/app/Pages` (`no-authenticated` e `authenticated`); serviços, guards e interceptors em `src/app/Services`.
+- Chame a API sempre por URL relativa (`/api/...`): o `csrfInterceptor` envia o token só nesses casos.
+- Rotas: `guestGuard` (login, remember), `authGuard` (troca de senha) e `internalGuard` (área interna). O Angular avalia em paralelo os guards de uma rota: o que depende da sessão restaurada fica no mesmo guard.
+- Os guards só organizam a navegação; quem protege os dados é a API.
+- Recurso do menu sem tela cai em `Unavailable`, liberado pelo `resourceGuard` só com a permissão de listar. Ao construir a tela, declare a rota antes do `**`, com o mesmo guard.
+- `sessionInterceptor`: um 401 com usuário logado leva ao login.
+- Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
+- `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
 
 ## Configuração
 
 | Chave | Uso |
 |---|---|
 | `ConnectionStrings:DefaultConnection` | Obrigatória. Padrão: `localhost`, banco `CoffeeBreak`, autenticação do Windows. |
-| `Jwt:Key` | Segredo HMAC (32+ caracteres). Fora de Development é obrigatório; em Development, sem ele, gera-se um aleatório e os access tokens caem a cada reinício. Nunca versionar. |
-| `Jwt:Issuer`, `Jwt:Audience` | Padrão `CoffeeBreak.Api` e `CoffeeBreak.App`. |
-| `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | Padrão 15 minutos e 7 dias. |
+| `Session:IdleMinutes`, `Session:AbsoluteMinutes` | Padrão 30 e 480 minutos. |
 | `Smtp:*` | `Host`, `Port`, `EnableSsl`, `From`, `UserName`, `Password`. Obrigatório fora de Development; em Development, sem `Host`, os e-mails (inclusive o código de recuperação) vão para o log. |
-| `RateLimit:AuthPermitLimit` | Login, refresh, logout e troca de senha: 10 por minuto por IP. |
+| `RateLimit:AuthPermitLimit` | Login, logout, troca de senha e verificação de código: 10 por minuto por IP. |
+| `RateLimit:CsrfPermitLimit` | `GET /api/security/csrf`: 30 por minuto por IP. |
 | `RateLimit:PasswordResetPermitLimit` | Recuperação de senha: 5 a cada 15 minutos por IP. |
-| `Cors:AllowedOrigins` | Em Development: `http://localhost:4200` e `4210`. |
+| `Cors:AllowedOrigins` | Também é a lista de origens aceitas pela proteção CSRF. Em Development: `localhost:4200` e `4210`, em HTTP e HTTPS. |
 
 Swagger e `/openapi/v1.json` só existem em Development. HSTS e redirecionamento para HTTPS só fora dele.
 
@@ -65,7 +81,7 @@ Swagger e `/openapi/v1.json` só existem em Development. HSTS e redirecionamento
 
 | Projeto | Conteúdo |
 |---|---|
-| `01-FrontEnd/CoffeeBreak.API` | Controllers, JWT, envio de e-mail, tratamento de exceções, `Program.cs`. |
+| `01-FrontEnd/CoffeeBreak.API` | Controllers, sessão e CSRF, envio de e-mail, tratamento de exceções, `Program.cs`. |
 | `02-Application/CoffeeBreak.Application` | Autenticação, autorização, cache e `DependencyInjection.cs`. |
 | `03-Domain/CoffeeBreak.Domain` | Entidades (`Model/`, no singular), DTOs, interfaces, exceções, constantes e seed. Não referencia outros projetos. |
 | `04-Data/CoffeeBreak.Persistence` | `AppDbContext`, configurações EF, repositórios, migrations, `PasswordHasher`. |
@@ -130,7 +146,8 @@ Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sist
 
 | Rota | Observações |
 |---|---|
-| `/api/auth` | `login`, `refresh`, `logout`, `forgot-password`, `reset-password`, `change-password`, `me`. |
+| `/api/auth` | `login`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`, `change-password`, `me`. |
+| `/api/security/csrf` | Token CSRF; sem sessão, cria uma anônima. |
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
@@ -157,20 +174,32 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - `BaseEntity` traz auditoria, `IsDeleted`, `IsActive` e `RowVersion`. As datas são gravadas em UTC.
 - A alteração precisa devolver o `Version` lido (base64 no JSON): sem ele, 400; desatualizado, 409. Escopos e ações não têm versão.
 - A exclusão lógica **não** é um filtro global do EF: cada consulta filtra `IsDeleted`. Índices únicos de nome, URL e e-mail usam `HasFilter("[IsDeleted] = 0")`.
-- Vínculos (`UserRole`, `UserTeam`, `UserUnit`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados.
+- Vínculos (`UserRole`, `UserTeam`, `UserUnit`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
 - Exclusões bloqueadas: módulo com recursos, recurso com filhos ou privilégios, unidade com equipes ou usuários, equipe com usuários, perfil atribuído a usuários e recurso de sistema.
 - A chave primária no banco é `<Entidade>Id` (a propriedade continua `Id`). `Unit` usa a tabela `BusinessUnits`.
 - Configure os dois lados de cada relacionamento (`WithMany(x => x.Navegacao)`); do contrário o EF cria colunas duplicadas `...Id1`.
 - O seed (`Domain/Model/Seed`) é aplicado com `HasData`: mudá-lo exige migration. Use GUIDs e datas fixos. `SystemCatalog` considera de sistema os módulos e recursos do seed.
-- O seed ainda contém os recursos `/events` e `/tenants`, sem entidade nem endpoint.
+- O seed ainda contém o recurso `/tenants` (fora do menu), sem entidade nem endpoint.
 
 ## Autenticação e sessões
 
-- Access token JWT curto, revalidado no banco a cada requisição: usuário excluído, inativo ou com `SecurityStamp` diferente é recusado.
-- Refresh token opaco, com rotação, gravado só como hash SHA-256. Reutilizar um já trocado revoga todas as sessões do usuário.
+- Sessão no servidor (`UserTokens`, tipo `Session`), identificada pelo cookie `__Host-session` (HttpOnly, Secure, SameSite=Lax). No banco fica só o hash SHA-256. **Nenhum token de autenticação vai no corpo de respostas.**
+- A sessão é conferida no banco a cada requisição: revogada, parada há mais de 30 minutos, com mais de 8 horas, ou de usuário excluído, inativo ou com `SecurityStamp` diferente, é recusada.
+- Login e troca de senha criam sessão e token CSRF novos.
+- O cookie `Secure` exige HTTPS: use o perfil `https`.
+
+## CSRF
+
+- O `CsrfMiddleware` cobre todo POST, PUT, PATCH e DELETE, **sem exceções**, inclusive os anônimos: origem (ou Referer), `Sec-Fetch-Site` e cabeçalho `X-CSRF-Token` igual ao da sessão.
+- Recusas em `ProblemDetails` com o campo `code`: `ORIGIN_NOT_ALLOWED` e `CSRF_TOKEN_MISSING`/`CSRF_TOKEN_INVALID` (403), `SESSION_EXPIRED` (401).
+- GET nunca altera dados.
+- O frontend deve ficar na mesma origem da API (proxy em desenvolvimento) e guardar o token CSRF só em memória.
+- A especificação está em `OWASP.md`.
+
 - Senhas em PBKDF2-SHA256. Política: 8 a 128 caracteres com maiúscula, minúscula, número e caractere especial.
 - 5 senhas erradas bloqueiam a conta por 15 minutos. O código de recuperação tem 6 dígitos, vale 15 minutos e aceita 5 tentativas.
 - Bloqueio pelo administrador (`IsActive = false`) é diferente do bloqueio por tentativas; o desbloqueio libera os dois.
+- Sessões anônimas revogadas ou vencidas são apagadas de hora em hora (`SessionCleanup`).
 - Todo endpoint exige autenticação, salvo `[AllowAnonymous]`. Os controllers de CRUD exigem ainda que não haja troca de senha pendente (`MustChangePassword`).
 - Login inválido e recuperação de senha usam respostas genéricas, para não revelar quais e-mails existem. Mantenha assim.
 
@@ -189,4 +218,4 @@ Primeiro acesso: `admin@br.zurich.com`. Se a senha for desconhecida, use `forgot
 - Os de integração sobem a API em memória (`ApiFactory`) e criam, pelas migrations, um banco `CoffeeBreakTests_<guid>` em `(localdb)\MSSQLLocalDB`, apagado no final. Outro servidor: variável `COFFEEBREAK_TEST_SERVER`.
 - O banco é compartilhado entre os testes da execução: cada teste cria os próprios dados com `Unique(...)` e não presume tabelas vazias.
 - Herde de `ApiTest`, que oferece `Admin`, `Anonymous`, `CreateUser`, `CreateUnit`, `CreateTeam`, `CreateRole` e `Grant`.
-- `FakeEmailSender` captura os e-mails; os limites de tentativas são elevados nos testes.
+- `ApiClient` age como o navegador (cookie, origem e token CSRF); `SignIn` abre outra sessão. `FakeEmailSender` captura os e-mails; os limites de tentativas são elevados nos testes.

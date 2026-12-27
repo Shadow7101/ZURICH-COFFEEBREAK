@@ -1,0 +1,75 @@
+<h1>{{ userId() ? 'Editar usuário' : 'Novo usuário' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="firstName">Nome</label>
+      <input id="firstName" formControlName="firstName" maxlength="80" />
+      @if (invalid('firstName')) {
+        <small class="erro">Informe o nome.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="lastName">Sobrenome</label>
+      <input id="lastName" formControlName="lastName" maxlength="80" />
+      @if (invalid('lastName')) {
+        <small class="erro">Informe o sobrenome.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" formControlName="email" maxlength="120" autocomplete="off" />
+      @if (invalid('email')) {
+        <small class="erro">Informe um e-mail válido.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="position">Cargo</label>
+      <input id="position" formControlName="position" maxlength="80" />
+      @if (invalid('position')) {
+        <small class="erro">Informe o cargo.</small>
+      }
+    </div>
+
+    @if (!isSelf()) {
+      <div class="campo">
+        <label for="password">{{ userId() ? 'Nova senha (opcional)' : 'Senha inicial' }}</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          maxlength="128"
+          autocomplete="new-password"
+          aria-describedby="regra"
+        />
+        <small id="regra" [class]="invalid('password') ? 'erro' : 'suave'">{{ rule }}</small>
+      </div>
+
+      <label class="opcao">
+        <input type="checkbox" formControlName="mustChangePassword" />
+        Exigir troca de senha no próximo acesso
+      </label>
+    }
+
+    @if (canSetAdmin()) {
+      <label class="opcao">
+        <input type="checkbox" formControlName="isAdmin" />
+        Administrador (acesso total)
+      </label>
+    }
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

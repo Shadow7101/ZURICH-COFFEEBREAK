@@ -10,22 +10,21 @@ namespace CoffeeBreak.API.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AuthController(IAuthService auth) : ControllerBase
 {
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
 
+    /// <summary>Substitui a sessão atual (anônima ou não) por uma nova, com novo token CSRF.</summary>
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting(RateLimits.Auth)]
-    public Task<AuthResponse> Login(LoginRequest request, CancellationToken cancellationToken)
-        => auth.Login(request, ClientIp, cancellationToken);
-
-    [HttpPost("refresh"), AllowAnonymous, EnableRateLimiting(RateLimits.Auth)]
-    public Task<AuthResponse> Refresh(RefreshTokenRequest request, CancellationToken cancellationToken)
-        => auth.Refresh(request, ClientIp, cancellationToken);
+    public async Task<AuthResponse> Login(LoginRequest request, CancellationToken cancellationToken)
+        => SignIn(await auth.Login(request, HttpContext.GetSession()?.Id, ClientIp, cancellationToken));
 
     [HttpPost("logout"), AllowAnonymous, EnableRateLimiting(RateLimits.Auth)]
-    public async Task<IActionResult> Logout(RefreshTokenRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
-        await auth.Logout(request, cancellationToken);
+        await auth.Logout(HttpContext.GetSession()!.Id, cancellationToken); // o middleware de CSRF exige a sessão
+        SessionCookie.Delete(Response);
         return NoContent();
     }
 
@@ -37,6 +36,14 @@ public class AuthController(IAuthService auth) : ControllerBase
         return Accepted(new { message = "Se o e-mail estiver cadastrado, você receberá um código." });
     }
 
+    /// <summary>Confere o código sem consumi-lo, antes de pedir a senha nova.</summary>
+    [HttpPost("verify-reset-code"), AllowAnonymous, EnableRateLimiting(RateLimits.Auth)]
+    public async Task<IActionResult> VerifyResetCode(VerifyResetCodeRequest request, CancellationToken cancellationToken)
+    {
+        await auth.VerifyResetCode(request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("reset-password"), AllowAnonymous, EnableRateLimiting(RateLimits.PasswordReset)]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
@@ -45,13 +52,19 @@ public class AuthController(IAuthService auth) : ControllerBase
     }
 
     [HttpPost("change-password"), Authorize, EnableRateLimiting(RateLimits.Auth)]
-    public Task<AuthResponse> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
-        => auth.ChangePassword(User.GetUserId(), request, ClientIp, cancellationToken);
+    public async Task<AuthResponse> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+        => SignIn(await auth.ChangePassword(User.GetUserId(), request, ClientIp, cancellationToken));
 
     [HttpGet("me"), Authorize]
     public async Task<ActionResult<AuthUser>> Me(CancellationToken cancellationToken)
     {
         var user = await auth.GetCurrentUser(User.GetUserId(), cancellationToken);
         return user == null ? Unauthorized() : user;
+    }
+
+    private AuthResponse SignIn(SessionTicket session)
+    {
+        SessionCookie.Write(Response, session.Token);
+        return new AuthResponse { CsrfToken = session.CsrfToken, ExpiresAt = session.ExpiresAt, User = session.User! };
     }
 }

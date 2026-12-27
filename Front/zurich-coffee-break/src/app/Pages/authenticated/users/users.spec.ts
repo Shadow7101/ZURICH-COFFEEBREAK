@@ -1,0 +1,205 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { Access } from '../../../Services/access';
+import { Auth } from '../../../Services/auth';
+import { PROTECTED_USER_ID } from '../../../Services/users';
+import { UsersPage } from './users';
+
+const item = (id: string, name: string, isActive = true) => ({
+  id,
+  name,
+  email: `${id}@empresa.com`,
+  position: 'Analista',
+  isAdmin: false,
+  isActive,
+});
+
+describe('Usuários', () => {
+  let fixture: ComponentFixture<UsersPage>;
+  let page: HTMLElement;
+  let api: HttpTestingController;
+
+  async function setup(actions = [1, 2, 3, 4], isAdministrator = true) {
+    const access = {
+      isAdministrator,
+      menu: [],
+      permissions: actions.map((securityActionId) => ({ url: '/users', securityActionId })),
+    };
+    await TestBed.configureTestingModule({
+      imports: [UsersPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Auth, useValue: { user: signal({ id: 'eu' }), reload: () => {} } },
+        { provide: Access, useValue: { data: signal(access) } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(UsersPage);
+    page = fixture.nativeElement as HTMLElement;
+    api = TestBed.inject(HttpTestingController);
+    await settle();
+  }
+
+  afterEach(() => {
+    api.verify();
+    vi.restoreAllMocks();
+  });
+
+  // O carregamento passa por um timer, mesmo sem espera.
+  async function settle(ms = 0) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await fixture.whenStable();
+  }
+
+  const listCall = () => api.expectOne((r) => r.url === '/api/users' && r.method === 'GET');
+
+  async function answerList(items = [item('ana', 'Ana'), item('bia', 'Bia', false)]) {
+    const call = listCall();
+    call.flush({ items, page: 1, totalCount: items.length, totalPages: 1 });
+    await settle();
+    return call.request;
+  }
+
+  const rows = () => Array.from(page.querySelectorAll('tbody tr'));
+  const buttons = (row: Element) =>
+    Array.from(row.querySelectorAll('button'), (b) => b.textContent?.trim());
+
+  async function click(element: Element | null) {
+    (element as HTMLElement).click();
+    await settle();
+  }
+
+  async function type(selector: string, value: string) {
+    const input = page.querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  it('lista os usuários com a situação e as ações permitidas', async () => {
+    await setup();
+    await answerList([
+      item('ana', 'Ana'),
+      item('bia', 'Bia', false),
+      item('eu', 'Eu mesmo'),
+      item(PROTECTED_USER_ID, 'Admin'),
+    ]);
+
+    expect(rows()[0].textContent).toContain('Ativo');
+    expect(buttons(rows()[0])).toEqual(['Editar', 'Bloquear']);
+    expect(buttons(rows()[1])).toEqual(['Editar', 'Desbloquear']);
+    expect(buttons(rows()[2])).toEqual(['Editar']);
+    expect(buttons(rows()[3])).toEqual([]);
+  });
+
+  it('quem só lista não vê as ações', async () => {
+    await setup([1], false);
+    await answerList();
+
+    expect(page.textContent).not.toContain('Novo usuário');
+    expect(buttons(rows()[0])).toEqual([]);
+  });
+
+  it('busca e ordena pela API', async () => {
+    await setup();
+    await answerList();
+
+    await type('.busca', 'an');
+    await settle(320);
+    expect((await answerList()).params.get('search')).toBe('an');
+
+    await click(page.querySelector('.ordenar'));
+    expect((await answerList()).params.get('descending')).toBe('true');
+  });
+
+  it('bloqueia depois de confirmar e recarrega a lista', async () => {
+    await setup();
+    await answerList();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    await click(rows()[0].querySelector('.bloquear'));
+    api.expectOne('/api/users/ana/block').flush(null, { status: 204, statusText: 'x' });
+    await settle();
+    await answerList([item('ana', 'Ana', false)]);
+
+    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi bloqueado');
+    expect(buttons(rows()[0])).toContain('Desbloquear');
+  });
+
+  it('sem confirmação não bloqueia', async () => {
+    await setup();
+    await answerList();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await click(rows()[0].querySelector('.bloquear'));
+  });
+
+  it('cadastra um usuário', async () => {
+    await setup();
+    await answerList();
+    await click(page.querySelector('.principal'));
+
+    await click(page.querySelector('button[type="submit"]'));
+    expect(page.textContent).toContain('Informe o nome.');
+
+    await type('#firstName', 'Caio');
+    await type('#lastName', 'Lima');
+    await type('#email', 'caio@empresa.com');
+    await type('#position', 'Analista');
+    await type('#password', 'Inicial@1');
+    await click(page.querySelector('button[type="submit"]'));
+
+    const call = api.expectOne((r) => r.url === '/api/users' && r.method === 'POST');
+    expect(call.request.body).toMatchObject({
+      firstName: 'Caio',
+      password: 'Inicial@1',
+      mustChangePassword: true,
+      isAdmin: false,
+    });
+    call.flush({ id: 'caio' });
+    await settle();
+    await answerList();
+
+    expect(page.querySelector('.informacao')?.textContent).toContain('Usuário cadastrado');
+  });
+
+  it('altera mantendo a senha e devolvendo a versão lida', async () => {
+    await setup();
+    await answerList();
+    await click(rows()[0].querySelector('.editar'));
+    api.expectOne('/api/users/ana').flush({
+      firstName: 'Ana',
+      lastName: 'Silva',
+      email: 'ana@empresa.com',
+      position: 'Analista',
+      mustChangePassword: false,
+      isAdmin: false,
+      version: 'AAAAAAAAB9E=',
+    });
+    await settle();
+
+    await type('#position', 'Gerente');
+    await click(page.querySelector('button[type="submit"]'));
+
+    const call = api.expectOne((r) => r.method === 'PUT');
+    expect(call.request.body).toMatchObject({
+      position: 'Gerente',
+      password: null,
+      version: 'AAAAAAAAB9E=',
+    });
+    call.flush(
+      { detail: 'O registro foi alterado por outra pessoa.' },
+      {
+        status: 409,
+        statusText: 'Conflict',
+      },
+    );
+    await settle();
+
+    expect(page.querySelector('.aviso')?.textContent).toContain('alterado por outra pessoa');
+  });
+});

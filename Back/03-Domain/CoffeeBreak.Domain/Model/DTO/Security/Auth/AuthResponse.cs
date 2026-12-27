@@ -1,14 +1,23 @@
-﻿namespace CoffeeBreak.Domain.Model.DTO.Security.Auth;
+namespace CoffeeBreak.Domain.Model.DTO.Security.Auth;
 
+/// <summary>Resposta do login e da troca de senha. O identificador da sessão vai somente no cookie.</summary>
 public class AuthResponse
 {
-    public string AccessToken { get; set; } = string.Empty;
-    public DateTime AccessTokenExpiresAt { get; set; }
-    public string RefreshToken { get; set; } = string.Empty;
-    public DateTime RefreshTokenExpiresAt { get; set; }
-    public string TokenType { get; set; } = "Bearer";
+    public string CsrfToken { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
     public AuthUser User { get; set; } = new();
 }
+
+public class CsrfResponse
+{
+    public string CsrfToken { get; set; } = string.Empty;
+}
+
+/// <summary>Sessão recém-criada. <see cref="Token"/> é o valor do cookie e nunca sai no corpo da resposta.</summary>
+public record SessionTicket(string Token, string CsrfToken, DateTime ExpiresAt, AuthUser? User);
+
+/// <summary>Sessão válida da requisição. Sem usuário, é anônima.</summary>
+public record SessionInfo(Guid Id, Guid? UserId, string CsrfToken, bool MustChangePassword);
 
 public class AuthUser
 {

@@ -23,7 +23,7 @@ Descreve o que o sistema faz, com detalhe suficiente para reconstruí-lo sem o c
 API REST para gestão de usuários, estrutura organizacional (unidades e equipes) e permissões. Um frontend consome a API e monta o menu a partir dela.
 
 - **Plataforma:** .NET 11, ASP.NET Core, EF Core 11, SQL Server.
-- **Autenticação:** JWT de curta duração com refresh token rotativo.
+- **Autenticação:** sessão no servidor em cookie HttpOnly, com proteção CSRF (seção 6).
 - **Autorização:** perfil → privilégio (recurso, ação, escopo).
 - **Idioma:** mensagens, comentários e nomes de teste em português; identificadores em inglês.
 - **Instalação única:** não há multiempresa. O escopo `Tenant` significa "todos os registros".
@@ -34,7 +34,7 @@ API REST para gestão de usuários, estrutura organizacional (unidades e equipes
 
 | Projeto | Referencia | Pacotes |
 |---|---|---|
-| `01-FrontEnd/CoffeeBreak.API` | Application | `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.Design`, `Swashbuckle.AspNetCore.SwaggerUI` (11.0.1) |
+| `01-FrontEnd/CoffeeBreak.API` | Application | `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.Design`, `Swashbuckle.AspNetCore.SwaggerUI` (11.0.1) |
 | `02-Application/CoffeeBreak.Application` | Domain, Persistence | nenhum |
 | `03-Domain/CoffeeBreak.Domain` | nenhum | nenhum |
 | `04-Data/CoffeeBreak.Persistence` | Domain | `Microsoft.EntityFrameworkCore.SqlServer`, `.Tools` (11.0.1), `Microsoft.Bcl.Cryptography` 11.0.1 (fixado: a versão transitiva tem vulnerabilidade) |
@@ -113,9 +113,11 @@ Não persistidos: `FullName` (nome e sobrenome) e `IsLockedOut(agora)`.
 
 | Campo | Regra |
 |---|---|
-| `UserId` | obrigatório |
-| `Type` | `byte`: 1 `RefreshToken`, 2 `PasswordReset` |
+| `UserId` | nulo somente na sessão anônima |
+| `Type` | `byte`: 1 `Session`, 2 `PasswordReset` |
 | `TokenHash` | `varchar(64)`, SHA-256 em hexadecimal |
+| `CsrfToken` | `varchar(64)`, nulo; só nas sessões |
+| `SecurityStamp`, `LastUsedAt` | nulos; só nas sessões |
 | `CreatedAt`, `ExpiresAt`, `RevokedAt` | `datetime2`; `RevokedAt` nulo |
 | `FailedAttempts` | padrão 0 |
 | `CreatedByIp` | 45 |
@@ -204,7 +206,7 @@ O perfil Administrador não tem privilégios gravados: o acesso total é implíc
 ### 5.1 Formato
 
 - JSON em camelCase; enumerações como número; `byte[]` em base64.
-- Todo endpoint exige `Authorization: Bearer <token>`, salvo os marcados como anônimos.
+- Todo endpoint exige o cookie de sessão, salvo os marcados como anônimos. Todo POST, PUT, PATCH e DELETE exige também a proteção CSRF (seção 6.5).
 - Criação: **201** com `{ "id": ... }` (nos vínculos, o id é `{ "userId": ..., "roleId": ... }` etc.). Alteração e exclusão: **204**.
 
 ### 5.2 Listagem
@@ -253,30 +255,29 @@ Escopos, ações, vínculos e tokens não têm versão.
 - **Política:** 8 a 128 caracteres, com maiúscula, minúscula, número e um caractere que não seja letra nem número. Mensagem: "A senha deve ter entre 8 e 128 caracteres e conter letra maiúscula, letra minúscula, número e caractere especial."
 - **Hash:** `PBKDF2$600000$<salt base64>$<hash base64>`, PBKDF2-SHA256, salt de 16 bytes, hash de 32, comparação em tempo constante.
 
-### 6.2 Tokens
+### 6.2 Sessões
 
-**Access token:** JWT HS256 com `sub` (id do usuário), `jti` e `stamp` (`SecurityStamp`). Duração de 15 minutos, tolerância de relógio de 30 segundos.
+O cookie `__Host-session` (HttpOnly, Secure, SameSite=Lax, Path=/, sem Domain) leva 32 bytes aleatórios; o banco guarda só o hash SHA-256. O token CSRF é outro valor de 32 bytes, independente, guardado na sessão.
 
-A cada requisição o usuário é relido no banco: o token é recusado se o usuário não existir, estiver excluído ou inativo, ou se o `stamp` for diferente. Com `MustChangePassword`, acrescenta-se a claim `must_change_password`, que bloqueia (403) tudo o que exige a política `PasswordChanged`: os cadastros e `/api/security/access`.
-
-**Refresh token:** 64 bytes aleatórios em base64, válido por 7 dias, gravado só como hash SHA-256 com o IP de origem.
+A cada requisição a sessão é recusada se estiver revogada, parada há 30 minutos, com mais de 8 horas, ou se o usuário não existir, estiver excluído ou inativo, ou tiver outro `SecurityStamp`. `LastUsedAt` é renovado no máximo uma vez por minuto. A sessão anônima vale 30 minutos e, morta, é apagada de hora em hora. Com `MustChangePassword`, a requisição é bloqueada (403) em tudo o que exige a política `PasswordChanged`: os cadastros e `/api/security/access`.
 
 ### 6.3 Endpoints
 
-| Rota (`/api/auth/...`) | Acesso | Entrada | Saída |
+| Rota | Acesso | Entrada | Saída |
 |---|---|---|---|
-| `POST login` | anônimo | `email` (e-mail, até 120), `password` (até 128) | `AuthResponse` |
-| `POST refresh` | anônimo | `refreshToken` (até 200) | `AuthResponse` |
-| `POST logout` | anônimo | `refreshToken` | 204 |
-| `POST forgot-password` | anônimo | `email` | 202 com `{ message: "Se o e-mail estiver cadastrado, você receberá um código." }` |
-| `POST reset-password` | anônimo | `email`, `code` (6 dígitos), `newPassword` | 204 |
-| `POST change-password` | autenticado | `currentPassword`, `newPassword` | `AuthResponse` |
-| `GET me` | autenticado | | `AuthUser` |
+| `GET /api/security/csrf` | anônimo | | `{ csrfToken }`, sem cache; cria a sessão anônima se preciso |
+| `POST /api/auth/login` | anônimo | `email` (e-mail, até 120), `password` (até 128) | `AuthResponse` e novo cookie |
+| `POST /api/auth/logout` | anônimo | | 204, cookie expirado |
+| `POST /api/auth/forgot-password` | anônimo | `email` | 202 com `{ message: "Se o e-mail estiver cadastrado, você receberá um código." }` |
+| `POST /api/auth/verify-reset-code` | anônimo | `email`, `code` | 204; não consome o código |
+| `POST /api/auth/reset-password` | anônimo | `email`, `code` (6 dígitos), `newPassword` | 204 |
+| `POST /api/auth/change-password` | autenticado | `currentPassword`, `newPassword` | `AuthResponse` e novo cookie |
+| `GET /api/auth/me` | autenticado | | `AuthUser` |
 
-- `AuthResponse`: `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt`, `tokenType` ("Bearer"), `user`.
+- `AuthResponse`: `csrfToken`, `expiresAt`, `user`.
 - `AuthUser`: `id`, `firstName`, `lastName`, `fullName`, `email`, `position`, `mustChangePassword`.
 
-**Limite por IP** (janela fixa): `login`, `refresh`, `logout` e `change-password`, 10 por minuto; `forgot-password` e `reset-password`, 5 a cada 15 minutos.
+**Limite por IP** (janela fixa): `login`, `logout`, `verify-reset-code` e `change-password`, 10 por minuto; `forgot-password` e `reset-password`, 5 a cada 15 minutos; `csrf`, 30 por minuto.
 
 ### 6.4 Regras
 
@@ -286,15 +287,9 @@ A cada requisição o usuário é relido no banco: o token é recusado se o usu�
 2. Conta bloqueada por tentativas: recusa.
 3. Senha errada: conta a tentativa de forma atômica; na 5ª, bloqueia por 15 minutos e zera o contador. Recusa.
 4. Conta inativa: recusa.
-5. Sucesso: zera tentativas e bloqueio, grava `LastLoginAt`, emite os tokens.
+5. Sucesso: zera tentativas e bloqueio, grava `LastLoginAt`, revoga a sessão atual e cria outra, com novo token CSRF.
 
-**Refresh** (falhas respondem 401, "Sessão inválida ou expirada. Faça login novamente."):
-
-- Token já revogado, ou revogado por outra requisição no mesmo instante: revoga **todos** os refresh tokens do usuário e recusa.
-- Token expirado, ou usuário inativo, excluído ou bloqueado: recusa.
-- Senão, revoga o usado e emite um novo par.
-
-**Logout:** revoga o token, se existir. Responde 204 em qualquer caso.
+**Logout:** revoga a sessão e expira o cookie.
 
 **Recuperação de senha:**
 
@@ -311,9 +306,20 @@ A cada requisição o usuário é relido no banco: o token é recusado se o usu�
   ```
 - Na redefinição, qualquer falha responde 400, "Código inválido ou expirado." O 5º código errado revoga o código.
 
-**Troca de senha:** senha atual errada responde 400, "Senha atual incorreta.", e conta para o bloqueio. A nova deve ser diferente ("A nova senha deve ser diferente da atual."). Devolve novos tokens.
+**Troca de senha:** senha atual errada responde 400, "Senha atual incorreta.", e conta para o bloqueio. A nova deve ser diferente ("A nova senha deve ser diferente da atual."). Revoga todas as sessões e cria uma nova.
 
-**Toda definição de senha** (redefinição ou troca) muda o `SecurityStamp`, limpa `MustChangePassword`, tentativas e bloqueio, e revoga os refresh tokens.
+**Toda definição de senha** (redefinição ou troca) muda o `SecurityStamp`, limpa `MustChangePassword`, tentativas e bloqueio, e revoga as sessões.
+
+### 6.5 Proteção CSRF
+
+Para POST, PUT, PATCH e DELETE, sem exceções, depois da autenticação e antes da autorização:
+
+1. Origem (`Origin`, ou a origem do `Referer`) igual à da API ou presente em `Cors:AllowedOrigins`; sem as duas, recusa.
+2. `Sec-Fetch-Site`: `cross-site` é recusado; `same-site` exige origem da lista.
+3. Sessão válida (senão 401 `SESSION_EXPIRED`).
+4. Cabeçalho `X-CSRF-Token` igual ao da sessão, comparado em tempo constante.
+
+Recusas 403 trazem `code`: `ORIGIN_NOT_ALLOWED`, `CSRF_TOKEN_MISSING` ou `CSRF_TOKEN_INVALID`. Os logs nunca contêm token ou cookie. `GET /api/security/csrf` também recusa origem externa.
 
 ## 7. Autorização
 
@@ -557,20 +563,19 @@ Em memória, válido para uma única instância, com expiração deslizante de 3
 | Chave | Padrão | Obrigatoriedade |
 |---|---|---|
 | `ConnectionStrings:DefaultConnection` | `Server=localhost;Database=CoffeeBreak;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` | a aplicação não sobe sem ela |
-| `Jwt:Key` | | 32+ caracteres. Em Development, sem ela, gera-se uma aleatória |
-| `Jwt:Issuer`, `Jwt:Audience` | `CoffeeBreak.Api`, `CoffeeBreak.App` | |
-| `Jwt:AccessTokenMinutes` | 15 (1 a 120) | |
-| `Jwt:RefreshTokenDays` | 7 (1 a 90) | |
+| `Session:IdleMinutes` | 30 | maior que zero |
+| `Session:AbsoluteMinutes` | 480 | maior ou igual à inatividade |
 | `Smtp:Host`, `Port`, `EnableSsl`, `From`, `UserName`, `Password` | porta 587, SSL ligado, `no-reply@localhost` | fora de Development, `Host` é obrigatório; em Development, sem ele, o e-mail vai para o log |
 | `RateLimit:AuthPermitLimit` | 10 por minuto | |
 | `RateLimit:PasswordResetPermitLimit` | 5 por 15 minutos | |
-| `Cors:AllowedOrigins` | vazio; em Development, `http://localhost:4200` e `4210` | |
+| `RateLimit:CsrfPermitLimit` | 30 por minuto | |
+| `Cors:AllowedOrigins` | vazio; em Development, `localhost:4200` e `4210`, em HTTP e HTTPS | também vale para o CSRF |
 
-A configuração do JWT é validada na inicialização. O CORS libera `GET`, `POST`, `PUT`, `DELETE` e os cabeçalhos `Authorization` e `Content-Type`, sem cookies.
+A seção `Session` é validada na inicialização. O CORS libera `GET`, `POST`, `PUT`, `DELETE`, os cabeçalhos `Content-Type` e `X-CSRF-Token`, com credenciais, só para as origens configuradas.
 
-**Ordem do pipeline:** tratamento de exceções → (Development: OpenAPI anônimo em `/openapi/v1.json` e Swagger em `/swagger`; senão: HSTS e HTTPS) → CORS → limite de tentativas → autenticação → autorização → controllers.
+**Ordem do pipeline:** tratamento de exceções → (Development: OpenAPI anônimo em `/openapi/v1.json` e Swagger em `/swagger`; senão: HSTS e HTTPS) → CORS → limite de tentativas → autenticação → CSRF → autorização → controllers.
 
-A política padrão exige usuário autenticado. O documento OpenAPI declara o esquema `Bearer` nos endpoints não anônimos. A aplicação escuta em `https://localhost:5001` e `http://localhost:5000`. As migrations são aplicadas manualmente (`dotnet ef database update`).
+A política padrão exige usuário autenticado. O documento OpenAPI declara o cookie de sessão nos endpoints não anônimos, e o Swagger UI envia o token CSRF. A aplicação escuta em `https://localhost:5001` e `http://localhost:5000`. As migrations são aplicadas manualmente (`dotnet ef database update`).
 
 ## 11. Arquitetura interna
 
@@ -606,12 +611,13 @@ Os testes de integração sobem a API em memória contra um banco temporário (`
 
 **Autenticação e sessões**
 
-- Sem token ou com token adulterado: 401.
+- Sem sessão ou com cookie adulterado: 401.
 - A recuperação não revela se o e-mail existe.
 - O código vale uma vez, e cinco erros o invalidam.
-- O refresh rotaciona; o reuso encerra as sessões; o logout revoga.
+- Login cria sessão e token novos; o logout revoga; a sessão expira por inatividade e pelo prazo máximo.
+- Cenários TEST-CSRF-001 a 019 do `OWASP.md`.
 - Cinco senhas erradas bloqueiam a conta.
-- Senha temporária só permite trocar a senha; a troca revoga os tokens antigos.
+- Senha temporária só permite trocar a senha; a troca revoga as sessões antigas.
 - Usuário excluído perde o acesso na hora.
 - Senha trocada pelo administrador encerra as sessões; alterar o cadastro sem trocá-la mantém.
 

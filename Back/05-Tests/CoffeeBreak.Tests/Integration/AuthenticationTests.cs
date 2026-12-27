@@ -8,7 +8,6 @@ namespace CoffeeBreak.Tests.Integration;
 public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
 {
     private static object Credentials(string email, string password) => new { email, password };
-    private static object Refresh(string refreshToken) => new { refreshToken };
 
     private async Task<(string Code, string Wrong)> RequestCode(string email)
     {
@@ -21,10 +20,12 @@ public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
         => Anonymous.Post("api/auth/reset-password", new { email, code, newPassword }, expected);
 
     [Fact]
-    public async Task Sem_token_ou_com_token_adulterado_responde_401()
+    public async Task Sem_sessao_ou_com_cookie_adulterado_responde_401()
     {
         await Anonymous.Get("api/roles", HttpStatusCode.Unauthorized);
-        await Anonymous.WithToken(Factory.AdminToken + "x").Get("api/roles", HttpStatusCode.Unauthorized);
+        var tampered = Admin.Clone();
+        tampered.Cookie += "x";
+        await tampered.Get("api/roles", HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -53,7 +54,24 @@ public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
         await Reset(user.Email, code, "Outra@Senha2", HttpStatusCode.BadRequest);
 
         await user.Api.Get("api/auth/me", HttpStatusCode.Unauthorized); // sessões anteriores caem
-        await Anonymous.Login(user.Email, "Outra@Senha1");
+        await SignIn(user.Email, "Outra@Senha1");
+    }
+
+    [Fact]
+    public async Task Verificar_o_codigo_nao_o_consome_e_os_erros_contam()
+    {
+        var user = await CreateUser();
+        var (code, wrong) = await RequestCode(user.Email);
+        Task Verify(string value, HttpStatusCode expected)
+            => Anonymous.Post("api/auth/verify-reset-code", new { email = user.Email, code = value }, expected);
+
+        await Verify(code, HttpStatusCode.NoContent);
+        await Verify(code, HttpStatusCode.NoContent);
+        for (var i = 0; i < 5; i++)
+            await Verify(wrong, HttpStatusCode.BadRequest);
+
+        await Verify(code, HttpStatusCode.BadRequest);
+        await Reset(user.Email, code, "Outra@Senha1", HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -69,27 +87,15 @@ public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Refresh_rotaciona_e_o_reuso_encerra_as_sessoes()
+    public async Task Logout_revoga_a_sessao()
     {
         var user = await CreateUser();
-        var login = await Anonymous.Login(user.Email, Password);
+        var copy = user.Api.Clone();
 
-        var rotated = await Anonymous.Read(await Anonymous.Send(HttpMethod.Post, "api/auth/refresh", HttpStatusCode.OK, Refresh(login.RefreshToken)));
-        Assert.NotEqual(login.RefreshToken, rotated.RefreshToken);
+        await user.Api.Post("api/auth/logout", new { }, HttpStatusCode.NoContent);
 
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), HttpStatusCode.Unauthorized);
-        await Anonymous.Post("api/auth/refresh", Refresh(rotated.RefreshToken), HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task Logout_revoga_o_refresh_token()
-    {
-        var user = await CreateUser();
-        var login = await Anonymous.Login(user.Email, Password);
-
-        await Anonymous.Post("api/auth/logout", Refresh(login.RefreshToken), HttpStatusCode.NoContent);
-
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), HttpStatusCode.Unauthorized);
+        Assert.Null(user.Api.Cookie);
+        await copy.Get("api/auth/me", HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -108,16 +114,17 @@ public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
     {
         var email = $"{Unique("temp")}@exemplo.com";
         await Admin.Create("api/users", UserData(email, isAdmin: true, password: Password, mustChange: true));
-        var login = await Anonymous.Login(email, Password);
-        var api = Anonymous.WithToken(login.AccessToken);
+        var api = await SignIn(email, Password);
+        var other = await SignIn(email, Password);
 
         await api.Get("api/roles", HttpStatusCode.Forbidden);
-        var changed = await api.Read(await api.Send(HttpMethod.Post, "api/auth/change-password", HttpStatusCode.OK,
+        var old = api.Clone();
+        await api.Read(await api.Send(HttpMethod.Post, "api/auth/change-password", HttpStatusCode.OK,
             new ChangePasswordRequest { CurrentPassword = Password, NewPassword = "Definitiva@2" }));
 
-        await api.Get("api/auth/me", HttpStatusCode.Unauthorized); // o token antigo é revogado
-        await Anonymous.Post("api/auth/refresh", Refresh(login.RefreshToken), HttpStatusCode.Unauthorized);
-        await Anonymous.WithToken(changed.AccessToken).Get("api/roles", HttpStatusCode.OK);
+        await old.Get("api/auth/me", HttpStatusCode.Unauthorized); // a sessão antiga é revogada
+        await other.Get("api/auth/me", HttpStatusCode.Unauthorized);
+        await api.Get("api/roles", HttpStatusCode.OK);
     }
 
     [Fact]

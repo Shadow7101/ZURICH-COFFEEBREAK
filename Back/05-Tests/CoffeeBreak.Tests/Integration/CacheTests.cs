@@ -13,7 +13,7 @@ public class CacheTests(ApiFactory factory) : ApiTest(factory)
     {
         var email = $"{Unique("admin")}@exemplo.com";
         await Admin.Create("api/users", UserData(email, isAdmin: true, password: Password));
-        return Anonymous.WithToken((await Anonymous.Login(email, Password)).AccessToken);
+        return await SignIn(email, Password);
     }
 
     [Fact]
@@ -65,13 +65,13 @@ public class CacheTests(ApiFactory factory) : ApiTest(factory)
         await Admin.All<UserTokenShort>("api/user-tokens");
         var before = await Admin.Get<UserResponse>($"api/users/{user.Id}");
 
-        var login = await Anonymous.Login(user.Email, Password);
+        var api = await SignIn(user.Email, Password);
 
         Assert.True((await Admin.Get<UserResponse>($"api/users/{user.Id}")).LastLoginAt > before.LastLoginAt);
         var tokens = (await Admin.All<UserTokenShort>("api/user-tokens")).Where(x => x.UserId == user.Id).ToList();
         Assert.Equal(2, tokens.Count);
 
-        await Anonymous.Post("api/auth/logout", new { refreshToken = login.RefreshToken }, System.Net.HttpStatusCode.NoContent);
+        await api.Post("api/auth/logout", new { }, System.Net.HttpStatusCode.NoContent);
 
         Assert.Contains(await Admin.All<UserTokenShort>("api/user-tokens"), x => x.UserId == user.Id && x.RevokedAt != null);
     }

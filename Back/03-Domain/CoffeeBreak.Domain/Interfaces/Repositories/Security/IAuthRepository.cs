@@ -7,7 +7,7 @@ public interface IAuthRepository
 {
     Task<User?> FindByEmail(string email, CancellationToken cancellationToken);
     Task<User?> FindById(Guid userId, CancellationToken cancellationToken);
-    Task<UserToken?> FindRefreshToken(string tokenHash, CancellationToken cancellationToken);
+    Task<UserToken?> FindSession(string tokenHash, CancellationToken cancellationToken);
     Task<UserToken?> FindActivePasswordReset(Guid userId, DateTime utcNow, CancellationToken cancellationToken);
 
     void Add(UserToken token);
@@ -21,4 +21,6 @@ public interface IAuthRepository
     Task RegisterFailedReset(Guid tokenId, int maxAttempts, DateTime utcNow, CancellationToken cancellationToken);
 
     Task SaveChanges(CancellationToken cancellationToken);
+    Task Touch(Guid tokenId, DateTime utcNow, CancellationToken cancellationToken);
+    Task DeleteDeadAnonymousSessions(DateTime utcNow, CancellationToken cancellationToken);
 }

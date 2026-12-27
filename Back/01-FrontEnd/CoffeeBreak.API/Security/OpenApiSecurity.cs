@@ -4,12 +4,18 @@ using Microsoft.OpenApi;
 
 namespace CoffeeBreak.API.Security;
 
-/// <summary>Descreve o JWT no documento OpenAPI, para a documentação saber quais endpoints exigem token.</summary>
+/// <summary>Descreve o cookie de sessão no documento OpenAPI, para a documentação saber quais endpoints o exigem.</summary>
 public static class OpenApiSecurity
 {
-    public const string Scheme = "Bearer";
+    public const string Scheme = "Session";
 
-    public static OpenApiOptions AddJwtSecurity(this OpenApiOptions options)
+    /// <summary>No Swagger UI, busca o token CSRF e o envia nas chamadas que alteram estado.</summary>
+    public const string SwaggerCsrfInterceptor =
+        "(request) => { if (['POST','PUT','PATCH','DELETE'].includes((request.method || '').toUpperCase())) { " +
+        "var xhr = new XMLHttpRequest(); xhr.open('GET', '" + CsrfMiddleware.TokenPath + "', false); xhr.send(); " +
+        "request.headers['" + CsrfMiddleware.HeaderName + "'] = JSON.parse(xhr.responseText).csrfToken; } return request; }";
+
+    public static OpenApiOptions AddSessionSecurity(this OpenApiOptions options)
     {
         options.AddDocumentTransformer((document, _, _) =>
         {
@@ -17,10 +23,10 @@ public static class OpenApiSecurity
             document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes[Scheme] = new OpenApiSecurityScheme
             {
-                Type = SecuritySchemeType.Http,
-                Scheme = "bearer",
-                BearerFormat = "JWT",
-                Description = "Access token devolvido por POST /api/auth/login."
+                Type = SecuritySchemeType.ApiKey,
+                In = ParameterLocation.Cookie,
+                Name = SessionCookie.Name,
+                Description = "Cookie gravado por POST /api/auth/login. Alterações exigem também o cabeçalho X-CSRF-Token."
             };
             return Task.CompletedTask;
         });

@@ -49,7 +49,7 @@ public class UserRepository : IUsersRepository
         entity.UpdatedById = updatedById;
         await SetAdministrator(Id, request.IsAdmin, updatedById, cancellationToken);
 
-        // Senha nova encerra as sessões: sem isso o refresh token antigo continuaria gerando acessos.
+        // Senha nova encerra as sessões: sem isso quem abriu uma sessão antes continuaria dentro.
         if (!string.IsNullOrWhiteSpace(request.Password))
             await RevokeTokens(Id, cancellationToken);
 
@@ -150,7 +150,7 @@ public class UserRepository : IUsersRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Revoga refresh tokens e códigos de recuperação pendentes. Quem chama grava.</summary>
+    /// <summary>Revoga sessões e códigos de recuperação pendentes. Quem chama grava.</summary>
     private async Task RevokeTokens(Guid userId, CancellationToken cancellationToken)
     {
         foreach (var token in await _context.UserTokens.Where(x => x.UserId == userId && x.RevokedAt == null).ToListAsync(cancellationToken))

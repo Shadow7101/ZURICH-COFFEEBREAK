@@ -1,4 +1,4 @@
-using CoffeeBreak.Application.Common;
+﻿using CoffeeBreak.Application.Common;
 using CoffeeBreak.Domain.Interfaces.Services.Security;
 using CoffeeBreak.Domain.Model.DTO.Security.Auth;
 
@@ -6,7 +6,7 @@ namespace CoffeeBreak.Application.Security.Decorators.Auth;
 
 /// <summary>
 /// A autenticação grava em usuários e tokens sem passar pelos serviços de CRUD.
-/// Invalida mesmo quando há erro, pois uma tentativa recusada também grava (ex.: reuso de refresh token).
+/// Invalida mesmo quando há erro, pois uma tentativa recusada também grava (ex.: login com senha errada).
 /// </summary>
 public class AuthServiceCache : IAuthService
 {
@@ -19,22 +19,29 @@ public class AuthServiceCache : IAuthService
         _cache = cache;
     }
 
-    public Task<AuthResponse> Login(LoginRequest request, string? ipAddress, CancellationToken cancellationToken)
-        => Changing(() => _inner.Login(request, ipAddress, cancellationToken));
+    public Task<SessionInfo?> GetSession(string token, CancellationToken cancellationToken)
+        => _inner.GetSession(token, cancellationToken);
 
-    public Task<AuthResponse> Refresh(RefreshTokenRequest request, string? ipAddress, CancellationToken cancellationToken)
-        => Changing(() => _inner.Refresh(request, ipAddress, cancellationToken));
+    // Sessões anônimas não aparecem em nenhuma listagem: não há o que invalidar.
+    public Task<SessionTicket> StartAnonymousSession(string? ipAddress, CancellationToken cancellationToken)
+        => _inner.StartAnonymousSession(ipAddress, cancellationToken);
 
-    public Task Logout(RefreshTokenRequest request, CancellationToken cancellationToken)
-        => Changing(() => _inner.Logout(request, cancellationToken));
+    public Task<SessionTicket> Login(LoginRequest request, Guid? currentSessionId, string? ipAddress, CancellationToken cancellationToken)
+        => Changing(() => _inner.Login(request, currentSessionId, ipAddress, cancellationToken));
+
+    public Task Logout(Guid sessionId, CancellationToken cancellationToken)
+        => Changing(() => _inner.Logout(sessionId, cancellationToken));
 
     public Task ForgotPassword(ForgotPasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
         => Changing(() => _inner.ForgotPassword(request, ipAddress, cancellationToken));
 
+    public Task VerifyResetCode(VerifyResetCodeRequest request, CancellationToken cancellationToken)
+        => Changing(() => _inner.VerifyResetCode(request, cancellationToken));
+
     public Task ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
         => Changing(() => _inner.ResetPassword(request, cancellationToken));
 
-    public Task<AuthResponse> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
+    public Task<SessionTicket> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken)
         => Changing(() => _inner.ChangePassword(userId, request, ipAddress, cancellationToken));
 
     public Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken)

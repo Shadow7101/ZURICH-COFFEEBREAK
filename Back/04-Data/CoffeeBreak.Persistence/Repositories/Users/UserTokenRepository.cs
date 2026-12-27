@@ -59,7 +59,7 @@ public class UserTokenRepository : IUserTokensRepository
             .Select(x => new UserTokenShort
             {
                 Id = x.Id,
-                UserId = x.UserId,
+                UserId = x.UserId!.Value,
                 UserName = x.User!.FirstName + " " + x.User!.LastName,
                 Type = x.Type,
                 CreatedAt = x.CreatedAt,
@@ -73,11 +73,11 @@ public class UserTokenRepository : IUserTokensRepository
     {
         return await _context.UserTokens
             .AsNoTracking()
-            .Where(x => x.Id == Id)
+            .Where(x => x.Id == Id && x.UserId != null)
             .Select(x => new UserTokenResponse
             {
                 Id = x.Id,
-                UserId = x.UserId,
+                UserId = x.UserId!.Value,
                 UserName = x.User!.FirstName + " " + x.User!.LastName,
                 Type = x.Type,
                 CreatedAt = x.CreatedAt,

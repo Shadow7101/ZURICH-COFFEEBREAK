@@ -11,26 +11,23 @@ public class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
-public class RefreshTokenRequest
-{
-    [Required, StringLength(200)]
-    public string RefreshToken { get; set; } = string.Empty;
-}
-
 public class ForgotPasswordRequest
 {
     [Required, EmailAddress, StringLength(120)]
     public string Email { get; set; } = string.Empty;
 }
 
-public class ResetPasswordRequest
+public class VerifyResetCodeRequest
 {
     [Required, EmailAddress, StringLength(120)]
     public string Email { get; set; } = string.Empty;
 
     [Required, RegularExpression("^[0-9]{6}$", ErrorMessage = "O código deve ter 6 dígitos.")]
     public string Code { get; set; } = string.Empty;
+}
 
+public class ResetPasswordRequest : VerifyResetCodeRequest
+{
     [Required, PasswordPolicy]
     public string NewPassword { get; set; } = string.Empty;
 }

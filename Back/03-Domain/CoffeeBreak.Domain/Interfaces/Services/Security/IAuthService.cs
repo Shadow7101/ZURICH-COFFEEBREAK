@@ -4,11 +4,15 @@ namespace CoffeeBreak.Domain.Interfaces.Services.Security;
 
 public interface IAuthService
 {
-    Task<AuthResponse> Login(LoginRequest request, string? ipAddress, CancellationToken cancellationToken);
-    Task<AuthResponse> Refresh(RefreshTokenRequest request, string? ipAddress, CancellationToken cancellationToken);
-    Task Logout(RefreshTokenRequest request, CancellationToken cancellationToken);
+    /// <summary>Sessão do cookie, se ainda válida. Renova o prazo de inatividade.</summary>
+    Task<SessionInfo?> GetSession(string token, CancellationToken cancellationToken);
+    Task<SessionTicket> StartAnonymousSession(string? ipAddress, CancellationToken cancellationToken);
+    Task<SessionTicket> Login(LoginRequest request, Guid? currentSessionId, string? ipAddress, CancellationToken cancellationToken);
+    Task Logout(Guid sessionId, CancellationToken cancellationToken);
     Task ForgotPassword(ForgotPasswordRequest request, string? ipAddress, CancellationToken cancellationToken);
+    /// <summary>Confere o código sem consumi-lo. O erro conta para o limite de tentativas.</summary>
+    Task VerifyResetCode(VerifyResetCodeRequest request, CancellationToken cancellationToken);
     Task ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken);
-    Task<AuthResponse> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken);
+    Task<SessionTicket> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken);
     Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken);
 }

@@ -15,8 +15,8 @@ public abstract class ApiTest
     protected ApiTest(ApiFactory factory)
     {
         Factory = factory;
-        Anonymous = new ApiClient(factory.CreateClient());
-        Admin = Anonymous.WithToken(factory.AdminToken);
+        Anonymous = factory.NewClient();
+        Admin = factory.AdminSession.Clone();
     }
 
     protected ApiFactory Factory { get; }
@@ -51,6 +51,14 @@ public abstract class ApiTest
 
     protected Task<Guid> CreateRole() => Admin.Create("api/roles", new { name = Unique("perfil") });
 
+    /// <summary>Login em um cliente novo, como outro navegador.</summary>
+    protected async Task<ApiClient> SignIn(string email, string password)
+    {
+        var client = Factory.NewClient();
+        await client.Login(email, password);
+        return client;
+    }
+
     /// <summary>Cria o usuário, vincula ao que for informado e faz o login.</summary>
     protected async Task<TestUser> CreateUser(Guid? unitId = null, Guid? teamId = null, Guid? roleId = null)
     {
@@ -63,8 +71,7 @@ public abstract class ApiTest
         if (roleId != null)
             await Admin.Create<object>("api/user-roles", new { userId = id, roleId });
 
-        var token = (await Anonymous.Login(email, Password)).AccessToken;
-        return new TestUser(id, email, Anonymous.WithToken(token));
+        return new TestUser(id, email, await SignIn(email, Password));
     }
 
     /// <summary>Concede as ações ao perfil e devolve os ids dos privilégios criados.</summary>

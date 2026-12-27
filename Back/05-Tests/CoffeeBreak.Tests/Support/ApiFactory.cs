@@ -46,8 +46,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FakeEmailSender Emails { get; } = new();
 
-    /// <summary>Access token do Admin, obtido uma vez para toda a execução.</summary>
-    public string AdminToken { get; private set; } = string.Empty;
+    /// <summary>Sessão do Admin, aberta uma vez para toda a execução.</summary>
+    public ApiClient AdminSession { get; private set; } = null!;
+
+    public ApiClient NewClient() => new(CreateClient(new WebApplicationFactoryClientOptions
+    {
+        BaseAddress = new Uri(ApiClient.Origin), // o cookie de sessão é Secure
+        HandleCookies = false,
+        AllowAutoRedirect = false
+    }));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -55,6 +62,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _connectionString);
         builder.UseSetting("RateLimit:AuthPermitLimit", "100000");
         builder.UseSetting("RateLimit:PasswordResetPermitLimit", "100000");
+        builder.UseSetting("RateLimit:CsrfPermitLimit", "100000");
+        builder.UseSetting("Cors:AllowedOrigins:0", "https://localhost:4200");
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
@@ -69,9 +78,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }
 
         // A senha do Admin do seed é desconhecida: os testes a redefinem pela recuperação de senha.
-        var client = new ApiClient(CreateClient());
+        var client = NewClient();
         await client.ResetPassword(this, ProtectedAccounts.AdminEmail, AdminPassword);
-        AdminToken = (await client.Login(ProtectedAccounts.AdminEmail, AdminPassword)).AccessToken;
+        await client.Login(ProtectedAccounts.AdminEmail, AdminPassword);
+        AdminSession = client;
     }
 
     async Task IAsyncLifetime.DisposeAsync()

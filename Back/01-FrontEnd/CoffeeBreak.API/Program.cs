@@ -1,29 +1,22 @@
-﻿using System.Security.Cryptography;
-using System.Threading.RateLimiting;
+﻿using System.Threading.RateLimiting;
 using CoffeeBreak.API.Middlewares;
 using CoffeeBreak.API.Security;
 using CoffeeBreak.API.Services;
 using CoffeeBreak.Application;
 using CoffeeBreak.Domain.Interfaces.Services.Security;
+using CoffeeBreak.Domain.Model.More;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication(builder.Configuration);
 
-// ---------- JWT ----------
-// Sem segredo configurado, o desenvolvimento usa um aleatório (as sessões caem ao reiniciar).
-var developmentKey = builder.Environment.IsDevelopment() ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)) : null;
-builder.Services.AddOptions<JwtOptions>()
-    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
-    .PostConfigure(options =>
-    {
-        if (string.IsNullOrEmpty(options.Key) && developmentKey != null)
-            options.Key = developmentKey;
-    })
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-builder.Services.AddSingleton<ITokenService, JwtTokenService>();
-builder.Services.AddJwtAuthentication();
+// ---------- Sessão por cookie ----------
+var session = builder.Configuration.GetSection(SessionSettings.SectionName).Get<SessionSettings>() ?? new SessionSettings();
+if (session.IdleMinutes <= 0 || session.AbsoluteMinutes < session.IdleMinutes)
+    throw new InvalidOperationException("Seção 'Session' inválida.");
+builder.Services.AddSingleton(session);
+builder.Services.AddSessionAuthentication();
+builder.Services.AddHostedService<SessionCleanup>();
 
 // ---------- E-mail ----------
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
@@ -35,6 +28,7 @@ else
     throw new InvalidOperationException("Configure a seção 'Smtp' para enviar e-mails fora do ambiente de desenvolvimento.");
 
 // ---------- Limite de tentativas por IP nos endpoints de autenticação ----------
+var csrfLimit = builder.Configuration.GetValue<int?>("RateLimit:CsrfPermitLimit") ?? 30;
 var authLimit = builder.Configuration.GetValue<int?>("RateLimit:AuthPermitLimit") ?? 10;
 var resetLimit = builder.Configuration.GetValue<int?>("RateLimit:PasswordResetPermitLimit") ?? 5;
 builder.Services.AddRateLimiter(options =>
@@ -44,21 +38,23 @@ builder.Services.AddRateLimiter(options =>
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window }));
     PerIp(RateLimits.Auth, authLimit, TimeSpan.FromMinutes(1));
+    PerIp(RateLimits.Csrf, csrfLimit, TimeSpan.FromMinutes(1));
     PerIp(RateLimits.PasswordReset, resetLimit, TimeSpan.FromMinutes(15));
 });
 
-// ---------- CORS: somente para as origens configuradas. A autenticação usa o cabeçalho, sem cookies ----------
+// ---------- CORS: somente para as origens configuradas, que também são as aceitas pela proteção CSRF ----------
 const string CorsPolicy = "frontend";
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddPolicy(CorsPolicy, policy => policy
     .WithOrigins(allowedOrigins)
     .WithMethods("GET", "POST", "PUT", "DELETE")
-    .WithHeaders("Authorization", "Content-Type")));
+    .WithHeaders("Content-Type", CsrfMiddleware.HeaderName)
+    .AllowCredentials()));
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddOpenApi(options => options.AddJwtSecurity());
+builder.Services.AddOpenApi(options => options.AddSessionSecurity());
 
 var app = builder.Build();
 
@@ -69,7 +65,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 
     // Documentação interativa em /swagger.
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "CoffeeBreak API v1"));
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "CoffeeBreak API v1");
+        options.UseRequestInterceptor(OpenApiSecurity.SwaggerCsrfInterceptor);
+    });
 }
 else
 {
@@ -80,6 +80,7 @@ else
 app.UseCors(CorsPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<CsrfMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

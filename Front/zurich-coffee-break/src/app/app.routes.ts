@@ -1,0 +1,58 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard, internalGuard, resourceGuard } from './Services/guards';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./Pages/no-authenticated/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'remember',
+    title: 'Recuperar senha',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./Pages/no-authenticated/remember/remember').then((m) => m.Remember),
+  },
+  {
+    path: 'about',
+    title: 'Sobre',
+    loadComponent: () => import('./Pages/no-authenticated/about/about').then((m) => m.About),
+  },
+  {
+    path: 'change-password',
+    title: 'Trocar senha',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./Pages/authenticated/change-password/change-password').then((m) => m.ChangePassword),
+  },
+  // Área interna.
+  {
+    path: '',
+    canActivate: [internalGuard],
+    loadComponent: () => import('./Pages/authenticated/shell/shell').then((m) => m.Shell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'home' },
+      {
+        path: 'home',
+        title: 'Início',
+        loadComponent: () => import('./Pages/authenticated/home/home').then((m) => m.Home),
+      },
+      {
+        path: 'users',
+        title: 'Usuários',
+        canActivate: [resourceGuard],
+        loadComponent: () => import('./Pages/authenticated/users/users').then((m) => m.UsersPage),
+      },
+      // Telas dos recursos do menu que ainda não foram construídas.
+      {
+        path: '**',
+        canActivate: [resourceGuard],
+        runGuardsAndResolvers: 'always', // confere de novo ao trocar de um recurso para outro
+        loadComponent: () =>
+          import('./Pages/authenticated/unavailable/unavailable').then((m) => m.Unavailable),
+      },
+    ],
+  },
+];
