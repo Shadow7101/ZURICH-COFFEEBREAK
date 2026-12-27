@@ -8,6 +8,10 @@ using CoffeeBreak.Persistence.Repositories.Security;
 using CoffeeBreak.Persistence.Repositories.Users;
 using CoffeeBreak.Domain.Interfaces.Repositories.Security;
 using CoffeeBreak.Domain.Interfaces.Repositories.Generic;
+using CoffeeBreak.Application.Orders;
+using CoffeeBreak.Domain.Interfaces.Repositories.CoffeeBreak;
+using CoffeeBreak.Domain.Model.DTO.CoffeeBreak;
+using CoffeeBreak.Persistence.Repositories.Orders;
 using CoffeeBreak.Application.Location;
 using CoffeeBreak.Domain.Interfaces.Repositories.Location;
 using CoffeeBreak.Domain.Model.DTO.Location;
@@ -121,6 +125,42 @@ public static class DependencyInjection
         services.AddScoped<IUserTokensRepository, UserTokenRepository>();
         services.AddCrud<UserTokenRequest, UserTokenResponse, UserTokenShort, Guid, UserTokensServiceAuthorization>(
             sp => sp.GetRequiredService<IUserTokensRepository>(), sessionData: true);
+        #endregion
+
+        #region [Coffee Break]
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ICoffeeBreakAccess, CoffeeBreakAccess>();
+
+        services.AddScoped<IBrandsRepository, BrandRepository>();
+        services.AddCrud<BrandRequest, BrandResponse, BrandShort, Guid, BrandsServiceAuthorization>(
+            sp => sp.GetRequiredService<IBrandsRepository>());
+
+        services.AddScoped<ICategoriesRepository, CategoryRepository>();
+        services.AddCrud<CategoryRequest, CategoryResponse, CategoryShort, Guid, CategoriesServiceAuthorization>(
+            sp => sp.GetRequiredService<ICategoriesRepository>());
+
+        services.AddScoped<ISuppliersRepository, SupplierRepository>();
+        services.AddCrud<SupplierRequest, SupplierResponse, SupplierShort, Guid, SuppliersServiceAuthorization>(
+            sp => sp.GetRequiredService<ISuppliersRepository>());
+
+        services.AddScoped<IEventLocationsRepository, EventLocationRepository>();
+        services.AddCrud<EventLocationRequest, EventLocationResponse, EventLocationShort, Guid, EventLocationsServiceAuthorization>(
+            sp => sp.GetRequiredService<IEventLocationsRepository>());
+
+        services.AddScoped<IProductsRepository, ProductRepository>();
+        services.AddCrud<ProductRequest, ProductResponse, ProductShort, Guid, ProductsServiceAuthorization>(
+            sp => sp.GetRequiredService<IProductsRepository>());
+
+        services.AddScoped<ISupplierUnitsRepository, SupplierUnitRepository>();
+        services.AddCrud<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey, SupplierUnitsServiceAuthorization>(
+            sp => sp.GetRequiredService<ISupplierUnitsRepository>());
+
+        services.AddScoped<ISupplierUsersRepository, SupplierUserRepository>();
+        services.AddCrud<SupplierUserRequest, SupplierUserResponse, SupplierUserShort, SupplierUserKey, SupplierUsersServiceAuthorization>(
+            sp => sp.GetRequiredService<ISupplierUsersRepository>());
+
+        services.AddScoped<IOrdersRepository, OrderRepository>();
+        services.AddScoped<OrderService>();
         #endregion
 
         return services;

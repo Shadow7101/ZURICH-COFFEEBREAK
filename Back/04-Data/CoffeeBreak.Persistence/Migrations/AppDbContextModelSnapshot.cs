@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227201828_CelularDoUsuario";
+    public override string LastMigrationId => "20261227224518_ModuloCoffeeBreak";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,636 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.HasSequence<int>("OrderNumbers");
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Approver", b =>
+            {
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("SupplierId", "UserId");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Approvers");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Brand", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("BrandId");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("Brands");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Category", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("CategoryId");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("Categories");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.EventLocation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("EventLocationId");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<string>("Complement")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("CountryId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Location")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("MaxPeople")
+                    .HasColumnType("int");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<int>("StateId")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CountryId");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("StateId");
+
+                b.HasIndex("UpdatedById");
+
+                b.HasIndex("UnitId", "Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.ToTable("EventLocations");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("OrderId");
+
+                b.Property<string>("CancellationReason")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<DateTime?>("CancelledAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("CancelledById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("ClonedFromOrderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<DateOnly?>("EventDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid?>("EventLocationId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<TimeOnly?>("EventStartTime")
+                    .HasColumnType("time(0)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<int?>("QuantityOfPerson")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("SubmittedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("SupplierId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("TeamId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<decimal>("TotalAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CancelledById");
+
+                b.HasIndex("ClonedFromOrderId");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("EventLocationId");
+
+                b.HasIndex("Number")
+                    .IsUnique();
+
+                b.HasIndex("TeamId");
+
+                b.HasIndex("UnitId");
+
+                b.HasIndex("UpdatedById");
+
+                b.HasIndex("CreatedById", "CreatedAt");
+
+                b.HasIndex("Status", "UnitId");
+
+                b.HasIndex("SupplierId", "Status");
+
+                b.ToTable("Orders");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.OrderApprovalHistory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("OrderApprovalHistoryId");
+
+                b.Property<int>("Action")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("ActorUserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("FromStatus")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("OccurredAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<int>("ToStatus")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ActorUserId");
+
+                b.HasIndex("OrderId", "OccurredAt");
+
+                b.ToTable("OrderApprovalHistory");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.OrderItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("OrderItemId");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ProductName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("TotalPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int?>("UnitOfMeasure")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("OrderId", "ProductId")
+                    .IsUnique();
+
+                b.ToTable("OrderItems");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("ProductId");
+
+                b.Property<Guid>("BrandId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<int>("QuantityPerPerson")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("UnitOfMeasure")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BrandId");
+
+                b.HasIndex("CategoryId");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("UpdatedById");
+
+                b.HasIndex("SupplierId", "IsActive");
+
+                b.HasIndex("SupplierId", "Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.ToTable("Products");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("SupplierId");
+
+                b.Property<string>("Cnpj")
+                    .IsRequired()
+                    .HasMaxLength(14)
+                    .HasColumnType("nvarchar(14)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("LegalName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Cnpj")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("Suppliers");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.SupplierUnit", b =>
+            {
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("SupplierId", "UnitId");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UnitId");
+
+                b.ToTable("SupplierUnits");
+            });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Location.Country", b =>
             {
@@ -380,6 +1010,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsActive = true,
                         IsDeleted = false,
                         Name = "Localidades",
+                        RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "Pedidos de coffee break para eventos.",
+                        DisplayOrder = 1,
+                        Icon = "local_cafe",
+                        IsActive = true,
+                        IsDeleted = false,
+                        Name = "Coffee Break",
                         RowVersion = new byte[0]
                     });
             });
@@ -895,6 +1538,134 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Name = "Estados",
                         RowVersion = new byte[0],
                         Url = "/states"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 1,
+                        Icon = "receipt_long",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Pedidos",
+                        RowVersion = new byte[0],
+                        Url = "/orders"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 2,
+                        Icon = "inventory_2",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Produtos",
+                        RowVersion = new byte[0],
+                        Url = "/products"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 3,
+                        Icon = "store",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Fornecedores",
+                        RowVersion = new byte[0],
+                        Url = "/suppliers"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 4,
+                        Icon = "place",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Locais de evento",
+                        RowVersion = new byte[0],
+                        Url = "/event-locations"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 5,
+                        Icon = "sell",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Marcas",
+                        RowVersion = new byte[0],
+                        Url = "/brands"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 6,
+                        Icon = "category",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = true,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Categorias",
+                        RowVersion = new byte[0],
+                        Url = "/categories"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 7,
+                        Icon = "link",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = false,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Vínculos fornecedor–unidade",
+                        RowVersion = new byte[0],
+                        Url = "/supplier-units"
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000025"),
+                        CreatedAt = new DateTime(2026, 12, 27, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        DisplayOrder = 8,
+                        Icon = "badge",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsFeatureEnabled = true,
+                        IsMenu = false,
+                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550005"),
+                        Name = "Usuários do fornecedor",
+                        RowVersion = new byte[0],
+                        Url = "/supplier-users"
                     });
             });
 
@@ -993,6 +1764,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 5,
                         Description = "Excluir registros",
                         Name = "Delete"
+                    },
+                    new
+                    {
+                        Id = 6,
+                        Description = "Aprovar ou rejeitar registros",
+                        Name = "Approve"
                     });
             });
 
@@ -1658,6 +2435,339 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Approver", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", "Supplier")
+                    .WithMany("Approvers")
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("Supplier");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Brand", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Category", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.EventLocation", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.Country", "Country")
+                    .WithMany()
+                    .HasForeignKey("CountryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.State", "State")
+                    .WithMany()
+                    .HasForeignKey("StateId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Unit", "Unit")
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Country");
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("State");
+
+                b.Navigation("Unit");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CancelledBy")
+                    .WithMany()
+                    .HasForeignKey("CancelledById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", "ClonedFromOrder")
+                    .WithMany()
+                    .HasForeignKey("ClonedFromOrderId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.EventLocation", "EventLocation")
+                    .WithMany()
+                    .HasForeignKey("EventLocationId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", "Supplier")
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Team", "Team")
+                    .WithMany()
+                    .HasForeignKey("TeamId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Unit", "Unit")
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CancelledBy");
+
+                b.Navigation("ClonedFromOrder");
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("EventLocation");
+
+                b.Navigation("Supplier");
+
+                b.Navigation("Team");
+
+                b.Navigation("Unit");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.OrderApprovalHistory", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "ActorUser")
+                    .WithMany()
+                    .HasForeignKey("ActorUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", "Order")
+                    .WithMany("History")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ActorUser");
+
+                b.Navigation("Order");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.OrderItem", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", "Order")
+                    .WithMany("Items")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Order");
+
+                b.Navigation("Product");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Brand", "Brand")
+                    .WithMany()
+                    .HasForeignKey("BrandId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Category", "Category")
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", "Supplier")
+                    .WithMany("Products")
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Brand");
+
+                b.Navigation("Category");
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("Supplier");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.SupplierUnit", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", "Supplier")
+                    .WithMany("Units")
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Unit", "Unit")
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("Supplier");
+
+                b.Navigation("Unit");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Location.State", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Location.Country", "Country")
@@ -2009,6 +3119,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Unit");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", b =>
+            {
+                b.Navigation("History");
+
+                b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
+            {
+                b.Navigation("Approvers");
+
+                b.Navigation("Products");
+
+                b.Navigation("Units");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Menu.Module", b =>

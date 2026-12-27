@@ -95,6 +95,8 @@ public class UserTeamRepository : IUserTeamsRepository
     {
         await _context.Users.Require(x => x.Id == Id.UserId && !x.IsDeleted,
             "Usuário inexistente.", cancellationToken);
+        await _context.Approvers.Forbid(x => x.UserId == Id.UserId,
+            "Usuário de fornecedor não pode ter unidade nem equipe.", cancellationToken);
         await _context.Teams.Require(x => x.Id == Id.TeamId && !x.IsDeleted,
             "Equipe inexistente.", cancellationToken);
     }

@@ -18,6 +18,9 @@ builder.Services.AddSingleton(session);
 builder.Services.AddSessionAuthentication();
 builder.Services.AddHostedService<SessionCleanup>();
 
+// ---------- Coffee Break ----------
+builder.Services.AddSingleton(builder.Configuration.GetSection(CoffeeBreakSettings.SectionName).Get<CoffeeBreakSettings>() ?? new CoffeeBreakSettings());
+
 // ---------- E-mail ----------
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
 if (!string.IsNullOrWhiteSpace(builder.Configuration[$"{SmtpOptions.SectionName}:Host"]))

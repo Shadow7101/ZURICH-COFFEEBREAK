@@ -13,4 +13,5 @@ public record PermissionItem(Guid ResourceId, string Url, int SecurityActionId, 
 /// O que o frontend precisa para montar rotas, menu e botões. Serve só para exibir ou esconder:
 /// quem autoriza é sempre a API, em cada chamada.
 /// </summary>
-public record UserMenuResponse(bool IsAdministrator, IReadOnlyList<MenuItem> Menu, IReadOnlyList<PermissionItem> Permissions);
+public record UserMenuResponse(bool IsAdministrator, IReadOnlyList<MenuItem> Menu, IReadOnlyList<PermissionItem> Permissions,
+    bool IsSupplier = false);

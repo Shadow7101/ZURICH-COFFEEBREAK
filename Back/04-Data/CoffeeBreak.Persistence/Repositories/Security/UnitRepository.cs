@@ -54,6 +54,10 @@ public class UnitRepository : IUnitsRepository
         await _context.UserUnits.Forbid(x => x.UnitId == Id && !x.User!.IsDeleted,
             "A unidade possui usuários vinculados.", cancellationToken);
 
+        await _context.Orders.Forbid(x => x.UnitId == Id, "A unidade possui pedidos.", cancellationToken);
+        await _context.EventLocations.Forbid(x => x.UnitId == Id && !x.IsDeleted, "A unidade possui locais de evento.", cancellationToken);
+        await _context.SupplierUnits.Forbid(x => x.UnitId == Id && !x.Supplier!.IsDeleted, "A unidade possui fornecedores vinculados.", cancellationToken);
+
         entity.IsDeleted = true;
         entity.DeletedAt = DateTime.UtcNow;
         entity.DeletedById = deletedById;

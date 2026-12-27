@@ -44,6 +44,9 @@ public class UserRepository : IUsersRepository
             throw new BusinessException("O usuário Admin só pode ser alterado por ele mesmo e não perde o perfil.");
         await EnsureEmailAvailable(Id, request.Email, cancellationToken);
 
+        if (request.IsAdmin)
+            await _context.Approvers.Forbid(x => x.UserId == Id, "Usuário de fornecedor não pode ser administrador.", cancellationToken);
+
         Apply(entity, request);
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedById = updatedById;
@@ -68,6 +71,7 @@ public class UserRepository : IUsersRepository
 
         // Vínculos e sessões não sobrevivem à conta.
         _context.UserRoles.RemoveRange(await _context.UserRoles.Where(x => x.UserId == Id).ToListAsync(cancellationToken));
+        _context.Approvers.RemoveRange(await _context.Approvers.Where(x => x.UserId == Id).ToListAsync(cancellationToken));
         _context.UserTeams.RemoveRange(await _context.UserTeams.Where(x => x.UserId == Id).ToListAsync(cancellationToken));
         _context.UserUnits.RemoveRange(await _context.UserUnits.Where(x => x.UserId == Id).ToListAsync(cancellationToken));
         await RevokeTokens(Id, cancellationToken);

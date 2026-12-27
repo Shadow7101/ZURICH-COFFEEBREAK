@@ -28,6 +28,9 @@ public class PageRequest
 /// <summary>Até onde a consulta alcança. Só a autorização monta este filtro; nunca vem do cliente.</summary>
 public record ScopeFilter(Guid UserId, int Scope);
 
+/// <summary>Filtros de fornecedores, locais, produtos e vínculos.</summary>
+public record CatalogFilter(Guid? SupplierId = null, Guid? CategoryId = null, Guid? BrandId = null, Guid? UnitId = null);
+
 /// <summary>Listagem a executar: página, busca e o alcance definido pela autorização.</summary>
 public record ListQuery(int Page = 1, int PageSize = PageRequest.DefaultPageSize, string? Search = null)
 {
@@ -38,6 +41,9 @@ public record ListQuery(int Page = 1, int PageSize = PageRequest.DefaultPageSize
 
     /// <summary>Restringe a lista a um registro de chave inteira (o país dos estados).</summary>
     public int? LinkedCode { get; init; }
+
+    /// <summary>Filtros próprios das listagens do Coffee Break.</summary>
+    public CatalogFilter? Filter { get; init; }
 
     public string? Sort { get; init; }
     public bool Descending { get; init; }

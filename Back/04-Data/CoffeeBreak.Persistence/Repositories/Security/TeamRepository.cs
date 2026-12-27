@@ -52,6 +52,8 @@ public class TeamRepository : ITeamsRepository
         await _context.UserTeams.Forbid(x => x.TeamId == Id && !x.User!.IsDeleted,
             "A equipe possui usuários vinculados.", cancellationToken);
 
+        await _context.Orders.Forbid(x => x.TeamId == Id, "A equipe possui pedidos.", cancellationToken);
+
         entity.IsDeleted = true;
         entity.DeletedAt = DateTime.UtcNow;
         entity.DeletedById = deletedById;
