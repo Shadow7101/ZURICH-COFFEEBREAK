@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227153451_SessaoPorCookie";
+    public override string LastMigrationId => "20261227162009_RemoveEventos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -117,19 +117,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsActive = true,
                         IsDeleted = false,
                         Name = "Segurança",
-                        RowVersion = new byte[0]
-                    },
-                    new
-                    {
-                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550003"),
-                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        Description = "Cadastro de eventos.",
-                        DisplayOrder = 1,
-                        Icon = "event",
-                        IsActive = true,
-                        IsDeleted = false,
-                        Name = "Eventos",
                         RowVersion = new byte[0]
                     });
             });
@@ -279,32 +266,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
                         RowVersion = new byte[0],
                         ScopeId = 2,
-                        SecurityActionId = 2
-                    },
-                    new
-                    {
-                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000007"),
-                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        IsActive = true,
-                        IsDeleted = false,
-                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000015"),
-                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
-                        RowVersion = new byte[0],
-                        ScopeId = 3,
-                        SecurityActionId = 1
-                    },
-                    new
-                    {
-                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000008"),
-                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        IsActive = true,
-                        IsDeleted = false,
-                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000015"),
-                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
-                        RowVersion = new byte[0],
-                        ScopeId = 3,
                         SecurityActionId = 2
                     });
             });
@@ -639,22 +600,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         UpdatedAt = new DateTime(2026, 12, 26, 3, 10, 58, 215, DateTimeKind.Unspecified).AddTicks(9040),
                         UpdatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
                         Url = "/user-tokens"
-                    },
-                    new
-                    {
-                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000015"),
-                        CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        DisplayOrder = 1,
-                        Icon = "calendar_month",
-                        IsActive = true,
-                        IsDeleted = false,
-                        IsFeatureEnabled = true,
-                        IsMenu = true,
-                        ModuleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-4d4f44550003"),
-                        Name = "Eventos",
-                        RowVersion = new byte[0],
-                        Url = "/events"
                     });
             });
 
