@@ -223,7 +223,7 @@ São catálogos com chave inteira, sem auditoria nem versão.
 ```csharp
 public static class SecurityActionIds
 {
-    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5;
+    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5, Approve = 6;
 }
 
 public static class ScopeIds
@@ -240,6 +240,7 @@ public static class ScopeIds
 | 3 Create | `POST /api/x` | Criar. |
 | 4 Update | `PUT /api/x/{id}` | Alterar. |
 | 5 Delete | `DELETE /api/x/{id}` | Excluir. |
+| 6 Approve | `POST /api/orders/{id}/approve` e `/reject` | Aprovar ou rejeitar. Só tem efeito em `/orders`. |
 
 ### 3.5 Chaves dos recursos
 
@@ -250,7 +251,9 @@ public static class ResourceKeys
         Resources = "/resources", Privileges = "/privileges", Scopes = "/scopes",
         SecurityActions = "/security-actions", UserRoles = "/user-roles", UserTeams = "/user-teams",
         UserUnits = "/user-units", UserTokens = "/user-tokens",
-        Countries = "/countries", States = "/states";
+        Countries = "/countries", States = "/states", Holidays = "/holidays",
+        Orders = "/orders", Products = "/products", Suppliers = "/suppliers", EventLocations = "/event-locations",
+        Brands = "/brands", Categories = "/categories", SupplierUnits = "/supplier-units", SupplierUsers = "/supplier-users";
 }
 ```
 
@@ -720,7 +723,10 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/user-tokens` | — | Revogar exige poder administrar o dono do token. |
 | `/modules`, `/resources` | — | Itens do seed: só o Administrador altera. |
 | `/scopes`, `/security-actions` | — | Gravar é exclusivo do Administrador. |
-| `/countries`, `/states` | Gravar: **Tenant** | — |
+| `/countries`, `/states`, `/holidays` | Gravar: **Tenant** | — |
+| `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
+| `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. |
+| `/orders` | Criar: **Team** | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido. |
 
 ### 8.6 Regras de integridade ligadas à segurança
 
@@ -797,6 +803,17 @@ Ana é da unidade **Sul**, equipe **Vendas**. Bruno é da mesma equipe. Carla é
 | Tenant | Ana, Bruno, Carla, Diego |
 
 (Mais qualquer usuário que Ana tenha cadastrado.)
+
+### 9.6 Coffee Break
+
+O alcance do módulo está em `CoffeeBreakScopes.cs`, não na regra de autoria:
+
+- Marcas, categorias, fornecedores e produtos são catálogos globais para usuários internos.
+- Locais de evento e vínculos fornecedor–unidade seguem as unidades do usuário.
+- Pedidos seguem a unidade e a equipe do pedido.
+- O **usuário de fornecedor** (com vínculo em `Approver`) é externo: só alcança o que é do próprio fornecedor, qualquer que seja o escopo gravado, e só vê pedidos já aprovados na etapa CECO. Não pode ter unidade, equipe nem os perfis Administrador e Usuário.
+
+A matriz sugerida dos perfis Facilities, CECO e Fornecedor está no [CoffeeBreak.md](CoffeeBreak.md). Esses perfis **não vêm no seed**: são criados pelas telas.
 
 ---
 
@@ -882,6 +899,7 @@ GET /api/security/access
 
 - `menu`: o que aparece na navegação.
 - `permissions`: cada ação liberada, com o escopo, para o frontend mostrar ou esconder botões.
+- `isSupplier`: indica o usuário de fornecedor, para a tela esconder o que é interno.
 
 ### 11.2 Algoritmo
 
@@ -917,10 +935,18 @@ Um módulo sem nenhum item visível não aparece.
 ### 11.4 Menu do seed
 
 ```
+Coffee Break (ordem 1)
+├── Pedidos           /orders
+├── Produtos          /products
+├── Fornecedores      /suppliers
+├── Locais de evento  /event-locations
+├── Marcas            /brands
+└── Categorias        /categories
 Administração (ordem 2)
 ├── Usuários      /users
 ├── Unidades      /units
-└── Equipes       /teams
+├── Equipes       /teams
+└── Feriados      /holidays
 Segurança (ordem 3)
 ├── Perfis        /roles
 ├── Permissões    /privileges
@@ -939,6 +965,7 @@ Recursos fora do menu (`IsMenu = false`), usados só para autorização:
 |---|---|
 | `/user-roles`, `/user-units`, `/user-teams`, `/user-tokens` | Usuários |
 | `/scopes`, `/security-actions` | Permissões |
+| `/supplier-units`, `/supplier-users` | — |
 | `/tenants` | — |
 
 ---
@@ -1066,6 +1093,7 @@ Os dados iniciais ficam em `Domain/Model/Seed` e são aplicados com `HasData`. U
 | Módulo Administração | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550001` |
 | Módulo Segurança | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550002` |
 | Módulo Localidades | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550004` |
+| Módulo Coffee Break | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550005` |
 
 ### 13.2 Privilégios do perfil Usuário
 
@@ -1110,6 +1138,10 @@ Entre com `admin@br.zurich.com`. Se a senha for desconhecida, use a recuperaçã
 | `/api/user-roles`, `/api/user-units`, `/api/user-teams` | chave composta `{userId}/{id}` |
 | `/api/user-tokens` | só listar, consultar e revogar |
 | `/api/countries`, `/api/states` | CRUD |
+| `/api/holidays` | CRUD |
+| `/api/brands`, `/api/categories`, `/api/suppliers`, `/api/products`, `/api/event-locations` | CRUD |
+| `/api/supplier-units`, `/api/supplier-users` | listar, consultar, criar e excluir; chave `{supplierId}/{id}` |
+| `/api/orders` | pedidos, itens, envio, aprovação, rejeição, cancelamento, clonagem, histórico e listas de seleção |
 | `/api/lookups/countries`, `/api/lookups/states` | listas de seleção, para qualquer usuário autenticado |
 
 `/api/user-tokens` não permite criar tokens: isso permitiria entrar como outro usuário.
@@ -1175,6 +1207,8 @@ dotnet test CoffeeBreak.slnx --filter "FullyQualifiedName~Tests.Unit" # sem banc
 | `Integration/CsrfTests` | origem e token |
 | `Integration/AuthorizationTests` | negação por padrão, escopo, escalada de privilégios |
 | `Integration/CacheTests` | invalidação |
+| `Unit/OrderRulesTests` | quantidades, dias úteis e feriados, CNPJ, número do pedido |
+| `Integration/CoffeeBreakTests` | fluxo do pedido, alcance do fornecedor, feriados |
 
 Os testes de integração sobem a API em memória e criam um banco descartável no LocalDB.
 
@@ -1194,5 +1228,6 @@ Os testes de integração sobem a API em memória e criam um banco descartável 
 ## 📚 Documentos relacionados
 
 - [ESPECIFICACAO.md](ESPECIFICACAO.md): especificação completa do backend.
+- [CoffeeBreak.md](CoffeeBreak.md): regras, permissões e telas do módulo Coffee Break.
 - [OWASP.md](OWASP.md): especificação da proteção CSRF e da sessão por cookie.
 - [CLAUDE.md](CLAUDE.md): convenções para trabalhar no código.

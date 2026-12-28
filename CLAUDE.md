@@ -60,6 +60,8 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
+- Toda listagem tem, ao lado do botão de novo (`.comandos`), o botão **Atualizar**, que chama `refresh()` e mantém página, busca e filtros.
+- Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
@@ -155,7 +157,12 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
-- Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`); pedidos em `Pages/authenticated/orders`.
+- Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
+- Dados de exemplo: `04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` (só desenvolvimento, só em tabelas vazias; fora das migrations).
+
+## Feriados
+
+Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Calendar` em cada camada). Os feriados ativos não contam como dia útil em `OrderRules.EarliestEventDate`; valem para todas as unidades e não se repetem de um ano para outro.
 
 ## API
 

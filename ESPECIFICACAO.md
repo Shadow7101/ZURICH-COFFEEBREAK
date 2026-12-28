@@ -2,6 +2,8 @@
 
 Descreve o que o sistema faz, com detalhe suficiente para reconstruí-lo sem o código. Retrata o comportamento **implementado**; o que parece falha ou pendência está reunido na seção 13. Para trabalhar no código existente, use o [CLAUDE.md](CLAUDE.md).
 
+> **Abrangência.** Este documento cobre a base de usuários, estrutura organizacional e permissões. Ficam fora dele o módulo Localidades, o módulo Coffee Break (que acrescenta a ação 6, Aprovar) e o cadastro de feriados: veja o [CoffeeBreak.md](CoffeeBreak.md), o [RBAC.md](RBAC.md) e o [CLAUDE.md](CLAUDE.md).
+
 ## Sumário
 
 1. [Visão geral](#1-visão-geral)

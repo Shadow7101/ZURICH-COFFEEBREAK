@@ -1,6 +1,6 @@
 # Coffee Break | Especificação funcional e técnica
 
-**Versão:** 5.1 (completa, alinhada ao sistema existente)  
+**Versão:** 5.2 (acrescenta os feriados e os ajustes das telas)  
 **Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações) e o código do repositório.
 
@@ -522,6 +522,18 @@ A data de criação é o `CreatedAt` (substitui o `Date` da versão inicial), e 
 - `Reason` obrigatório em `Reject` e `Cancel`, de 10 a 2000 caracteres.
 - `OccurredAt` em UTC, do servidor.
 
+### 7.9 `Holiday` (feriado)
+
+Cadastro do módulo **Administração**, fora do módulo Coffee Break, usado no cálculo da antecedência ([seção 10.2](#102-datas-e-dias-úteis)).
+
+| Campo | Regra |
+|---|---|
+| `Date` | Obrigatória; uma por feriado ativo ou inativo não excluído. |
+| `Name` | Obrigatório, 2 a 80 caracteres. |
+| `IsActive` | Feriado inativo não é considerado. |
+
+Vale para todas as unidades: não há distinção por estado ou cidade, nem repetição anual.
+
 ## 8. Persistência
 
 ### 8.1 Tabelas
@@ -540,6 +552,7 @@ A chave primária segue o padrão `<Entidade>Id`. Entidades auditáveis usam `En
 | `Orders` | `OrderId` | Único `Number`; `(Status, UnitId)`; `(SupplierId, Status)`; `(CreatedById, CreatedAt)`; `TeamId` |
 | `OrderItems` | `OrderItemId` | Único `(OrderId, ProductId)` |
 | `OrderApprovalHistory` | `OrderApprovalHistoryId` | `(OrderId, OccurredAt)` |
+| `Holidays` | `HolidayId` | Único `Date` onde `[IsDeleted] = 0` |
 
 - Todas as FKs com `DeleteBehavior.Restrict`, exceto `OrderItems` → `Orders`, em cascata.
 - Configurar os dois lados de cada relacionamento, para o EF não criar colunas `...Id1`.
@@ -565,6 +578,10 @@ Falhas de gravação podem deixar lacunas na numeração; isso é aceito.
 ### 8.4 Migração de dados
 
 Não há dados a migrar: nenhuma tabela do módulo existe hoje. A migration apenas inclui as 10 tabelas, a sequência, a ação Aprovar, o módulo e os recursos no seed. Marcas, categorias e perfis são cadastrados pelas telas.
+
+A migration `Feriados`, posterior, inclui a tabela `Holidays` e o recurso `/holidays` (`524500000026`, módulo Administração). Nenhum feriado vem no seed.
+
+**Dados de exemplo (desenvolvimento).** `Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` preenche as tabelas do módulo que estiverem vazias. Não faz parte das migrations; os pedidos dependem dos usuários de teste descritos no cabeçalho do script.
 
 ## 9. Status e transições
 
@@ -661,6 +678,7 @@ Com 61 pães de queijo, o item é recusado. Se os participantes caírem para 10,
 - Instantes de auditoria são gravados em UTC (`DateTime`), como no restante do sistema.
 - `EventDate` e `EventStartTime` são hora local e não são convertidos isoladamente.
 - **DA.** Fuso `America/Sao_Paulo` para todos os eventos; dias úteis de segunda a sexta, exceto os feriados ativos do cadastro (Administração → Feriados), que valem para todas as unidades.
+- Só os feriados posteriores ao dia da submissão entram na contagem; a data do próprio evento pode cair em feriado ou fim de semana.
 - "Hoje" é a data do servidor convertida para o fuso do evento.
 
 ```csharp
@@ -796,6 +814,8 @@ Segue as convenções do projeto: sessão em cookie, `X-CSRF-Token` em toda grav
 | `/api/supplier-users` | listar, consultar, criar, excluir | usuário, fornecedor | `supplierId` |
 
 As duas últimas usam chave composta `{supplierId}/{id}`. `GET /api/supplier-users/candidates?search=` lista usuários ativos que podem ser vinculados (sem unidade, equipe ou perfis vedados), só com id, nome e e-mail.
+
+`/api/holidays` é um CRUD (busca por nome; ordena por data, ou pelo nome com `sort=name`). Gravar exige escopo **Todos**; sem privilégio concedido, só o Administrador acessa.
 
 ### 12.2 Pedidos
 
@@ -954,16 +974,24 @@ Todas em `Pages/authenticated`, seguindo o padrão de `/users`, com os estilos `
 | Fornecedores | Nome, CNPJ, e-mail, situação | Dados, unidades atendidas e usuários | Novo, editar, excluir |
 | Locais de evento | Nome, unidade, cidade, capacidade | Endereço completo e capacidade; filtro por unidade | Novo, editar, excluir |
 | Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor | Novo, editar, excluir |
+| Feriados (Administração) | Data, nome, situação | Data, nome, ativo | Novo, editar, excluir |
 | Pedidos | Número, título, evento, unidade, fornecedor, total, status | Ver abaixo | Conforme `allowedActions` |
+
+Todas as listagens têm o botão **Atualizar**, que busca de novo a página atual, mantendo busca, filtros e ordenação. Vale também para os demais cadastros do sistema.
 
 **Formulário do pedido**
 
-1. Cabeçalho com número, status e botões.
-2. Evento: título, descrição, data, hora, participantes.
-3. Onde: unidade, equipe, local (com o endereço exibido).
-4. Fornecedor e itens: busca de produtos, quantidade, máximo, preço, total por item e total geral.
-5. Problemas a corrigir, no topo, quando houver.
-6. Histórico de decisões.
+1. Cabeçalho com número, status e o botão Voltar.
+2. Problemas a corrigir, quando houver.
+3. Dados do rascunho: título, descrição, unidade, equipe, local (com o endereço), fornecedor, data e hora.
+4. Na mesma linha, participantes e, somente leitura, valor total, quantidade de itens (linhas do pedido) e data e hora de criação.
+5. Botões, na linha do formulário: **Salvar**, **Salvar e fechar**, **Adicionar item** (só com o fornecedor salvo), **Enviar para aprovação**, **Cancelar** e **Clonar**, conforme o que for permitido. Fora do rascunho editável, os botões de decisão ficam abaixo dos itens.
+6. Itens: produto, quantidade, máximo, preço, total por item e total geral, com Editar e Remover.
+7. Histórico de decisões.
+
+**Data e hora** usam máscara (`dd/mm/aaaa` e `hh:mm`) e um botão que abre o calendário ou o relógio do navegador. Valor incompleto ou inexistente impede salvar e enviar.
+
+**Itens** são incluídos e alterados em um modal. Na inclusão, a lista mostra só o nome do produto; escolhido o produto, aparecem o preço unitário, a quantidade por pessoa e o máximo para o pedido. A recusa da API aparece dentro do modal. Remover pede confirmação.
 
 - Depois de submetido, o formulário é somente leitura.
 - Trocar fornecedor ou unidade pede confirmação quando há itens.
@@ -1002,6 +1030,10 @@ Serviços em `Services/` (um por recurso), chamando URLs relativas `/api/...`. R
 ## 17. Testes e critérios de aceite
 
 Testes de unidade para cálculos (quantidade, dias úteis, CNPJ, número). Testes de integração herdando `ApiTest`, com dados próprios via `Unique(...)`. O relógio deve ser substituível, para testar prazos sem depender do dia da execução.
+
+**Feriados**
+- Feriado em dia útil adia a data mínima; excluído ou inativo, deixa de adiar.
+- Data repetida é recusada; sem privilégio, gravar responde 403.
 
 **Catálogo**
 - Produto sem fornecedor, marca ou categoria é recusado; preço negativo e nome vazio também.
@@ -1082,3 +1114,4 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 4.0 | Regras de negócio, validações, fluxos e critérios de aceite. |
 | 5.0 | Alinhamento ao sistema: perfis e privilégios, endereço no local de evento, fornecedor no sistema, sem migração de dados, contradições resolvidas. |
 | 5.1 | Detalhamento: glossário, diagramas, classes, tabelas, alcance por operação, API e DTOs, listas de seleção, mensagens, e-mails, telas, cálculos com exemplos e testes. |
+| 5.2 | Cadastro de feriados no cálculo da antecedência; botão Atualizar nas listagens; formulário do pedido com totais, máscara de data e hora, modais de item e botões reunidos; script de dados de exemplo. |
