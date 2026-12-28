@@ -23,6 +23,8 @@ export class CatalogForm implements OnInit {
   readonly config = input.required<CatalogConfig>();
   /** Vazio para um cadastro novo. */
   readonly recordId = input('');
+  /** Campos já definidos por quem abriu o formulário: não aparecem. */
+  readonly fixed = input<Record<string, string>>({});
   readonly saved = output<string>();
   readonly cancelled = output<void>();
 
@@ -38,10 +40,14 @@ export class CatalogForm implements OnInit {
     for (const field of fields) {
       this.form.addControl(field.key, this.control(field));
     }
+    this.form.patchValue(this.fixed());
 
     const id = this.recordId();
     const lists: Record<string, Observable<Option[]>> = {};
     for (const field of fields) {
+      if (field.key in this.fixed()) {
+        continue;
+      }
       if (typeof field.options === 'string') {
         lists[field.key] = this.catalog
           .options(field.options)
@@ -71,6 +77,20 @@ export class CatalogForm implements OnInit {
       },
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
+  }
+
+  /** Dentro de outro cadastro: os dois formulários ficam na página ao mesmo tempo. */
+  protected nested(): boolean {
+    return Object.keys(this.fixed()).length > 0;
+  }
+
+  protected elementId(key: string): string {
+    return this.nested() ? `vinculado-${key}` : key;
+  }
+
+  protected heading(): string {
+    const { newLabel, title } = this.config();
+    return this.recordId() ? `Editar - ${title}` : newLabel;
   }
 
   protected invalid(key: string): boolean {

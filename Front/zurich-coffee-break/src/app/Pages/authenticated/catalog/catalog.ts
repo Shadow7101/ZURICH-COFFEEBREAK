@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, debounce, EMPTY, finalize, of, Subject, switchMap, tap, timer } from 'rxjs';
@@ -8,31 +8,57 @@ import { Catalog, Row } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { CatalogConfig, Column, Option } from './catalog-config';
+import { CatalogConfig, Column, Option, PRODUCTS } from './catalog-config';
 import { CatalogForm } from './catalog-form';
 
+const LIST = 1;
 const READ = 2;
 const CREATE = 3;
 const UPDATE = 4;
 const DELETE = 5;
 
-/** Listagem dos cadastros de tela única, configurada pela rota. */
+/** Os produtos dentro do fornecedor: sem o filtro e a coluna que repetiriam o fornecedor. */
+const SUPPLIER_PRODUCTS: CatalogConfig = {
+  ...PRODUCTS,
+  filters: [],
+  columns: PRODUCTS.columns.filter((column) => column.key !== 'supplierName'),
+};
+
+/**
+ * Listagem dos cadastros de tela única, configurada pela rota. Também se usa dentro de si mesma,
+ * na aba de produtos do fornecedor.
+ */
 @Component({
   imports: [ConfirmDialog, CatalogForm],
   selector: 'app-catalog',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './catalog.html',
 })
-export class CatalogPage {
+export class CatalogPage implements OnInit {
   private readonly catalog = inject(Catalog);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
-  protected readonly config = inject(ActivatedRoute).snapshot.data['config'] as CatalogConfig;
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Cadastro mostrado dentro de outro; sem ele, vale o da rota. */
+  readonly embedded = input<CatalogConfig>();
+  /** Valores impostos pelo cadastro de fora: filtram a lista e preenchem o formulário. */
+  readonly fixed = input<Record<string, string>>({});
+  protected config!: CatalogConfig;
+
+  protected readonly supplierProducts = SUPPLIER_PRODUCTS;
+  protected readonly tab = signal<'data' | 'products'>('data');
+  protected readonly canListProducts = computed(
+    () =>
+      !!this.access
+        .data()
+        ?.permissions.some((p) => p.url === PRODUCTS.url && p.securityActionId === LIST),
+  );
 
   protected readonly query = signal<Record<string, string | number | boolean>>({
     page: 1,
     search: '',
-    sort: this.config.sort ?? 'name',
     descending: false,
   });
   protected readonly result = signal<Page<Row> | null>(null);
@@ -61,7 +87,13 @@ export class CatalogPage {
   );
   protected readonly canDelete = computed(() => this.actions().has(DELETE));
 
-  constructor() {
+  ngOnInit(): void {
+    this.config = this.embedded() ?? (this.route.snapshot.data['config'] as CatalogConfig);
+    this.query.update((query) => ({
+      ...query,
+      ...this.fixed(),
+      sort: this.config.sort ?? 'name',
+    }));
     this.reload
       .pipe(
         tap(() => this.loading.set(true)),
@@ -75,7 +107,7 @@ export class CatalogPage {
             }),
           ),
         ),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
         this.result.set(result);
@@ -133,6 +165,7 @@ export class CatalogPage {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
+    this.tab.set('data');
     this.editing.set(id);
   }
 
