@@ -14,8 +14,8 @@ public class UserUnitConfiguration : IEntityTypeConfiguration<UserUnit>
         builder.Property(x => x.UserId).IsRequired();
         builder.Property(x => x.UnitId).IsRequired();
 
-        builder.HasOne(x => x.Unit).WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Unit).WithMany(x => x.Users).HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.User).WithMany(x => x.Units).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.CreatedById).IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2").IsRequired();

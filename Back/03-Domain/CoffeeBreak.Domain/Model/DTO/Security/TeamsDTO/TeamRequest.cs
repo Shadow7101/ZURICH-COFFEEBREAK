@@ -1,0 +1,16 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace CoffeeBreak.Domain.Model.DTO.Security.TeamsDTO;
+
+public class TeamRequest
+{
+    [Required, StringLength(80, MinimumLength = 2)]
+    public string Name { get; set; } = string.Empty;
+    [StringLength(255)]
+    public string? Description { get; set; }
+    [Required]
+    public Guid UnitId { get; set; }
+
+    /// <summary>Obrigatória na alteração.</summary>
+    public byte[]? Version { get; set; }
+}

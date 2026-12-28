@@ -1,0 +1,41 @@
+<header class="topo">
+  <button
+    type="button"
+    class="abrir-menu"
+    aria-controls="menu"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    Menu
+  </button>
+  <a class="marca" routerLink="/home">Zurich Coffee Break</a>
+  <span class="usuario">{{ auth.user()?.fullName }}</span>
+  <a routerLink="/change-password">Trocar senha</a>
+  <button type="button" class="sair" (click)="logout()">Sair</button>
+</header>
+
+<div class="corpo">
+  <nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
+    <a routerLink="/home" routerLinkActive="ativo" (click)="menuOpen.set(false)">Início</a>
+    @for (module of modules(); track module.name) {
+      <h2>{{ module.name }}</h2>
+      @for (item of module.items; track item.id) {
+        <a
+          [routerLink]="item.url"
+          routerLinkActive="ativo"
+          [class.filho]="item.parentId"
+          (click)="menuOpen.set(false)"
+        >
+          {{ item.resource }}
+        </a>
+      }
+    }
+  </nav>
+
+  <main>
+    @if (notice()) {
+      <p class="aviso" role="alert">{{ notice() }}</p>
+    }
+    <router-outlet />
+  </main>
+</div>

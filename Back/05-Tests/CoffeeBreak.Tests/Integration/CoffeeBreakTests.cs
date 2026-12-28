@@ -1,0 +1,287 @@
+using System.Net;
+using CoffeeBreak.Domain.Model.DTO.CoffeeBreak;
+using CoffeeBreak.Domain.Model.DTO.Common;
+using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
+using CoffeeBreak.Domain.Model.More;
+using CoffeeBreak.Persistence;
+using CoffeeBreak.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CoffeeBreak.Tests.Integration;
+
+public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
+{
+    private const int List = SecurityActionIds.List, Read = SecurityActionIds.Read, Create = SecurityActionIds.Create,
+        Update = SecurityActionIds.Update, Delete = SecurityActionIds.Delete, Approve = SecurityActionIds.Approve;
+
+    private record Setup(Guid Unit, Guid Team, Guid Location, Guid Supplier, Guid Brand, Guid Category, Guid Product,
+        TestUser Facilities, TestUser Ceco, TestUser Vendor, Guid VendorRole);
+
+    private static string Cnpj()
+    {
+        var root = string.Concat(Enumerable.Range(0, 12).Select(_ => Random.Shared.Next(10)));
+        for (var digit = 0; digit <= 9; digit++)
+            for (var last = 0; last <= 9; last++)
+                if (OrderRules.IsValidCnpj($"{root}{digit}{last}"))
+                    return $"{root}{digit}{last}";
+        throw new InvalidOperationException();
+    }
+
+    private static DateOnly Future => DateOnly.FromDateTime(DateTime.Today.AddDays(20));
+
+    private Task<Guid> CreateSupplier() => Admin.Create("api/suppliers",
+        new { name = Unique("forn"), legalName = Unique("razao"), cnpj = Cnpj(), email = "forn@exemplo.com" });
+
+    private async Task<Setup> Arrange()
+    {
+        var unit = await CreateUnit();
+        var team = await CreateTeam(unit);
+        var facilitiesRole = await CreateRole();
+        await Grant(facilitiesRole, "/orders", ScopeIds.Unit, List, Read, Create, Update, Delete);
+        foreach (var url in new[] { "/products", "/suppliers", "/event-locations", "/brands", "/categories", "/supplier-units", "/supplier-users" })
+            await Grant(facilitiesRole, url, ScopeIds.Unit, List, Read, Create, Update, Delete);
+        var cecoRole = await CreateRole();
+        await Grant(cecoRole, "/orders", ScopeIds.Team, List, Read, Approve);
+        var vendorRole = await CreateRole();
+        await Grant(vendorRole, "/orders", ScopeIds.Own, List, Read, Approve);
+        await Grant(vendorRole, "/products", ScopeIds.Own, List, Read, Create, Update);
+        await Grant(vendorRole, "/suppliers", ScopeIds.Own, List, Read);
+
+        var facilities = await CreateUser(unit, team, facilitiesRole);
+        var ceco = await CreateUser(unit, team, cecoRole);
+        var vendor = await CreateUser(roleId: vendorRole);
+
+        var supplier = await CreateSupplier();
+        await facilities.Api.Create<object>("api/supplier-units", new { supplierId = supplier, unitId = unit });
+        await facilities.Api.Create<object>("api/supplier-users", new { supplierId = supplier, userId = vendor.Id });
+        var brand = await facilities.Api.Create("api/brands", new { name = Unique("marca") });
+        var category = await facilities.Api.Create("api/categories", new { name = Unique("categoria") });
+        var location = await facilities.Api.Create("api/event-locations", new
+        {
+            unitId = unit, name = Unique("sala"), location = "Rua Um", number = "10", city = "São Paulo", stateId = 35, maxPeople = 50
+        });
+        var product = await vendor.Api.Create("api/products", new
+        {
+            supplierId = supplier, brandId = brand, categoryId = category, name = Unique("pao"), unitPrice = 4.5, quantityPerPerson = 99
+        });
+        var current = await facilities.Api.Get<ProductResponse>($"api/products/{product}");
+        Assert.Equal(1, current.QuantityPerPerson); // o fornecedor não define o limite
+        await facilities.Api.Put($"api/products/{product}", new
+        {
+            supplierId = supplier, brandId = brand, categoryId = category, name = current.Name, unitPrice = 4.5,
+            quantityPerPerson = 3, version = current.Version
+        });
+
+        return new Setup(unit, team, location, supplier, brand, category, product, facilities, ceco, vendor, vendorRole);
+    }
+
+    private static object Header(Setup s, int people = 20, DateOnly? date = null, byte[]? version = null) => new
+    {
+        title = "Encontro de corretores", unitId = s.Unit, teamId = s.Team, eventLocationId = s.Location,
+        supplierId = s.Supplier, eventDate = date ?? Future, eventStartTime = "09:00:00", quantityOfPerson = people, version
+    };
+
+    private static Task<OrderResponse> Order(ApiClient api, Guid id) => api.Get<OrderResponse>($"api/orders/{id}");
+
+    private async Task<Guid> Draft(Setup s, int quantity = 60)
+    {
+        var id = await s.Facilities.Api.Create("api/orders", Header(s));
+        var order = await Order(s.Facilities.Api, id);
+        await s.Facilities.Api.Post($"api/orders/{id}/items", new { productId = s.Product, quantity, version = order.Version }, HttpStatusCode.OK);
+        return id;
+    }
+
+    private static async Task Act(ApiClient api, Guid id, string action, HttpStatusCode expected = HttpStatusCode.NoContent,
+        string? reason = null)
+    {
+        var version = (await Order(api, id)).Version;
+        await api.Post($"api/orders/{id}/{action}", new { version, reason }, expected);
+    }
+
+    [Fact]
+    public async Task Pedido_percorre_o_fluxo_ate_a_aprovacao()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        var draft = await Order(s.Facilities.Api, id);
+        Assert.Matches(@"^CB-\d{4}-\d{6}$", draft.Number);
+        Assert.Equal((270m, 60L), (draft.TotalAmount, draft.Items.Single().MaximumQuantity));
+        Assert.Empty(draft.Issues);
+        Assert.Contains("submit", draft.AllowedActions);
+
+        await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound);
+        await Act(s.Facilities.Api, id, "submit");
+        await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound); // antes da CECO o fornecedor não vê
+        Assert.True(Factory.Emails.CountFor(s.Ceco.Email) == 1);
+
+        var waiting = await s.Ceco.Api.Get<PagedResult<OrderShort>>("api/orders?pendingMyApproval=true");
+        Assert.Equal(id, Assert.Single(waiting.Items).Id);
+        await Act(s.Ceco.Api, id, "approve");
+        Assert.True(Factory.Emails.CountFor(s.Vendor.Email) == 1);
+        await Act(s.Vendor.Api, id, "approve");
+
+        var approved = await Order(s.Facilities.Api, id);
+        Assert.Equal(OrderStatus.Approved, approved.Status);
+        var history = await s.Facilities.Api.Get<List<OrderHistoryItem>>($"api/orders/{id}/history");
+        Assert.Equal([ApprovalAction.Submit, ApprovalAction.ApproveCeco, ApprovalAction.ApproveSupplier], history.Select(x => x.Action));
+
+        // O preço foi copiado na submissão.
+        var product = await s.Facilities.Api.Get<ProductResponse>($"api/products/{s.Product}");
+        await s.Vendor.Api.Put($"api/products/{s.Product}", new
+        {
+            supplierId = s.Supplier, brandId = s.Brand, categoryId = s.Category, name = product.Name, unitPrice = 10,
+            quantityPerPerson = 1, version = product.Version
+        });
+        Assert.Equal(270m, (await Order(s.Facilities.Api, id)).TotalAmount);
+        Assert.Equal(3, (await s.Facilities.Api.Get<ProductResponse>($"api/products/{s.Product}")).QuantityPerPerson);
+        await s.Facilities.Api.Delete($"api/products/{s.Product}", HttpStatusCode.BadRequest);
+
+        var sorted = await s.Facilities.Api.Get<PagedResult<OrderShort>>("api/orders?sort=title&descending=true");
+        Assert.Equal(1, sorted.TotalCount);
+    }
+
+    [Fact]
+    public async Task Submissao_recusa_o_que_viola_as_regras()
+    {
+        var s = await Arrange();
+        var id = await s.Facilities.Api.Create("api/orders", new { title = "Só o começo", unitId = s.Unit });
+        await Act(s.Facilities.Api, id, "submit", HttpStatusCode.BadRequest);
+
+        id = await Draft(s);
+        var order = await Order(s.Facilities.Api, id);
+        // Acima do limite e produto repetido somando.
+        await s.Facilities.Api.Post($"api/orders/{id}/items", new { productId = s.Product, quantity = 1, version = order.Version }, HttpStatusCode.BadRequest);
+        // Menos participantes: mantém a quantidade e sinaliza.
+        await s.Facilities.Api.Put($"api/orders/{id}", Header(s, people: 10, version: order.Version));
+        order = await Order(s.Facilities.Api, id);
+        Assert.Equal(60, order.Items.Single().Quantity);
+        Assert.NotNull(order.Items.Single().Issue);
+        await Act(s.Facilities.Api, id, "submit", HttpStatusCode.BadRequest);
+        // Capacidade e antecedência.
+        await s.Facilities.Api.Put($"api/orders/{id}", Header(s, people: 51, version: order.Version));
+        await Act(s.Facilities.Api, id, "submit", HttpStatusCode.BadRequest);
+        await s.Facilities.Api.Put($"api/orders/{id}",
+            Header(s, date: DateOnly.FromDateTime(DateTime.Today.AddDays(1)), version: (await Order(s.Facilities.Api, id)).Version));
+        Assert.Single((await Order(s.Facilities.Api, id)).Issues);
+        await Act(s.Facilities.Api, id, "submit", HttpStatusCode.BadRequest);
+
+        // Versão antiga.
+        await s.Facilities.Api.Put($"api/orders/{id}", Header(s, version: order.Version), HttpStatusCode.Conflict);
+
+        // Sem aprovador do fornecedor.
+        await s.Facilities.Api.Put($"api/orders/{id}", Header(s, version: (await Order(s.Facilities.Api, id)).Version));
+        await s.Facilities.Api.Delete($"api/supplier-users/{s.Supplier}/{s.Vendor.Id}");
+        await Act(s.Facilities.Api, id, "submit", HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Aprovacao_exige_a_equipe_o_fornecedor_e_outra_pessoa()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        await Act(s.Facilities.Api, id, "submit");
+
+        var role = await CreateRole();
+        await Grant(role, "/orders", ScopeIds.Unit, List, Read, Approve);
+        var outsider = await CreateUser(unitId: s.Unit, roleId: role);
+        await Act(outsider.Api, id, "approve", HttpStatusCode.Forbidden); // mesma unidade, outra equipe
+        await s.Facilities.Api.Post($"api/orders/{id}/approve", new { version = (await Order(s.Facilities.Api, id)).Version }, HttpStatusCode.Forbidden);
+
+        await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest); // sem justificativa
+        await Act(Admin, id, "approve"); // o Administrador age na CECO
+        await Act(Admin, id, "approve", HttpStatusCode.Forbidden); // mas não na etapa do fornecedor
+
+        // Evento já passado não é aprovado, só rejeitado.
+        using (var scope = Factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Orders.Where(x => x.Id == id)
+                .ExecuteUpdateAsync(x => x.SetProperty(o => o.EventDate, new DateOnly(2020, 1, 1)));
+        await Act(s.Vendor.Api, id, "approve", HttpStatusCode.BadRequest);
+        await Act(s.Vendor.Api, id, "reject", reason: "Sem disponibilidade na data.");
+        Assert.Equal(OrderStatus.Rejected, (await Order(s.Facilities.Api, id)).Status);
+        await Act(s.Facilities.Api, id, "cancel", HttpStatusCode.BadRequest, "Já foi rejeitado.");
+    }
+
+    [Fact]
+    public async Task Feriado_cadastrado_adia_a_data_minima()
+    {
+        var s = await Arrange();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        // Um feriado não pode afetar os outros testes: todos usam eventos a 20 dias.
+        var event_ = OrderRules.EarliestEventDate(today, 3);
+        var id = await s.Facilities.Api.Create("api/orders", Header(s, date: event_));
+        Assert.DoesNotContain((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+
+        var day = today.AddDays(1);
+        while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            day = day.AddDays(1);
+        await s.Facilities.Api.Post("api/holidays", new { date = day, name = "Feriado" }, HttpStatusCode.Forbidden);
+        var holiday = await Admin.Create("api/holidays", new { date = day, name = "Feriado de teste" });
+        await Admin.Post("api/holidays", new { date = day, name = "Repetido" }, HttpStatusCode.BadRequest);
+        Assert.Contains((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+
+        await Admin.Delete($"api/holidays/{holiday}");
+        Assert.DoesNotContain((await Order(s.Facilities.Api, id)).Issues, x => x.StartsWith("A data mínima"));
+    }
+
+    [Fact]
+    public async Task Cancela_e_clona()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        await Act(s.Facilities.Api, id, "submit");
+        await Act(s.Ceco.Api, id, "approve");
+        await Act(s.Vendor.Api, id, "approve");
+
+        await Act(s.Ceco.Api, id, "cancel", HttpStatusCode.Forbidden, "Não vai acontecer.");
+        await Act(s.Facilities.Api, id, "cancel", reason: "Evento adiado pela área.");
+        Assert.Equal(OrderStatus.Cancelled, (await Order(s.Facilities.Api, id)).Status);
+
+        var response = await s.Facilities.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Created, new { });
+        var clone = Guid.Parse((await response.Content.ReadAsStringAsync()).Split('"')[3]);
+        var copy = await Order(s.Facilities.Api, clone);
+        Assert.Equal((OrderStatus.Draft, 60, (Guid?)id), (copy.Status, copy.Items.Single().Quantity, copy.ClonedFromOrderId));
+        Assert.Empty(await s.Facilities.Api.Get<List<OrderHistoryItem>>($"api/orders/{clone}/history"));
+
+        var item = copy.Items.Single().Id;
+        await s.Facilities.Api.Send(HttpMethod.Delete, $"api/orders/{clone}/items/{item}", HttpStatusCode.OK, new { version = copy.Version });
+        Assert.Empty((await Order(s.Facilities.Api, clone)).Items);
+    }
+
+    [Fact]
+    public async Task Fornecedor_so_alcanca_os_proprios_dados()
+    {
+        var s = await Arrange();
+        var other = await CreateSupplier();
+        var otherProduct = await s.Facilities.Api.Create("api/products", new
+        {
+            supplierId = other, brandId = s.Brand, categoryId = s.Category, name = Unique("suco"), unitPrice = 1
+        });
+
+        var products = await s.Vendor.Api.Get<PagedResult<ProductShort>>("api/products");
+        Assert.Equal(s.Product, Assert.Single(products.Items).Id);
+        await s.Vendor.Api.Get($"api/products/{otherProduct}", HttpStatusCode.NotFound);
+        await s.Vendor.Api.Get($"api/suppliers/{other}", HttpStatusCode.NotFound);
+        await s.Vendor.Api.Post("api/products",
+            new { supplierId = other, brandId = s.Brand, categoryId = s.Category, name = Unique("x"), unitPrice = 1 }, HttpStatusCode.Forbidden);
+        await s.Vendor.Api.Get("api/orders/options/units", HttpStatusCode.Forbidden);
+
+        // Facilities com escopo Unidade vê o que o fornecedor cadastrou.
+        var all = await s.Facilities.Api.Get<PagedResult<ProductShort>>($"api/products?supplierId={s.Supplier}");
+        Assert.Equal(s.Product, Assert.Single(all.Items).Id);
+
+        // Fornecedor não tem unidade, equipe nem perfil interno, e vice-versa.
+        await Admin.Post("api/user-units", new { userId = s.Vendor.Id, unitId = s.Unit }, HttpStatusCode.BadRequest);
+        await Admin.Post("api/user-teams", new { userId = s.Vendor.Id, teamId = s.Team }, HttpStatusCode.BadRequest);
+        await Admin.Post("api/user-roles", new { userId = s.Vendor.Id, roleId = ProtectedAccounts.UserRoleId }, HttpStatusCode.BadRequest);
+        await s.Facilities.Api.Post("api/supplier-users", new { supplierId = s.Supplier, userId = s.Ceco.Id }, HttpStatusCode.BadRequest);
+        var candidates = await s.Facilities.Api.Get<List<SupplierUserCandidate>>("api/supplier-users/candidates");
+        Assert.DoesNotContain(candidates, x => x.Id == s.Ceco.Id);
+
+        // Exclusões bloqueadas.
+        await Admin.Delete($"api/suppliers/{s.Supplier}", HttpStatusCode.BadRequest);
+        await Admin.Delete($"api/brands/{s.Brand}", HttpStatusCode.BadRequest);
+        await s.Facilities.Api.Post("api/suppliers",
+            new { name = "x1", legalName = "x1", cnpj = "11.222.333/0001-82", email = "a@b.com" }, HttpStatusCode.BadRequest);
+    }
+}

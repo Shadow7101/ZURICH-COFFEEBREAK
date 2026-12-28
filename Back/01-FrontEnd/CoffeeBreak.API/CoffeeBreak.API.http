@@ -1,11 +1,25 @@
-@CoffeeBreak.API_HostAddress = http://localhost:5259
+@host = https://localhost:5001
 
-GET {{CoffeeBreak.API_HostAddress}}/openapi/v1.json
-Accept: application/json
+# 1. Token CSRF e cookie de sessão anônima (o cliente HTTP guarda o cookie).
+# @name csrf
+GET {{host}}/api/security/csrf
 
 ###
 
-GET {{CoffeeBreak.API_HostAddress}}/weatherforecast/
-Accept: application/json
+# 2. Login: troca o cookie e devolve um novo token CSRF, obrigatório em POST, PUT e DELETE.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+Origin: {{host}}
+X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
+
+{ "email": "admin@br.zurich.com", "password": "SUA_SENHA" }
+
+###
+
+GET {{host}}/api/security/access
+
+###
+
+GET {{host}}/api/users
 
 ###

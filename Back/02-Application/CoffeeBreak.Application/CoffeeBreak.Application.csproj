@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\03-Domain\CoffeeBreak.Domain\CoffeeBreak.Domain.csproj" />
+    <ProjectReference Include="..\..\04-Data\CoffeeBreak.Persistence\CoffeeBreak.Persistence.csproj" />
+  </ItemGroup>
+
 </Project>

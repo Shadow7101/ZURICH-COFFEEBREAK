@@ -1,0 +1,98 @@
+<div class="titulo">
+  <h1>Permissões</h1>
+</div>
+
+<div class="filtros">
+  <label class="perfil">
+    Perfil
+    <select
+      [value]="roleId()"
+      [disabled]="changes() > 0 || pending()"
+      (change)="select($any($event.target).value)"
+    >
+      <option value="">Escolha um perfil</option>
+      @for (role of roleOptions(); track role.id) {
+        <option [value]="role.id" [selected]="role.id === roleId()">{{ role.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="modulo">
+    Módulo
+    <select [value]="moduleId()" (change)="moduleId.set($any($event.target).value)">
+      <option value="">Todos os módulos</option>
+      @for (module of moduleOptions(); track module.id) {
+        <option [value]="module.id">{{ module.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<p class="suave">
+  O Administrador tem acesso total e não aparece aqui. Sem "Listar", a tela não aparece no menu.
+</p>
+
+<p class="informacao" role="status">{{ info() }}</p>
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (roleId()) {
+  @if (loading()) {
+    <p class="suave">Carregando…</p>
+  } @else {
+    <div class="tabela">
+      <table>
+        <thead>
+          <tr>
+            <th>Recurso</th>
+            @for (action of actions; track action.id) {
+              <th>{{ action.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (resource of visibleRows(); track resource.id) {
+            <tr>
+              <td>
+                {{ resource.name }}
+                <small class="suave">{{ resource.moduleName }}</small>
+              </td>
+              @for (action of actions; track action.id) {
+                <td>
+                  <select
+                    [attr.aria-label]="action.name + ' ' + resource.name"
+                    [attr.data-cell]="resource.url + '|' + action.id"
+                    [class.alterado]="changed(resource.id, action.id)"
+                    [disabled]="locked(resource.id, action.id)"
+                    (change)="choose(resource.id, action.id, +$any($event.target).value)"
+                  >
+                    <option value="0" [selected]="!scope(resource.id, action.id)">—</option>
+                    @for (item of scopes; track item.id) {
+                      <option
+                        [value]="item.id"
+                        [selected]="scope(resource.id, action.id) === item.id"
+                      >
+                        {{ item.name }}
+                      </option>
+                    }
+                  </select>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (canSave()) {
+      <div class="paginacao">
+        <span class="suave">{{ changes() }} alteração(ões) pendente(s)</span>
+        <button type="button" class="desfazer" [disabled]="!changes() || pending()" (click)="discard()">
+          Desfazer
+        </button>
+        <button type="button" class="principal" [disabled]="!changes() || pending()" (click)="save()">
+          {{ pending() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    }
+  }
+}

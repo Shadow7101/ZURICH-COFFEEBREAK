@@ -1,0 +1,129 @@
+@if (editing() !== null) {
+  <app-user-form [userId]="editing()!" (saved)="saved($event)" (cancelled)="editing.set(null)" />
+} @else {
+  <div class="titulo">
+    <h1>Usuários</h1>
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open('')">Novo usuário</button>
+      }
+    </div>
+  </div>
+
+  <input
+    type="search"
+    class="busca"
+    aria-label="Buscar usuários"
+    placeholder="Buscar por nome, e-mail ou cargo"
+    maxlength="100"
+    [value]="query().search"
+    (input)="search($any($event.target).value)"
+  />
+
+  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
+
+  @if (result(); as page) {
+    <div class="tabela" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            @for (column of columns; track column.key) {
+              <th
+                [attr.aria-sort]="
+                  query().sort === column.key
+                    ? query().descending
+                      ? 'descending'
+                      : 'ascending'
+                    : null
+                "
+              >
+                <button type="button" class="ordenar" (click)="sortBy(column.key)">
+                  {{ column.label }}
+                  @if (query().sort === column.key) {
+                    <span aria-hidden="true">{{ query().descending ? '▼' : '▲' }}</span>
+                  }
+                </button>
+              </th>
+            }
+            <th>Situação</th>
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of page.items; track user.id) {
+            <tr>
+              <td>
+                {{ user.name }}
+                @if (user.isAdmin) {
+                  <span class="selo">Administrador</span>
+                }
+              </td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.position }}</td>
+              <td>
+                <span class="selo" [class.bloqueado]="!user.isActive">
+                  {{ user.isActive ? 'Ativo' : 'Bloqueado' }}
+                </span>
+              </td>
+              <td class="acoes">
+                @if (editable(user)) {
+                  <button type="button" class="editar" (click)="open(user.id)">Editar</button>
+                }
+                @if (blockable(user)) {
+                  <button
+                    type="button"
+                    class="bloquear"
+                    [disabled]="pending() === user.id"
+                    (click)="toggleBlock(user)"
+                  >
+                    {{ user.isActive ? 'Bloquear' : 'Desbloquear' }}
+                  </button>
+                }
+                @if (deletable(user)) {
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="pending() === user.id"
+                    (click)="remove(user)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="suave">Nenhum usuário encontrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paginacao">
+      <span class="suave">{{ page.totalCount }} usuário(s)</span>
+      <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
+        Anterior
+      </button>
+      <span>Página {{ page.page }} de {{ page.totalPages || 1 }}</span>
+      <button type="button" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">
+        Próxima
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="suave">Carregando…</p>
+  }
+}
+
+@if (confirming(); as request) {
+  <app-confirm-dialog
+    [heading]="request.heading"
+    [message]="request.message"
+    [action]="request.action"
+    [danger]="request.danger"
+    (confirmed)="confirm()"
+    (cancelled)="confirming.set(null)"
+  />
+}

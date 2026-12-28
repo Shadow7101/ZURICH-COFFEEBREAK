@@ -1,0 +1,40 @@
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@for (group of groups(); track group.url) {
+  <section>
+    <h2>{{ group.title }}</h2>
+    <div class="tabela">
+      <table>
+        <tbody>
+          @for (link of group.links; track link.id) {
+            <tr>
+              <td>{{ link.name }}</td>
+              <td class="acoes">
+                @if (can(group.url, 5)) {
+                  <button type="button" class="excluir" (click)="remove(group.url, link.id)">
+                    Remover
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="suave">Nenhum vínculo.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (can(group.url, 3)) {
+      <div class="filtros">
+        <select #select class="filtro" [attr.aria-label]="'Adicionar em ' + group.title">
+          <option value="">Selecione</option>
+          @for (option of group.options; track option.id) {
+            <option [value]="option.id">{{ option.name }}</option>
+          }
+        </select>
+        <button type="button" (click)="add(group.url, group.key, select)">Adicionar</button>
+      </div>
+    }
+  </section>
+}

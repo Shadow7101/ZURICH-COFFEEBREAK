@@ -1,0 +1,105 @@
+@if (editing() !== null) {
+  @for (id of [editing()!]; track id) {
+    <app-order-form [orderId]="id" (opened)="editing.set($event)" (closed)="close()" />
+  }
+} @else {
+  <div class="titulo">
+    <h1>Pedidos</h1>
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open('')">Novo pedido</button>
+      }
+    </div>
+  </div>
+
+  <div class="filtros">
+    <input
+      type="search"
+      class="busca"
+      aria-label="Buscar pedidos"
+      placeholder="Buscar por número ou título"
+      maxlength="100"
+      [value]="query().search"
+      (input)="change({ search: $any($event.target).value }, 300)"
+    />
+    <select
+      class="filtro"
+      aria-label="Status"
+      (change)="change({ status: $any($event.target).value })"
+    >
+      <option value="">Status: todos</option>
+      @for (status of statuses; track status.id) {
+        <option [value]="status.id">{{ status.name }}</option>
+      }
+    </select>
+    <label>
+      <input
+        type="checkbox"
+        [checked]="query().pendingMyApproval"
+        (change)="change({ pendingMyApproval: $any($event.target).checked })"
+      />
+      Aguardando minha aprovação
+    </label>
+  </div>
+
+  <p class="aviso" role="alert">{{ notice() }}</p>
+
+  @if (result(); as page) {
+    <div class="tabela" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Título</th>
+            <th>Evento</th>
+            <th>Unidade</th>
+            <th>Fornecedor</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of page.items; track order.id) {
+            <tr>
+              <td>{{ order.number }}</td>
+              <td>{{ order.title }}</td>
+              <td>{{ shortDate(order.eventDate) }}</td>
+              <td>{{ order.unitName }}</td>
+              <td>{{ order.supplierName }}</td>
+              <td>{{ money(order.totalAmount) }}</td>
+              <td>
+                <span class="selo">{{ statusName(order.status) }}</span>
+              </td>
+              <td class="acoes">
+                <button type="button" (click)="open(order.id)">Abrir</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="suave">Nenhum pedido encontrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paginacao">
+      <span class="suave">{{ page.totalCount }} pedido(s)</span>
+      <button type="button" [disabled]="page.page <= 1" (click)="change({ page: page.page - 1 })">
+        Anterior
+      </button>
+      <span>Página {{ page.page }} de {{ page.totalPages || 1 }}</span>
+      <button
+        type="button"
+        [disabled]="page.page >= page.totalPages"
+        (click)="change({ page: page.page + 1 })"
+      >
+        Próxima
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="suave">Carregando…</p>
+  }
+}

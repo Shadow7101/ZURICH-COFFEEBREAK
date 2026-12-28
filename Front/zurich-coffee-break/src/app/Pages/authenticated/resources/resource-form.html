@@ -1,0 +1,80 @@
+<h1>{{ resourceId() ? 'Editar recurso' : 'Novo recurso' }}</h1>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="name">Nome</label>
+      <input id="name" formControlName="name" maxlength="256" />
+      @if (invalid('name')) {
+        <small class="erro">Informe o nome.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="url">Url</label>
+      <input id="url" formControlName="url" maxlength="256" [readonly]="isSystem()" />
+      @if (invalid('url')) {
+        <small class="erro">Comece com "/", sem espaços. Ex.: /pedidos</small>
+      } @else if (isSystem()) {
+        <small class="suave">A Url de um recurso do sistema não muda.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="moduleId">Módulo</label>
+      <select id="moduleId" formControlName="moduleId">
+        <option value="" disabled>Escolha um módulo</option>
+        @for (item of moduleOptions(); track item.id) {
+          <option [value]="item.id">{{ item.name }}</option>
+        }
+      </select>
+      @if (invalid('moduleId')) {
+        <small class="erro">Escolha o módulo.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="parentId">Recurso pai</label>
+      <select id="parentId" formControlName="parentId">
+        <option [ngValue]="null">Nenhum</option>
+        @for (item of parentOptions(); track item.id) {
+          <option [ngValue]="item.id">{{ item.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="displayOrder">Ordem no menu</label>
+      <input id="displayOrder" type="number" min="0" formControlName="displayOrder" />
+      @if (invalid('displayOrder')) {
+        <small class="erro">Informe um número inteiro, a partir de zero.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="icon">Ícone (nome)</label>
+      <input id="icon" formControlName="icon" maxlength="256" />
+    </div>
+
+    <label class="opcao">
+      <input type="checkbox" formControlName="isMenu" />
+      Aparece no menu
+    </label>
+
+    <label class="opcao">
+      <input type="checkbox" formControlName="isFeatureEnabled" />
+      Funcionalidade habilitada
+    </label>
+
+    <div class="botoes">
+      <button type="submit" class="principal" [disabled]="pending()">
+        {{ pending() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" (click)="cancelled.emit()">Voltar</button>
+}

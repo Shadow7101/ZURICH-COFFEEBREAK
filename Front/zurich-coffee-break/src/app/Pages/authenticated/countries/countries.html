@@ -1,0 +1,108 @@
+@if (editing() !== null) {
+  <app-country-form [countryId]="editing()!" (saved)="saved()" (cancelled)="editing.set(null)" />
+} @else {
+  <div class="titulo">
+    <h1>Países</h1>
+    <div class="comandos">
+      <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (canCreate()) {
+        <button type="button" class="principal" (click)="open(0)">Novo país</button>
+      }
+    </div>
+  </div>
+
+  <input
+    type="search"
+    class="busca"
+    aria-label="Buscar países"
+    placeholder="Buscar por nome ou sigla"
+    maxlength="100"
+    [value]="query().search"
+    (input)="search($any($event.target).value)"
+  />
+
+  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
+
+  @if (result(); as page) {
+    <div class="tabela" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            @for (column of columns; track column.key) {
+              <th
+                [attr.aria-sort]="
+                  query().sort === column.key
+                    ? query().descending
+                      ? 'descending'
+                      : 'ascending'
+                    : null
+                "
+              >
+                <button type="button" class="ordenar" (click)="sortBy(column.key)">
+                  {{ column.label }}
+                  @if (query().sort === column.key) {
+                    <span aria-hidden="true">{{ query().descending ? '▼' : '▲' }}</span>
+                  }
+                </button>
+              </th>
+            }
+            <th><span class="oculto">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (country of page.items; track country.id) {
+            <tr>
+              <td>{{ country.name }}</td>
+              <td>{{ country.code }}</td>
+              <td>{{ country.id }}</td>
+              <td class="acoes">
+                @if (canEdit()) {
+                  <button type="button" class="editar" (click)="open(country.id)">Editar</button>
+                }
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="pending() === country.id"
+                    (click)="ask(country)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="suave">Nenhum país encontrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paginacao">
+      <span class="suave">{{ page.totalCount }} país(es)</span>
+      <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
+        Anterior
+      </button>
+      <span>Página {{ page.page }} de {{ page.totalPages || 1 }}</span>
+      <button type="button" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">
+        Próxima
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="suave">Carregando…</p>
+  }
+}
+
+@if (confirming(); as country) {
+  <app-confirm-dialog
+    heading="Excluir país"
+    [message]="'Excluir ' + country.name + '? A ação não pode ser desfeita.'"
+    action="Excluir"
+    [danger]="true"
+    (confirmed)="remove(country)"
+    (cancelled)="confirming.set(null)"
+  />
+}

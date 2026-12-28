@@ -15,6 +15,9 @@ public class User : BaseEntity, IAuditableEntity
 
     public string Position { get; set; } = string.Empty;
 
+    /// <summary>Celular com DDD. Opcional.</summary>
+    public string? MobilePhone { get; set; }
+
     /// <summary>Tentativas consecutivas de login com senha inválida (zera no login bem-sucedido).</summary>
     public int FailedLoginAttempts { get; set; }
 
@@ -31,4 +34,9 @@ public class User : BaseEntity, IAuditableEntity
     public IEnumerable<UserTeam> Teams { get; set; } = new List<UserTeam>();
 
     public IEnumerable<UserUnit> Units { get; set; } = new List<UserUnit>();
+
+    /// <summary>Sessões e códigos de recuperação de senha.</summary>
+    public IEnumerable<UserToken> Tokens { get; set; } = new List<UserToken>();
+
+    public bool IsLockedOut(DateTime utcNow) => LockoutEnd.HasValue && LockoutEnd.Value > utcNow;
 }

@@ -1,0 +1,155 @@
+/* Formulários das telas sem autenticação. */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+a,
+.link {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+a:hover,
+.link:hover:enabled {
+  text-decoration: underline;
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+form,
+.bloco {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.bloco p,
+form p {
+  margin: 0;
+}
+
+.suave {
+  color: var(--cor-texto-suave);
+}
+
+.campo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+label {
+  font-weight: 500;
+}
+
+input {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+input:focus {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -1px;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--cor-erro);
+}
+
+.senha {
+  position: relative;
+}
+
+.senha input {
+  padding-right: 3rem;
+}
+
+/* O Edge tem um olho próprio, que duplicaria o nosso. */
+.senha input::-ms-reveal {
+  display: none;
+}
+
+.olho {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--cor-texto-suave);
+  background: none;
+  border: 0;
+  border-radius: var(--raio-controle);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.erro {
+  color: var(--cor-erro);
+}
+
+.entrar {
+  display: block;
+  padding: 0.75rem;
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  color: #fff;
+  background: var(--cor-primaria);
+  border: 0;
+  border-radius: var(--raio-controle);
+  cursor: pointer;
+}
+
+.entrar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.entrar:hover:enabled,
+a.entrar:hover {
+  background: var(--cor-primaria-forte);
+  text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: 2px;
+}
+
+.aviso,
+.informacao {
+  margin: 1rem 0 0;
+  text-align: center;
+  color: var(--cor-erro);
+}
+
+.informacao {
+  color: var(--cor-texto-suave);
+}
+
+.aviso:empty,
+.informacao:empty {
+  display: none;
+}

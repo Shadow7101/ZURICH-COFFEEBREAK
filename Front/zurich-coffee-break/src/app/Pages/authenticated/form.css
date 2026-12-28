@@ -1,0 +1,116 @@
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+  max-width: 48rem;
+  padding: 1.5rem;
+  background: var(--cor-cartao);
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+}
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+label {
+  font-weight: 500;
+}
+
+input:not([type='checkbox']),
+select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+select {
+  background: var(--cor-cartao);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: 2px;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+legend {
+  padding: 0 0.25rem;
+  font-weight: 500;
+}
+
+.opcao,
+.botoes {
+  grid-column: 1 / -1;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.botoes {
+  display: flex;
+  gap: 0.75rem;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.principal {
+  color: #fff;
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+}
+
+.erro,
+.aviso {
+  color: var(--cor-erro);
+}
+
+.aviso:empty {
+  display: none;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+  resize: vertical;
+}

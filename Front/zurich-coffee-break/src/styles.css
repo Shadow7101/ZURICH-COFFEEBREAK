@@ -1,0 +1,29 @@
+/* Cores e base de toda a aplicação. O tema escuro segue a preferência do sistema. */
+:root {
+  --raio-controle: 2px; /* botões e campos */
+  color-scheme: light dark;
+  --cor-fundo: light-dark(#f6f8fb, #121212);
+  --cor-cartao: light-dark(#ffffff, #1e1e1e);
+  --cor-borda: light-dark(#d9d9d9, #4a4a4a);
+  --cor-texto: light-dark(#1f2937, #e4e4e4);
+  --cor-texto-suave: light-dark(#6b7280, #a3a3a3);
+  --cor-primaria: #1668dc;
+  --cor-primaria-forte: #1158bd;
+  --cor-link: light-dark(#1668dc, #5b9cf5);
+  --cor-erro: light-dark(#c62828, #ff7875);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: 'Public Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}

@@ -15,5 +15,5 @@ public class Role : BaseEntity, IAuditableEntity
 
     public ICollection<Privilege> Privileges { get; set; } = [];
 
-    public bool IsAdministrator => IsSystem && Name == CoffeeBreak.Domain.Model.Seed.Security.Roles[0].Name;
+    public bool IsAdministrator => IsSystem && Name == global::CoffeeBreak.Domain.Model.Seed.Security.Roles[0].Name;
 }
