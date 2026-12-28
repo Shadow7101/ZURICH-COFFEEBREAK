@@ -45,6 +45,95 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
     .lado-a-lado .campo {
       flex: 1 1 7rem;
     }
+    .titulo .comandos {
+      flex-wrap: wrap;
+    }
+    /* Detalhes em 2/3 e histórico em 1/3; em telas estreitas, um sob o outro. */
+    .resumo {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 60rem) {
+      .resumo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .cartao {
+      padding: 1.5rem;
+      background: var(--cor-cartao);
+      border-radius: 0.375rem;
+      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+    }
+    .cartao h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.125rem;
+    }
+    .cartao p {
+      margin: 0;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+      gap: 1.25rem;
+      margin: 1.25rem 0 0;
+    }
+    dt {
+      font-size: 0.8125rem;
+      color: var(--cor-texto-suave);
+    }
+    dd {
+      margin: 0.125rem 0 0;
+      font-weight: 500;
+    }
+    dd.suave {
+      font-size: 0.875rem;
+      font-weight: 400;
+    }
+    .destaque {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .largo {
+      grid-column: span 2;
+    }
+    .inteiro {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 30rem) {
+      .largo {
+        grid-column: auto;
+      }
+    }
+    .linha-do-tempo {
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .linha-do-tempo li {
+      position: relative;
+      display: grid;
+      padding: 0 0 1.25rem 1.5rem;
+    }
+    .linha-do-tempo li::before {
+      position: absolute;
+      top: 0.35rem;
+      left: 0;
+      width: 0.625rem;
+      height: 0.625rem;
+      content: '';
+      background: var(--cor-primaria);
+      border-radius: 50%;
+    }
+    .linha-do-tempo li:not(:last-child)::after {
+      position: absolute;
+      top: 1.2rem;
+      bottom: 0.1rem;
+      left: 0.28rem;
+      width: 1px;
+      content: '';
+      background: var(--cor-borda);
+    }
     input[readonly] {
       background: var(--cor-fundo);
       color: var(--cor-texto-suave);

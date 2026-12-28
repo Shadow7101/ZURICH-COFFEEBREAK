@@ -6,7 +6,12 @@
       Novo pedido
     }
   </h1>
-  <button type="button" (click)="closed.emit()">Voltar</button>
+  <div class="comandos">
+    @if (!editable()) {
+      <ng-container [ngTemplateOutlet]="actions" />
+    }
+    <button type="button" (click)="closed.emit()">Voltar</button>
+  </div>
 </div>
 
 <p class="informacao" role="status">{{ info() }}</p>
@@ -36,6 +41,23 @@
   @if (can('clone')) {
     <button type="button" [disabled]="pending()" (click)="clone()">Clonar</button>
   }
+</ng-template>
+
+<ng-template #timeline>
+  <ol class="linha-do-tempo">
+    @for (entry of history(); track $index) {
+      <li>
+        <strong>{{ approvalActions[entry.action] }}</strong>
+        <span>{{ entry.actorName }}</span>
+        <small class="suave">{{ when(entry.occurredAt) }}</small>
+        @if (entry.reason) {
+          <p>{{ entry.reason }}</p>
+        }
+      </li>
+    } @empty {
+      <li class="suave">Nenhuma decisão registrada.</li>
+    }
+  </ol>
 </ng-template>
 
 @if (ready()) {
@@ -137,28 +159,64 @@
       </div>
     </form>
   } @else if (order(); as current) {
-    <dl>
-      <dt>Título</dt>
-      <dd>{{ current.title }}</dd>
-      <dt>Descrição</dt>
-      <dd>{{ current.description }}</dd>
-      <dt>Unidade e equipe</dt>
-      <dd>{{ current.unitName }} / {{ current.teamName }}</dd>
-      <dt>Local</dt>
-      <dd>{{ current.eventLocationName }} - {{ current.eventAddress }}</dd>
-      <dt>Data e hora</dt>
-      <dd>{{ shortDate(current.eventDate) }} {{ current.eventStartTime?.slice(0, 5) }}</dd>
-      <dt>Participantes</dt>
-      <dd>{{ current.quantityOfPerson }}</dd>
-      <dt>Fornecedor</dt>
-      <dd>{{ current.supplierName }}</dd>
-      <dt>Criado por</dt>
-      <dd>{{ current.createdByName }}</dd>
-      @if (current.cancellationReason) {
-        <dt>Motivo do cancelamento</dt>
-        <dd>{{ current.cancellationReason }}</dd>
-      }
-    </dl>
+    <div class="resumo">
+      <section class="cartao" aria-labelledby="detalhes-titulo">
+        <h2 id="detalhes-titulo">{{ current.title }}</h2>
+        @if (current.description) {
+          <p class="suave">{{ current.description }}</p>
+        }
+        <dl>
+          <div>
+            <dt>Data e hora</dt>
+            <dd>{{ shortDate(current.eventDate) }} {{ current.eventStartTime?.slice(0, 5) }}</dd>
+          </div>
+          <div>
+            <dt>Participantes</dt>
+            <dd>{{ current.quantityOfPerson }}</dd>
+          </div>
+          <div>
+            <dt>Valor total</dt>
+            <dd class="destaque">{{ money(current.totalAmount) }}</dd>
+          </div>
+          <div>
+            <dt>Unidade</dt>
+            <dd>{{ current.unitName }}</dd>
+          </div>
+          <div>
+            <dt>Equipe</dt>
+            <dd>{{ current.teamName }}</dd>
+          </div>
+          <div>
+            <dt>Fornecedor</dt>
+            <dd>{{ current.supplierName }}</dd>
+          </div>
+          <div class="largo">
+            <dt>Local</dt>
+            <dd>{{ current.eventLocationName }}</dd>
+            <dd class="suave">{{ current.eventAddress }}</dd>
+          </div>
+          <div>
+            <dt>Criado por</dt>
+            <dd>{{ current.createdByName }}</dd>
+          </div>
+          <div>
+            <dt>Criado em</dt>
+            <dd>{{ when(current.createdAt) }}</dd>
+          </div>
+          @if (current.cancellationReason) {
+            <div class="inteiro">
+              <dt>Motivo do cancelamento</dt>
+              <dd class="aviso">{{ current.cancellationReason }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="cartao" aria-labelledby="historico-titulo">
+        <h2 id="historico-titulo">Histórico de aprovação</h2>
+        <ng-container [ngTemplateOutlet]="timeline" />
+      </section>
+    </div>
   }
 
   @if (order(); as current) {
@@ -172,7 +230,9 @@
           <tr>
             <th>Produto</th>
             <th>Quantidade</th>
-            <th>Máximo</th>
+            @if (editable()) {
+              <th>Máximo</th>
+            }
             <th>{{ current.status === 1 ? 'Preço estimado' : 'Preço' }}</th>
             <th>Total</th>
             <th><span class="oculto">Ações</span></th>
@@ -188,7 +248,9 @@
                 }
               </td>
               <td>{{ item.quantity }}</td>
-              <td>{{ item.maximumQuantity }}</td>
+              @if (editable()) {
+                <td>{{ item.maximumQuantity }}</td>
+              }
               <td>{{ money(item.unitPrice) }}</td>
               <td>{{ money(item.totalPrice) }}</td>
               <td class="acoes">
@@ -200,38 +262,24 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="suave">Nenhum item.</td>
+              <td [attr.colspan]="editable() ? 6 : 5" class="suave">Nenhum item.</td>
             </tr>
           }
         </tbody>
         <tfoot>
           <tr>
-            <th colspan="4">{{ current.status === 1 ? 'Total estimado' : 'Total' }}</th>
+            <th [attr.colspan]="editable() ? 4 : 3">
+              {{ current.status === 1 ? 'Total estimado' : 'Total' }}
+            </th>
             <th colspan="2">{{ money(current.totalAmount) }}</th>
           </tr>
         </tfoot>
       </table>
     </div>
 
-    @if (!editable()) {
-      <div class="botoes">
-        <ng-container [ngTemplateOutlet]="actions" />
-      </div>
-    }
-
-    @if (history().length) {
+    @if (editable() && history().length) {
       <h2>Histórico</h2>
-      <ul>
-        @for (entry of history(); track $index) {
-          <li>
-            {{ when(entry.occurredAt) }} - {{ approvalActions[entry.action] }} por
-            {{ entry.actorName }}
-            @if (entry.reason) {
-              : {{ entry.reason }}
-            }
-          </li>
-        }
-      </ul>
+      <ng-container [ngTemplateOutlet]="timeline" />
     }
   }
 }
