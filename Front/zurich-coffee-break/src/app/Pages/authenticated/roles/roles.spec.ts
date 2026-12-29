@@ -2,6 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
 import { RolesPage } from './roles';
@@ -15,7 +18,7 @@ const item = (id: string, name: string) => ({
 const items = [item(ADMINISTRATOR_ROLE_ID, 'Administrador'), item('vendas', 'Vendas')];
 
 describe('Perfis', () => {
-  let fixture: ComponentFixture<RolesPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -30,11 +33,13 @@ describe('Perfis', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('roles'), component: RolesPage }]),
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(RolesPage);
+    const harness = await RouterTestingHarness.create('/roles');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -44,6 +49,9 @@ describe('Perfis', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -75,7 +83,8 @@ describe('Perfis', () => {
     const name = page.querySelector<HTMLInputElement>('#name')!;
     name.value = 'Compras';
     name.dispatchEvent(new Event('input'));
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toMatchObject({ name: 'Compras', isSystem: false });

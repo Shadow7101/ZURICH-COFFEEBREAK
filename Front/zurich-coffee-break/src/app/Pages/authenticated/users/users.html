@@ -1,5 +1,14 @@
 @if (editing() !== null) {
-  <app-user-form [userId]="editing()!" (saved)="saved($event)" (cancelled)="editing.set(null)" />
+  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
+  @for (key of [editing() + ':' + revision()]; track key) {
+    <app-user-form
+      [userId]="editing()!"
+      (saving)="info.set(''); notice.set('')"
+      (saved)="saved($event)"
+      (cancelled)="close()"
+    />
+  }
 } @else {
   <div class="titulo">
     <h1>Usuários</h1>

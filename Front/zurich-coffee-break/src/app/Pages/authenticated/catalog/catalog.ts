@@ -10,6 +10,7 @@ import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { CatalogConfig, Column, Option, PRODUCTS } from './catalog-config';
 import { CatalogForm } from './catalog-form';
+import { recordUrl } from '../record-url';
 
 const LIST = 1;
 const READ = 2;
@@ -40,6 +41,7 @@ export class CatalogPage implements OnInit {
   private readonly reload = new Subject<number>();
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly url = recordUrl();
 
   /** Cadastro mostrado dentro de outro; sem ele, vale o da rota. */
   readonly embedded = input<CatalogConfig>();
@@ -121,7 +123,11 @@ export class CatalogPage implements OnInit {
           this.filterOptions.update((all) => ({ ...all, [filter.param]: options })),
         );
     }
-    this.load();
+    if (this.embedded()) {
+      this.load();
+    } else {
+      this.url.watch((id) => this.show(id));
+    }
   }
 
   protected display(row: Row, column: Column): string {
@@ -165,15 +171,33 @@ export class CatalogPage implements OnInit {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
-    this.tab.set('data');
-    this.editing.set(id);
+    if (this.embedded()) {
+      this.show(id);
+    } else {
+      this.url.open(this.config.url, id);
+    }
   }
 
-  protected saved(id: string): void {
+  protected close(): void {
+    if (this.embedded()) {
+      this.show(null);
+    } else {
+      this.url.close(this.config.url, this.editing() === '');
+    }
+  }
+
+  protected saved({ id, close }: { id: string; close: boolean }): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Cadastro concluído.');
-    // O fornecedor novo continua aberto para receber unidades e usuários.
-    this.editing.set(this.config.supplierLinks && !this.editing() ? id : null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      if (this.embedded()) {
+        this.show(id);
+      } else {
+        this.url.open(this.config.url, id, true);
+      }
+    }
   }
 
   protected ask(row: Row): void {
@@ -194,7 +218,18 @@ export class CatalogPage implements OnInit {
         next: () => {
           this.info.set(`${row['name']}: excluído.`);
           const page = Number(this.query()['page']);
-          if (page > 1 && this.result()?.items.length === 1) {
+          const emptied = page > 1 && this.result()?.items.length === 1;
+          if (this.editing() !== null) {
+            // Excluído pela edição: volta à listagem, sem deixar o registro no histórico.
+            if (emptied) {
+              this.query.update((query) => ({ ...query, page: page - 1 }));
+            }
+            if (this.embedded()) {
+              this.show(null);
+            } else {
+              this.url.close(this.config.url, true);
+            }
+          } else if (emptied) {
             this.goTo(page - 1);
           } else {
             this.load();
@@ -202,6 +237,14 @@ export class CatalogPage implements OnInit {
         },
         error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
       });
+  }
+
+  private show(id: string | null): void {
+    this.tab.set('data');
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Record<string, string | number | boolean>, delay = 0): void {

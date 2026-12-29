@@ -8,6 +8,7 @@ import { TeamItem, TeamQuery, Teams } from '../../../Services/teams';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { TeamForm } from './team-form';
+import { recordUrl, Saved } from '../record-url';
 
 const READ = 2;
 const CREATE = 3;
@@ -24,6 +25,9 @@ export class TeamsPage {
   private readonly teams = inject(Teams);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<TeamQuery>({
     page: 1,
@@ -82,7 +86,8 @@ export class TeamsPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   protected search(term: string): void {
@@ -139,13 +144,30 @@ export class TeamsPage {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
-    this.editing.set(id);
+    this.url.open('/teams', id);
   }
 
-  protected saved(): void {
+  protected saved({ id, close }: Saved): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Equipe cadastrada.');
-    this.editing.set(null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/teams', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/teams', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<TeamQuery>, delay = 0): void {

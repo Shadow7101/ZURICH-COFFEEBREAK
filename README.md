@@ -57,7 +57,7 @@ dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/Coff
 ```shell
 cd Back
 dotnet dev-certs https --trust
-dotnet run --project 01-FrontEnd/CoffeeBreak.API --launch-profile https
+dotnet run --project ./Back/01-FrontEnd/CoffeeBreak.API --launch-profile https
 ```
 
 A API fica em `https://localhost:5001`, com o Swagger em `/swagger` (só em desenvolvimento).
@@ -68,6 +68,7 @@ A API fica em `https://localhost:5001`, com o Swagger em `/swagger` (só em dese
 cd Front/zurich-coffee-break
 npm install
 npm start
+ng serve
 ```
 
 Abra `https://localhost:4200`. O certificado é autoassinado, e o navegador pede confirmação no primeiro acesso. As chamadas a `/api` são encaminhadas para a API.

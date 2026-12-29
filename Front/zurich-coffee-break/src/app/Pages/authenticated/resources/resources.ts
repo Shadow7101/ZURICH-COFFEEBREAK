@@ -9,6 +9,7 @@ import { ResourceItem, ResourceQuery, Resources } from '../../../Services/resour
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ResourceForm } from './resource-form';
+import { recordUrl, Saved } from '../record-url';
 
 const READ = 2;
 const CREATE = 3;
@@ -26,6 +27,9 @@ export class ResourcesPage {
   private readonly access = inject(Access);
   private readonly modules = inject(Modules);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<ResourceQuery>({
     page: 1,
@@ -91,7 +95,8 @@ export class ResourcesPage {
       .list({ page: 1, pageSize: 100, search: '', sort: 'displayOrder', descending: false })
       .pipe(catchError(() => EMPTY))
       .subscribe((page) => this.moduleOptions.set(page.items));
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   /** Recursos do sistema sustentam as permissões: só o Administrador os altera. */
@@ -158,14 +163,31 @@ export class ResourcesPage {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
-    this.editing.set(id);
+    this.url.open('/resources', id);
   }
 
-  protected saved(): void {
+  protected saved({ id, close }: Saved): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Recurso cadastrado.');
-    this.editing.set(null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/resources', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
     this.access.reload(); // o recurso pode aparecer no menu
+  }
+
+  protected close(): void {
+    this.url.close('/resources', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<ResourceQuery>, delay = 0): void {

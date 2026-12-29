@@ -60,6 +60,9 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
+- **Cadastro novo e edição abrem em endereço próprio, `/x/new` e `/x/:id`.** Não use modal nem troque o que a tela mostra só por estado interno. Modal fica para confirmações, justificativas e os itens do pedido (`item-dialog.ts`, decisão mantida). Exceção que não deve servir de modelo: os produtos dentro do fornecedor, que não mudam o endereço.
+- Para isso, use `Pages/authenticated/record-url.ts`: `/x`, `/x/new` e `/x/:id` numa rota só (`listMatcher`), para a listagem não ser recriada; abra e feche com `recordUrl()`, nunca só trocando o sinal `editing`. Os testes montam a tela pela rota (`RouterTestingHarness`).
+- Toda tela com **Salvar** oferece também **Salvar e fechar**, com `app-split-button` (`Pages/authenticated/split-button`). **Salvar** mantém na tela (o cadastro novo passa a `/x/:id` e o registro é relido, para ter a versão atual); **Salvar e fechar** volta à listagem (nas permissões, ao início). Modais (itens do pedido) e a troca de senha ficam de fora.
 - Toda listagem tem, ao lado do botão de novo (`.comandos`), o botão **Atualizar**, que chama `refresh()` e mantém página, busca e filtros.
 - Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).

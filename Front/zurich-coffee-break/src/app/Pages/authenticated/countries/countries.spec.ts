@@ -2,13 +2,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { CountriesPage } from './countries';
 
 const item = { id: 41, name: 'Paraná', code: 'PR' };
 
 describe('Países', () => {
-  let fixture: ComponentFixture<CountriesPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -26,11 +29,13 @@ describe('Países', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('countries'), component: CountriesPage }]),
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(CountriesPage);
+    const harness = await RouterTestingHarness.create('/countries');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -40,6 +45,9 @@ describe('Países', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -73,7 +81,8 @@ describe('Países', () => {
     await set('#id', '99');
     await set('#name', 'Novo');
     await set('#code', 'NV');
-    await click('button[type="submit"]');
+    await click('.seta');
+    await click('.menu button');
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toEqual({ id: 99, name: 'Novo', code: 'NV' });

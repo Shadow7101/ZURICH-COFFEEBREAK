@@ -9,6 +9,8 @@ import { PASSWORD_RULE, passwordPolicy } from '../../../Services/password-policy
 import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
 import { Link, LinkOption, LINKS, UserLinks } from '../../../Services/user-links';
 import { PROTECTED_USER_ID, UserDetail, Users } from '../../../Services/users';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 const CREATE = 3;
 const DELETE = 5;
@@ -25,7 +27,7 @@ const MOBILE_PHONE = /^(?=(\D*\d){10,13}\D*$)[\d\s()+-]+$/;
 
 /** Cadastro e alteração. Os limites acompanham os do UserRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-user-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './user-form.html',
@@ -39,8 +41,10 @@ export class UserForm implements OnInit {
 
   /** Vazio para um cadastro novo. */
   readonly userId = input('');
-  /** Emite o aviso sobre vínculos recusados, ou vazio. */
-  readonly saved = output<string>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  /** `warning` fala dos vínculos recusados, ou vem vazio. */
+  readonly saved = output<Saved & { warning: string }>();
   readonly cancelled = output<void>();
 
   protected readonly rule = PASSWORD_RULE;
@@ -160,7 +164,7 @@ export class UserForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -177,10 +181,13 @@ export class UserForm implements OnInit {
       : this.users.create(data).pipe(map((created) => created.id));
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
+    let savedId = id;
     save
       .pipe(
         switchMap((userId) => {
+          savedId = userId;
           const calls = this.linkCalls(userId);
           if (!calls.length) {
             return of('');
@@ -202,7 +209,7 @@ export class UserForm implements OnInit {
             this.auth.reload(); // o nome no cabeçalho pode ter mudado
             this.access.reload(); // e os vínculos mudam as permissões
           }
-          this.saved.emit(warning);
+          this.saved.emit({ id: savedId, close, warning });
         },
         error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
       });

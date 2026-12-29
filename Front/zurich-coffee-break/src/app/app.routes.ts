@@ -7,6 +7,7 @@ import {
   PRODUCTS,
   SUPPLIERS,
 } from './Pages/authenticated/catalog/catalog-config';
+import { listMatcher } from './Pages/authenticated/record-url';
 import { authGuard, guestGuard, internalGuard, resourceGuard } from './Services/guards';
 
 export const routes: Routes = [
@@ -48,33 +49,33 @@ export const routes: Routes = [
         loadComponent: () => import('./Pages/authenticated/home/home').then((m) => m.Home),
       },
       {
-        path: 'users',
+        matcher: listMatcher('users'),
         title: 'Usuários',
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/users/users').then((m) => m.UsersPage),
       },
       {
-        path: 'units',
+        matcher: listMatcher('units'),
         title: 'Unidades',
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/units/units').then((m) => m.UnitsPage),
       },
       {
-        path: 'modules',
+        matcher: listMatcher('modules'),
         title: 'Módulos',
         canActivate: [resourceGuard],
         loadComponent: () =>
           import('./Pages/authenticated/modules/modules').then((m) => m.ModulesPage),
       },
       {
-        path: 'resources',
+        matcher: listMatcher('resources'),
         title: 'Recursos',
         canActivate: [resourceGuard],
         loadComponent: () =>
           import('./Pages/authenticated/resources/resources').then((m) => m.ResourcesPage),
       },
       {
-        path: 'roles',
+        matcher: listMatcher('roles'),
         title: 'Perfis',
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/roles/roles').then((m) => m.RolesPage),
@@ -87,27 +88,27 @@ export const routes: Routes = [
           import('./Pages/authenticated/privileges/privileges').then((m) => m.PrivilegesPage),
       },
       {
-        path: 'teams',
+        matcher: listMatcher('teams'),
         title: 'Equipes',
         canActivate: [resourceGuard],
         loadComponent: () => import('./Pages/authenticated/teams/teams').then((m) => m.TeamsPage),
       },
       {
-        path: 'countries',
+        matcher: listMatcher('countries'),
         title: 'Países',
         canActivate: [resourceGuard],
         loadComponent: () =>
           import('./Pages/authenticated/countries/countries').then((m) => m.CountriesPage),
       },
       {
-        path: 'states',
+        matcher: listMatcher('states'),
         title: 'Estados',
         canActivate: [resourceGuard],
         loadComponent: () =>
           import('./Pages/authenticated/states/states').then((m) => m.StatesPage),
       },
       {
-        path: 'holidays',
+        matcher: listMatcher('holidays'),
         title: 'Feriados',
         canActivate: [resourceGuard],
         data: { config: HOLIDAYS },
@@ -115,7 +116,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'brands',
+        matcher: listMatcher('brands'),
         title: 'Marcas',
         canActivate: [resourceGuard],
         data: { config: BRANDS },
@@ -123,7 +124,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'categories',
+        matcher: listMatcher('categories'),
         title: 'Categorias',
         canActivate: [resourceGuard],
         data: { config: CATEGORIES },
@@ -131,7 +132,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'suppliers',
+        matcher: listMatcher('suppliers'),
         title: 'Fornecedores',
         canActivate: [resourceGuard],
         data: { config: SUPPLIERS },
@@ -139,7 +140,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'event-locations',
+        matcher: listMatcher('event-locations'),
         title: 'Locais de evento',
         canActivate: [resourceGuard],
         data: { config: EVENT_LOCATIONS },
@@ -147,7 +148,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'products',
+        matcher: listMatcher('products'),
         title: 'Produtos',
         canActivate: [resourceGuard],
         data: { config: PRODUCTS },
@@ -155,14 +156,7 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
-        path: 'orders',
-        title: 'Pedidos',
-        canActivate: [resourceGuard],
-        loadComponent: () =>
-          import('./Pages/authenticated/orders/orders').then((m) => m.OrdersPage),
-      },
-      {
-        path: 'orders/:id',
+        matcher: listMatcher('orders'),
         title: 'Pedidos',
         canActivate: [resourceGuard],
         loadComponent: () =>

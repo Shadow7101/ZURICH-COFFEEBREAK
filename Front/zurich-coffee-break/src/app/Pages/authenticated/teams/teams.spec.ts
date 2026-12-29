@@ -2,13 +2,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { TeamsPage } from './teams';
 
 const item = { id: 'ti', name: 'TI', unitName: 'Sul', createdByName: 'Administrador' };
 
 describe('Equipes', () => {
-  let fixture: ComponentFixture<TeamsPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -23,11 +26,13 @@ describe('Equipes', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('teams'), component: TeamsPage }]),
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(TeamsPage);
+    const harness = await RouterTestingHarness.create('/teams');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -37,6 +42,9 @@ describe('Equipes', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -68,7 +76,8 @@ describe('Equipes', () => {
     const unit = page.querySelector<HTMLSelectElement>('#unitId')!;
     unit.value = 'sul';
     unit.dispatchEvent(new Event('change'));
-    await click('button[type="submit"]');
+    await click('.seta');
+    await click('.menu button');
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toMatchObject({ name: 'Compras', unitId: 'sul' });

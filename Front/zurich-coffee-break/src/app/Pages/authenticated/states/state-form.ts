@@ -5,12 +5,14 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../../Services/error-message';
 import { Country, Locations } from '../../../Services/locations';
 import { States } from '../../../Services/states';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 type Field = 'id' | 'name' | 'code' | 'countryId';
 
 /** Cadastro e alteração. Os limites acompanham os do StateRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-state-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './state-form.html',
@@ -22,7 +24,9 @@ export class StateForm implements OnInit {
 
   /** Zero para um cadastro novo. */
   readonly stateId = input(0);
-  readonly saved = output<void>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  readonly saved = output<Saved<number>>();
   readonly cancelled = output<void>();
 
   protected readonly form = this.formBuilder.group({
@@ -66,7 +70,7 @@ export class StateForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -81,9 +85,10 @@ export class StateForm implements OnInit {
     const call = id ? this.states.update(id, data) : this.states.create(data);
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => this.saved.emit(),
+      next: () => this.saved.emit({ id: data.id, close }),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

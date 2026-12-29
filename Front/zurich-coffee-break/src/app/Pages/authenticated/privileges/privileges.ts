@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { concat, finalize, forkJoin, Observable, toArray } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
 import { ACTIONS, Privileges, SCOPES } from '../../../Services/privileges';
 import { ResourceItem, Resources } from '../../../Services/resources';
 import { ADMINISTRATOR_ROLE_ID, RoleItem, RolePrivilege, Roles } from '../../../Services/roles';
+import { SplitButton } from '../split-button/split-button';
 
 const CREATE = 3;
 const UPDATE = 4;
@@ -14,6 +16,7 @@ const APPROVE = 6;
 
 /** Permissões de um perfil: recursos nas linhas, ações nas colunas e o escopo em cada célula. */
 @Component({
+  imports: [SplitButton],
   selector: 'app-privileges',
   styleUrls: ['../content.css', '../list.css', './privileges.css'],
   templateUrl: './privileges.html',
@@ -23,6 +26,7 @@ export class PrivilegesPage {
   private readonly resources = inject(Resources);
   private readonly privileges = inject(Privileges);
   private readonly access = inject(Access);
+  private readonly router = inject(Router);
 
   protected readonly actions = ACTIONS;
   protected readonly scopes = SCOPES;
@@ -130,7 +134,8 @@ export class PrivilegesPage {
     this.notice.set('');
   }
 
-  protected save(): void {
+  /** `close`: sai da tela depois de gravar. */
+  protected save(close = false): void {
     if (this.pending() || !this.changes()) {
       return;
     }
@@ -158,9 +163,13 @@ export class PrivilegesPage {
       )
       .subscribe({
         next: () => {
+          this.access.reload(); // o perfil alterado pode ser o do próprio usuário
+          if (close) {
+            void this.router.navigateByUrl('/home');
+            return;
+          }
           this.info.set('Permissões salvas.');
           this.load();
-          this.access.reload(); // o perfil alterado pode ser o do próprio usuário
         },
         error: (error: HttpErrorResponse) => {
           this.notice.set(`${errorMessage(error)} Parte das alterações pode ter sido gravada.`);

@@ -5,10 +5,12 @@ import { finalize, Observable } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
 import { Roles } from '../../../Services/roles';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 /** Cadastro e alteração. Os limites acompanham os do RoleRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-role-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './role-form.html',
@@ -20,7 +22,9 @@ export class RoleForm implements OnInit {
 
   /** Vazio para um cadastro novo. */
   readonly roleId = input('');
-  readonly saved = output<void>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  readonly saved = output<Saved>();
   readonly cancelled = output<void>();
 
   protected readonly form = this.formBuilder.group({
@@ -62,7 +66,7 @@ export class RoleForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -77,9 +81,10 @@ export class RoleForm implements OnInit {
     const call: Observable<unknown> = id ? this.roles.update(id, data) : this.roles.create(data);
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => this.saved.emit(),
+      next: (result) => this.saved.emit({ id: id || (result as { id: string }).id, close }),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

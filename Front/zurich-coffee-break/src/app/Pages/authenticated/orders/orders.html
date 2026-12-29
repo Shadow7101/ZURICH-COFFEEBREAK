@@ -1,6 +1,6 @@
 @if (editing() !== null) {
   @for (id of [editing()!]; track id) {
-    <app-order-form [orderId]="id" (opened)="editing.set($event)" (closed)="close()" />
+    <app-order-form [orderId]="id" (opened)="opened($event)" (closed)="close()" />
   }
 } @else {
   <div class="titulo">
@@ -30,7 +30,9 @@
     >
       <option value="">Status: todos</option>
       @for (status of statuses; track status.id) {
-        <option [value]="status.id">{{ status.name }}</option>
+        <option [value]="status.id" [selected]="query().status === '' + status.id">
+          {{ status.name }}
+        </option>
       }
     </select>
     <label>

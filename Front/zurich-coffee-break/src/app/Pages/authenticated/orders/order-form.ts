@@ -18,10 +18,11 @@ import {
 } from '../../../Services/orders';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ReasonDialog } from '../reason-dialog/reason-dialog';
+import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
 
-type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
+type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | 'clone' | null;
 
 /** Um pedido: edição do rascunho, itens, decisões e histórico. */
 @Component({
@@ -32,6 +33,7 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
     ReasonDialog,
     ItemDialog,
     MaskedField,
+    SplitButton,
   ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
@@ -313,6 +315,7 @@ export class OrderForm implements OnInit {
   }
 
   protected clone(): void {
+    this.asking.set(null);
     this.run(this.orders.clone(this.orderId()), (result) => this.opened.emit(result.id));
   }
 

@@ -1,5 +1,6 @@
 @if (editing() !== null) {
   <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
   @for (id of [editing()!]; track id) {
     @let tabs = !!config.supplierLinks && !!id && canListProducts();
     @if (tabs) {
@@ -20,7 +21,7 @@
         >
           Produtos
         </button>
-        <button type="button" class="voltar" (click)="editing.set(null)">
+        <button type="button" class="voltar" (click)="close()">
           Voltar para fornecedores
         </button>
       </div>
@@ -31,8 +32,12 @@
         [config]="config"
         [recordId]="id"
         [fixed]="fixed()"
+        [removable]="!!config.supplierLinks && !!id && canDelete()"
+        [removing]="pending() === id"
+        (removeRequested)="ask({ id, name: $event })"
+        (saving)="info.set('')"
         (saved)="saved($event)"
-        (cancelled)="editing.set(null)"
+        (cancelled)="close()"
       />
     </div>
     @if (tabs) {

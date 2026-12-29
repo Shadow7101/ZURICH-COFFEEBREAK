@@ -64,10 +64,23 @@
     }
 
     <div class="botoes">
-      <button type="submit" class="principal" [disabled]="pending()">
-        {{ pending() ? 'Salvando…' : 'Salvar' }}
-      </button>
+      <app-split-button
+        [label]="pending() ? 'Salvando…' : 'Salvar'"
+        secondaryLabel="Salvar e fechar"
+        [disabled]="pending() || removing()"
+        (secondary)="submit(true)"
+      />
       <button type="button" (click)="cancelled.emit()">Voltar</button>
+      @if (removable()) {
+        <button
+          type="button"
+          class="excluir"
+          [disabled]="pending() || removing()"
+          (click)="requestRemoval()"
+        >
+          Excluir
+        </button>
+      }
     </div>
   </form>
 

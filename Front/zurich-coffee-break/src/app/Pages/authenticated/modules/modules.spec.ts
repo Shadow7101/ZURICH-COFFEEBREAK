@@ -2,6 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { SYSTEM_MODULE_IDS } from '../../../Services/modules';
@@ -13,7 +16,7 @@ const items = [
 ];
 
 describe('Módulos', () => {
-  let fixture: ComponentFixture<ModulesPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
   const reload = vi.fn();
@@ -30,11 +33,13 @@ describe('Módulos', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('modules'), component: ModulesPage }]),
         { provide: Access, useValue: { data: signal(access), reload } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ModulesPage);
+    const harness = await RouterTestingHarness.create('/modules');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -44,6 +49,9 @@ describe('Módulos', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -87,7 +95,8 @@ describe('Módulos', () => {
     await click(page.querySelector('.principal'));
     await type('#name', 'Cozinha');
     await type('#displayOrder', '4');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toMatchObject({ name: 'Cozinha', displayOrder: 4, icon: null });

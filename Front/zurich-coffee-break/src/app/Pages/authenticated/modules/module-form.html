@@ -31,9 +31,12 @@
     </div>
 
     <div class="botoes">
-      <button type="submit" class="principal" [disabled]="pending()">
-        {{ pending() ? 'Salvando…' : 'Salvar' }}
-      </button>
+      <app-split-button
+        [label]="pending() ? 'Salvando…' : 'Salvar'"
+        secondaryLabel="Salvar e fechar"
+        [disabled]="pending()"
+        (secondary)="submit(true)"
+      />
       <button type="button" (click)="cancelled.emit()">Cancelar</button>
     </div>
   </form>

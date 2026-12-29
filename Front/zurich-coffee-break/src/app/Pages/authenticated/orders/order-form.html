@@ -39,7 +39,7 @@
     </button>
   }
   @if (can('clone')) {
-    <button type="button" [disabled]="pending()" (click)="clone()">Clonar</button>
+    <button type="button" [disabled]="pending()" (click)="asking.set('clone')">Clonar</button>
   }
 </ng-template>
 
@@ -148,8 +148,12 @@
         </div>
       </div>
       <div class="botoes">
-        <button type="submit" class="principal" [disabled]="pending()">Salvar</button>
-        <button type="button" [disabled]="pending()" (click)="save(true)">Salvar e fechar</button>
+        <app-split-button
+          label="Salvar"
+          secondaryLabel="Salvar e fechar"
+          [disabled]="pending()"
+          (secondary)="save(true)"
+        />
         @if (can('edit') && itemsReady()) {
           <button type="button" [disabled]="pending()" (click)="openItem(null)">
             Adicionar item
@@ -308,6 +312,19 @@
 }
 
 @switch (asking()) {
+  @case ('clone') {
+    <app-confirm-dialog
+      heading="Clonar pedido"
+      [message]="
+        form.dirty
+          ? 'Será criado um novo rascunho a partir do que está salvo. As alterações não salvas serão perdidas.'
+          : 'Será criado um novo rascunho com os dados deste pedido. Deseja continuar?'
+      "
+      action="Clonar"
+      (confirmed)="clone()"
+      (cancelled)="asking.set(null)"
+    />
+  }
   @case ('discard') {
     <app-confirm-dialog
       heading="Trocar fornecedor"

@@ -89,9 +89,13 @@
         <button type="button" class="desfazer" [disabled]="!changes() || pending()" (click)="discard()">
           Desfazer
         </button>
-        <button type="button" class="principal" [disabled]="!changes() || pending()" (click)="save()">
-          {{ pending() ? 'Salvando…' : 'Salvar' }}
-        </button>
+        <app-split-button
+          [label]="pending() ? 'Salvando…' : 'Salvar'"
+          secondaryLabel="Salvar e fechar"
+          [disabled]="!changes() || pending()"
+          (primary)="save()"
+          (secondary)="save(true)"
+        />
       </div>
     }
   }

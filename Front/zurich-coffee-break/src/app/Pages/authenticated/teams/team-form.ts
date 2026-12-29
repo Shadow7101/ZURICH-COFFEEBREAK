@@ -5,6 +5,8 @@ import { catchError, finalize, forkJoin, map, Observable, of } from 'rxjs';
 import { errorMessage } from '../../../Services/error-message';
 import { TeamDetail, Teams } from '../../../Services/teams';
 import { Units } from '../../../Services/units';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 interface Option {
   id: string;
@@ -15,7 +17,7 @@ type Field = 'name' | 'unitId';
 
 /** Cadastro e alteração. Os limites acompanham os do TeamRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-team-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './team-form.html',
@@ -27,7 +29,9 @@ export class TeamForm implements OnInit {
 
   /** Vazio para um cadastro novo. */
   readonly teamId = input('');
-  readonly saved = output<void>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  readonly saved = output<Saved>();
   readonly cancelled = output<void>();
 
   protected readonly form = this.formBuilder.group({
@@ -79,7 +83,7 @@ export class TeamForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -94,9 +98,10 @@ export class TeamForm implements OnInit {
     const call: Observable<unknown> = id ? this.teams.update(id, data) : this.teams.create(data);
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => this.saved.emit(),
+      next: (result) => this.saved.emit({ id: id || (result as { id: string }).id, close }),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

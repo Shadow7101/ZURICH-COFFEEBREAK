@@ -9,6 +9,7 @@ import { ADMINISTRATOR_ROLE_ID, RoleItem, RoleQuery, Roles } from '../../../Serv
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { RoleForm } from './role-form';
+import { recordUrl, Saved } from '../record-url';
 
 const READ = 2;
 const CREATE = 3;
@@ -25,6 +26,9 @@ export class RolesPage {
   private readonly roles = inject(Roles);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<RoleQuery>({
     page: 1,
@@ -83,7 +87,8 @@ export class RolesPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   /** O Administrador tem acesso total e não muda. */
@@ -145,13 +150,30 @@ export class RolesPage {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
-    this.editing.set(id);
+    this.url.open('/roles', id);
   }
 
-  protected saved(): void {
+  protected saved({ id, close }: Saved): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Perfil cadastrado.');
-    this.editing.set(null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/roles', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/roles', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<RoleQuery>, delay = 0): void {

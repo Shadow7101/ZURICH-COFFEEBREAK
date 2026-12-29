@@ -8,6 +8,7 @@ import { ModuleItem, ModuleQuery, Modules, SYSTEM_MODULE_IDS } from '../../../Se
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ModuleForm } from './module-form';
+import { recordUrl, Saved } from '../record-url';
 
 const READ = 2;
 const CREATE = 3;
@@ -24,6 +25,9 @@ export class ModulesPage {
   private readonly modules = inject(Modules);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<ModuleQuery>({
     page: 1,
@@ -82,7 +86,8 @@ export class ModulesPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   protected isSystem(module: ModuleItem): boolean {
@@ -149,14 +154,31 @@ export class ModulesPage {
   protected open(id: string): void {
     this.notice.set('');
     this.info.set('');
-    this.editing.set(id);
+    this.url.open('/modules', id);
   }
 
-  protected saved(): void {
+  protected saved({ id, close }: Saved): void {
     this.info.set(this.editing() ? 'Alterações salvas.' : 'Módulo cadastrado.');
-    this.editing.set(null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/modules', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
     this.access.reload(); // o nome e a ordem aparecem no menu
+  }
+
+  protected close(): void {
+    this.url.close('/modules', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<ModuleQuery>, delay = 0): void {
