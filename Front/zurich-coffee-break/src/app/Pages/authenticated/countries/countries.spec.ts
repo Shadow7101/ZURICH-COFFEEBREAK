@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { CountriesPage } from './countries';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = { id: 41, name: 'Paraná', code: 'PR' };
 
@@ -90,7 +91,7 @@ describe('Países', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('País cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('País cadastrado');
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

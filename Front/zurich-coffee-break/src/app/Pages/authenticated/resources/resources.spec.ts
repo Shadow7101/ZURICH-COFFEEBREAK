@@ -8,6 +8,7 @@ import { listMatcher } from '../record-url';
 import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { ResourcesPage } from './resources';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = (id: string, name: string, isSystem = false) => ({
   id,
@@ -144,7 +145,7 @@ describe('Recursos', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Pedidos foi excluído');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Pedidos foi excluído');
   });
 
   it('cadastra um recurso e atualiza o menu', async () => {

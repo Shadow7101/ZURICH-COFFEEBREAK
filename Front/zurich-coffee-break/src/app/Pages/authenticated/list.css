@@ -66,16 +66,10 @@ select:focus-visible {
   border-radius: var(--raio-controle);
 }
 
-.informacao,
-.aviso {
-  color: var(--cor-texto-suave);
-}
-
 .aviso {
   color: var(--cor-erro);
 }
 
-.informacao:empty,
 .aviso:empty {
   display: none;
 }

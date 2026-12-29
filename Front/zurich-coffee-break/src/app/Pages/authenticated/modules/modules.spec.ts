@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { SYSTEM_MODULE_IDS } from '../../../Services/modules';
 import { ModulesPage } from './modules';
+import { Snackbar } from '../../../Services/snackbar';
 
 const items = [
   { id: SYSTEM_MODULE_IDS[0], name: 'Administração', icon: 'settings', displayOrder: 2 },
@@ -105,7 +106,7 @@ describe('Módulos', () => {
     await answerList();
 
     expect(reload).toHaveBeenCalled();
-    expect(page.querySelector('.informacao')?.textContent).toContain('Módulo cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Módulo cadastrado');
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

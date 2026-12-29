@@ -6,7 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Access } from '../../../Services/access';
 import { listMatcher } from '../record-url';
 import { CatalogPage } from './catalog';
-import { SUPPLIERS } from './catalog-config';
+import { PRODUCTS, SUPPLIERS } from './catalog-config';
+import { Snackbar } from '../../../Services/snackbar';
 
 const permissions = ['/suppliers', '/products'].flatMap((url) =>
   [1, 2, 3, 4, 5].map((securityActionId) => ({ url, securityActionId })),
@@ -62,7 +63,7 @@ describe('Salvar o fornecedor', () => {
     await answer('PUT', null);
     await answer('GET', record('v2'));
     expect(router.url).toBe('/suppliers/f1');
-    expect(element.textContent).toContain('Alterações salvas.');
+    expect(TestBed.inject(Snackbar).current()?.text).toBe('Alterações salvas.');
 
     await click('.seta');
     await click('.menu button');
@@ -120,6 +121,35 @@ describe('Excluir o fornecedor pela edição', () => {
     http.expectOne((r) => r.method === 'DELETE').flush(null);
     await settle();
     expect(TestBed.inject(Router).url).toBe('/suppliers');
+  });
+});
+
+describe('Cadastro novo', () => {
+  it('abre com o Salvar habilitado', async () => {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { matcher: listMatcher('products'), component: CatalogPage, data: { config: PRODUCTS } },
+        ]),
+        { provide: Access, useValue: { data: () => ({ permissions, isSupplier: false }) } },
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/products/new');
+    const http = TestBed.inject(HttpTestingController);
+    const settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      harness.detectChanges();
+    };
+    await settle();
+    http.match(() => true).forEach((request) => request.flush({ items: [] }));
+    await settle();
+
+    const save = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.acao')!;
+    expect(save.disabled).toBe(false);
   });
 });
 

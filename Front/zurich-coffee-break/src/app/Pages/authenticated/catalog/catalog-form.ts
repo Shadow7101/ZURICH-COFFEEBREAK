@@ -6,13 +6,14 @@ import { Access } from '../../../Services/access';
 import { Catalog } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { CatalogConfig, Field, Option } from './catalog-config';
+import { DecimalField } from './decimal-field';
 import { MaskedField } from '../orders/masked-field';
 import { SplitButton } from '../split-button/split-button';
 import { SupplierLinks } from './supplier-links';
 
 /** Cadastro e alteração. Os limites acompanham os dos Request da API. */
 @Component({
-  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, SplitButton],
+  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton],
   selector: 'app-catalog-form',
   styleUrls: ['../content.css', '../form.css'],
   // Excluir fica afastado dos botões de salvar.
@@ -182,7 +183,7 @@ export class CatalogForm implements OnInit {
     if (field.type === 'email') {
       validators.push(Validators.email);
     }
-    const empty = field.type === 'select' || field.type === 'number' ? null : '';
+    const empty = ['select', 'number', 'decimal'].includes(field.type) ? null : '';
     const disabled = !!field.lockedForSupplier && !!this.access.data()?.isSupplier;
     return new FormControl({ value: field.initial ?? empty, disabled }, validators);
   }

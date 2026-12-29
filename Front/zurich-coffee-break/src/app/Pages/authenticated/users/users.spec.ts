@@ -9,6 +9,7 @@ import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { PROTECTED_USER_ID } from '../../../Services/users';
 import { UsersPage } from './users';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = (id: string, name: string, isActive = true) => ({
   id,
@@ -134,7 +135,7 @@ describe('Usuários', () => {
     await settle();
     await answerList([item('ana', 'Ana', false)]);
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi bloqueado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi bloqueado');
     expect(buttons(rows()[0])).toContain('Desbloquear');
   });
 
@@ -158,7 +159,7 @@ describe('Usuários', () => {
     await settle();
     await answerList([item('bia', 'Bia')]);
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi excluído');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi excluído');
     expect(rows().length).toBe(1);
   });
 
@@ -202,7 +203,7 @@ describe('Usuários', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Usuário cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Usuário cadastrado');
   });
 
   function answerOptions() {
@@ -248,7 +249,7 @@ describe('Usuários', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Alterações salvas');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Alterações salvas');
   });
 
   it('avisa quando o usuário é criado mas um vínculo é recusado', async () => {

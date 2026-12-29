@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { TeamsPage } from './teams';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = { id: 'ti', name: 'TI', unitName: 'Sul', createdByName: 'Administrador' };
 
@@ -85,7 +86,7 @@ describe('Equipes', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Equipe cadastrada');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Equipe cadastrada');
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

@@ -9,6 +9,7 @@ import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { CountryForm } from './country-form';
 import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -40,7 +41,7 @@ export class CountriesPage {
   protected readonly pending = signal<number | null>(null);
   protected readonly confirming = signal<CountryItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Zero: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<number | null>(null);
 
@@ -109,7 +110,6 @@ export class CountriesPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(country);
   }
 
@@ -121,7 +121,7 @@ export class CountriesPage {
       .pipe(finalize(() => this.pending.set(null)))
       .subscribe({
         next: () => {
-          this.info.set(`${country.name} foi excluído.`);
+          this.snackbar.show(`${country.name} foi excluído.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -138,18 +138,16 @@ export class CountriesPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: number): void {
     this.notice.set('');
-    this.info.set('');
     this.url.open('/countries', id);
   }
 
   protected saved({ id, close }: Saved<number>): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'País cadastrado.');
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'País cadastrado.');
     if (close) {
       this.close();
     } else if (!this.editing()) {

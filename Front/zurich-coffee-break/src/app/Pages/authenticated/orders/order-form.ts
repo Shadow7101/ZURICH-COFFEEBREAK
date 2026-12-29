@@ -21,6 +21,7 @@ import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
+import { Snackbar } from '../../../Services/snackbar';
 
 type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | 'clone' | null;
 
@@ -192,7 +193,7 @@ export class OrderForm implements OnInit {
   protected readonly itemDialog = signal<{ item: OrderItemView | null } | null>(null);
   protected readonly removing = signal<OrderItemView | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
 
   ngOnInit(): void {
     const id = this.orderId();
@@ -261,17 +262,22 @@ export class OrderForm implements OnInit {
     this.asking.set(null);
     const id = this.orderId();
     if (!id) {
-      this.run(this.orders.create(this.data()), (result) =>
-        this.closeAfterSave ? this.closed.emit() : this.opened.emit(result.id),
-      );
+      this.run(this.orders.create(this.data()), (result) => {
+        this.snackbar.show('Pedido criado.');
+        if (this.closeAfterSave) {
+          this.closed.emit();
+        } else {
+          this.opened.emit(result.id);
+        }
+      });
       return;
     }
     this.run(this.orders.update(id, this.data()), () => {
+      this.snackbar.show('Rascunho salvo.');
       if (this.closeAfterSave) {
         this.closed.emit();
         return;
       }
-      this.info.set('Rascunho salvo.');
       this.load(id);
     });
   }
@@ -294,7 +300,7 @@ export class OrderForm implements OnInit {
     this.run(
       saved.pipe(switchMap((version) => this.orders.act(id, 'submit', version))),
       () => {
-        this.info.set('Pedido enviado para aprovação.');
+        this.snackbar.show('Pedido enviado para aprovação.');
         this.load(id);
       },
       () => this.load(id),
@@ -305,7 +311,7 @@ export class OrderForm implements OnInit {
     this.asking.set(null);
     const id = this.orderId();
     this.run(this.orders.act(id, action, this.order()!.version, reason), () => {
-      this.info.set(
+      this.snackbar.show(
         { approve: 'Pedido aprovado.', reject: 'Pedido rejeitado.', cancel: 'Pedido cancelado.' }[
           action
         ],
@@ -316,12 +322,14 @@ export class OrderForm implements OnInit {
 
   protected clone(): void {
     this.asking.set(null);
-    this.run(this.orders.clone(this.orderId()), (result) => this.opened.emit(result.id));
+    this.run(this.orders.clone(this.orderId()), (result) => {
+      this.snackbar.show('Pedido clonado.');
+      this.opened.emit(result.id);
+    });
   }
 
   protected openItem(item: OrderItemView | null): void {
     this.notice.set('');
-    this.info.set('');
     this.itemDialog.set({ item });
   }
 
@@ -343,20 +351,21 @@ export class OrderForm implements OnInit {
     this.run(call, (order) => {
       this.order.set(order);
       this.itemDialog.set(null);
+      this.snackbar.show(item ? 'Item atualizado.' : 'Item adicionado.');
     });
   }
 
   protected askRemove(item: OrderItemView): void {
     this.notice.set('');
-    this.info.set('');
     this.removing.set(item);
   }
 
   protected removeItem(item: OrderItemView): void {
     this.removing.set(null);
-    this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) =>
-      this.order.set(order),
-    );
+    this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) => {
+      this.order.set(order);
+      this.snackbar.show('Item removido.');
+    });
   }
 
   private data(): OrderData {
@@ -380,7 +389,6 @@ export class OrderForm implements OnInit {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
       next,

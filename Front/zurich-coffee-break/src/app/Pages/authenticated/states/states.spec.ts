@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { StatesPage } from './states';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = { id: 41, name: 'Paraná', code: 'PR', countryId: 76, countryName: 'Brasil' };
 
@@ -94,7 +95,7 @@ describe('Estados', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Estado cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Estado cadastrado');
   });
 
   it('filtra pelo país', async () => {

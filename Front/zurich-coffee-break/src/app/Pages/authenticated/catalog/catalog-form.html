@@ -39,6 +39,9 @@
             @case ('date') {
               <app-masked-field kind="date" [inputId]="elementId(field.key)" [formControlName]="field.key" />
             }
+            @case ('decimal') {
+              <app-decimal-field [inputId]="elementId(field.key)" [formControlName]="field.key" />
+            }
             @case ('number') {
               <input
                 type="number"

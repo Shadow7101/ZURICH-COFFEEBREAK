@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { UnitsPage } from './units';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = {
   id: 'sul',
@@ -124,7 +125,7 @@ describe('Unidades', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Unidade cadastrada');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Unidade cadastrada');
   });
 
   it('altera devolvendo a versão lida', async () => {
@@ -180,7 +181,7 @@ describe('Unidades', () => {
     api.expectOne('/api/units/norte').flush(record('v1'));
     await answerOptions();
     expect(TestBed.inject(Router).url).toBe('/units/norte');
-    expect(page.querySelector('.informacao')?.textContent).toContain('Unidade cadastrada');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Unidade cadastrada');
 
     await click('button[type="submit"]');
     const first = api.expectOne((r) => r.method === 'PUT');
@@ -190,7 +191,7 @@ describe('Unidades', () => {
     api.expectOne('/api/units/norte').flush(record('v2'));
     await answerOptions();
     expect(TestBed.inject(Router).url).toBe('/units/norte');
-    expect(page.querySelector('.informacao')?.textContent).toContain('Alterações salvas');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Alterações salvas');
 
     await click('button[type="submit"]');
     const second = api.expectOne((r) => r.method === 'PUT');

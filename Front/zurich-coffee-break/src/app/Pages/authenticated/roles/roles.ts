@@ -10,6 +10,7 @@ import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { RoleForm } from './role-form';
 import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -41,7 +42,7 @@ export class RolesPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<RoleItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -114,7 +115,6 @@ export class RolesPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(role);
   }
 
@@ -126,7 +126,7 @@ export class RolesPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${role.name} foi excluído.`);
+          this.snackbar.show(`${role.name} foi excluído.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -143,18 +143,16 @@ export class RolesPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
     this.url.open('/roles', id);
   }
 
   protected saved({ id, close }: Saved): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Perfil cadastrado.');
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Perfil cadastrado.');
     if (close) {
       this.close();
     } else if (!this.editing()) {

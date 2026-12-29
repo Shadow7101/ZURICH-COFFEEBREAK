@@ -8,6 +8,7 @@ import { ACTIONS, Privileges, SCOPES } from '../../../Services/privileges';
 import { ResourceItem, Resources } from '../../../Services/resources';
 import { ADMINISTRATOR_ROLE_ID, RoleItem, RolePrivilege, Roles } from '../../../Services/roles';
 import { SplitButton } from '../split-button/split-button';
+import { Snackbar } from '../../../Services/snackbar';
 
 const CREATE = 3;
 const UPDATE = 4;
@@ -47,7 +48,7 @@ export class PrivilegesPage {
   protected readonly loading = signal(false);
   protected readonly pending = signal(false);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
 
   /** O que está gravado e o que foi escolhido na tela, por recurso e ação. */
   private readonly saved = signal(new Map<string, RolePrivilege>());
@@ -91,7 +92,6 @@ export class PrivilegesPage {
   protected select(roleId: string): void {
     this.roleId.set(roleId);
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
@@ -117,7 +117,6 @@ export class PrivilegesPage {
 
   protected choose(resourceId: string, actionId: number, scopeId: number): void {
     const key = `${resourceId}|${actionId}`;
-    this.info.set('');
     this.chosen.update((current) => {
       const next = new Map(current);
       if (scopeId === (this.saved().get(key)?.scopeId ?? 0)) {
@@ -164,11 +163,11 @@ export class PrivilegesPage {
       .subscribe({
         next: () => {
           this.access.reload(); // o perfil alterado pode ser o do próprio usuário
+          this.snackbar.show('Permissões salvas.');
           if (close) {
             void this.router.navigateByUrl('/home');
             return;
           }
-          this.info.set('Permissões salvas.');
           this.load();
         },
         error: (error: HttpErrorResponse) => {

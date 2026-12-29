@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { CatalogConfig, Column, Option, PRODUCTS } from './catalog-config';
 import { CatalogForm } from './catalog-form';
 import { recordUrl } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const LIST = 1;
 const READ = 2;
@@ -69,7 +70,7 @@ export class CatalogPage implements OnInit {
   protected readonly pending = signal('');
   protected readonly confirming = signal<Row | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -164,13 +165,11 @@ export class CatalogPage implements OnInit {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
     if (this.embedded()) {
       this.show(id);
     } else {
@@ -187,7 +186,7 @@ export class CatalogPage implements OnInit {
   }
 
   protected saved({ id, close }: { id: string; close: boolean }): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Cadastro concluído.');
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Cadastro concluído.');
     if (close) {
       this.close();
     } else if (!this.editing()) {
@@ -203,7 +202,6 @@ export class CatalogPage implements OnInit {
   protected ask(row: Row): void {
     if (!this.pending()) {
       this.notice.set('');
-      this.info.set('');
       this.confirming.set(row);
     }
   }
@@ -216,7 +214,7 @@ export class CatalogPage implements OnInit {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${row['name']}: excluído.`);
+          this.snackbar.show(`${row['name']}: excluído.`);
           const page = Number(this.query()['page']);
           const emptied = page > 1 && this.result()?.items.length === 1;
           if (this.editing() !== null) {

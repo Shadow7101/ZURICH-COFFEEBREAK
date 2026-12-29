@@ -1,5 +1,4 @@
 @if (editing() !== null) {
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
   @for (id of [editing()!]; track id) {
     @let tabs = !!config.supplierLinks && !!id && canListProducts();
@@ -33,9 +32,9 @@
         [recordId]="id"
         [fixed]="fixed()"
         [removable]="!!config.supplierLinks && !!id && canDelete()"
-        [removing]="pending() === id"
+        [removing]="!!id && pending() === id"
         (removeRequested)="ask({ id, name: $event })"
-        (saving)="info.set('')"
+        (saving)="notice.set('')"
         (saved)="saved($event)"
         (cancelled)="close()"
       />
@@ -87,7 +86,6 @@
     }
   </div>
 
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {

@@ -1,10 +1,9 @@
 @if (editing() !== null) {
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
   @for (key of [editing() + ':' + revision()]; track key) {
     <app-resource-form
       [resourceId]="editing()!"
-      (saving)="info.set(''); notice.set('')"
+      (saving)="notice.set('')"
       (saved)="saved($event)"
       (cancelled)="close()"
     />
@@ -46,7 +45,6 @@
     }
   </div>
 
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {

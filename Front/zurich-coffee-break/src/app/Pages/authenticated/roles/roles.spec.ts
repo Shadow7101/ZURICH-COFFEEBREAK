@@ -8,6 +8,7 @@ import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
 import { RolesPage } from './roles';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = (id: string, name: string) => ({
   id,
@@ -92,7 +93,7 @@ describe('Perfis', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Perfil cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Perfil cadastrado');
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

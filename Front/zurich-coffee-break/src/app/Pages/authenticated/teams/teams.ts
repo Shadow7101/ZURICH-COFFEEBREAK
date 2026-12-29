@@ -9,6 +9,7 @@ import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { TeamForm } from './team-form';
 import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -40,7 +41,7 @@ export class TeamsPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<TeamItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -108,7 +109,6 @@ export class TeamsPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(team);
   }
 
@@ -120,7 +120,7 @@ export class TeamsPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${team.name} foi excluída.`);
+          this.snackbar.show(`${team.name} foi excluída.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -137,18 +137,16 @@ export class TeamsPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
     this.url.open('/teams', id);
   }
 
   protected saved({ id, close }: Saved): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Equipe cadastrada.');
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Equipe cadastrada.');
     if (close) {
       this.close();
     } else if (!this.editing()) {

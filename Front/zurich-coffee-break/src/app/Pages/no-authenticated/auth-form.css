@@ -138,18 +138,12 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-.aviso,
-.informacao {
+.aviso {
   margin: 1rem 0 0;
   text-align: center;
   color: var(--cor-erro);
 }
 
-.informacao {
-  color: var(--cor-texto-suave);
-}
-
-.aviso:empty,
-.informacao:empty {
+.aviso:empty {
   display: none;
 }
