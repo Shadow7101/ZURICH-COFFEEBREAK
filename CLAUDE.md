@@ -72,7 +72,9 @@ ng test --watch=false
 - No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
 - Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
 - Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
-- `ReasonDialog` pede justificativa obrigatória; com `optional`, uma observação livre.
+- `ReasonDialog` pede justificativa obrigatória (mínimo de 10 caracteres, o mesmo da API, com contador); com `optional`, uma observação livre.
+- O menu lateral (`Pages/authenticated/shell`) abre e fecha pelo botão do cabeçalho; em tela estreita começa fechado.
+- As cores do status do pedido estão em `list.css` (`.selo.status-N`) e em `OrderPdfDocument`: mude as duas juntas.
 - **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
@@ -153,6 +155,8 @@ Escopos mínimos além do padrão:
 | Criar, alterar ou excluir vínculo usuário–equipe | Team |
 | Criar, alterar ou excluir vínculo usuário–unidade | Unit |
 | Criar, alterar ou excluir tag de perfil | Tenant |
+
+Em pedidos não há mínimo: Criar com escopo Own vale como Team ao escolher unidade e equipe (`OrderService.PlacementFilter`).
 
 Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sistema ou usuário como administrador, e alterar módulos e recursos do seed.
 

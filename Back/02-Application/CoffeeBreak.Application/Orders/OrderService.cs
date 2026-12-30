@@ -67,7 +67,7 @@ public class OrderService(
 
     public async Task<Guid> Create(OrderRequest request, Guid userId, CancellationToken cancellationToken)
     {
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
         await EnsurePlacement(permission, request.UnitId!.Value, request.TeamId, cancellationToken);
         return await cache.Write(() => orders.Create(request, userId, cancellationToken));
@@ -105,11 +105,11 @@ public class OrderService(
     public async Task<Guid> Clone(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         await EnsureReadable(id, userId, cancellationToken);
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
         var info = await orders.GetInfo(id, cancellationToken) ?? throw NotFound();
         await EnsurePlacement(permission, info.UnitId, null, cancellationToken);
-        return await cache.Write(() => orders.Clone(id, permission.ToFilter(), cancellationToken));
+        return await cache.Write(() => orders.Clone(id, PlacementFilter(permission.ToFilter()), cancellationToken));
     }
 
     // ---------- Transições ----------
@@ -212,15 +212,22 @@ public class OrderService(
 
     // ---------- Autorização ----------
 
-    private Task<Permission> Require(Guid userId, int action, CancellationToken cancellationToken, int minimumScope = ScopeIds.Own)
-        => authorizer.Require(userId, ResourceKeys.Orders, action, cancellationToken, minimumScope);
+    private Task<Permission> Require(Guid userId, int action, CancellationToken cancellationToken)
+        => authorizer.Require(userId, ResourceKeys.Orders, action, cancellationToken);
 
     private async Task<ScopeFilter> Placement(Guid userId, CancellationToken cancellationToken)
     {
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
-        return permission.ToFilter();
+        return PlacementFilter(permission.ToFilter());
     }
+
+    /// <summary>
+    /// Onde o pedido pode ser colocado. O escopo Próprio não aponta unidade nenhuma, por isso vale como Equipe:
+    /// quem tem o direito de criar cria (e clona) ao menos nas próprias equipes.
+    /// </summary>
+    private static ScopeFilter PlacementFilter(ScopeFilter filter)
+        => filter with { Scope = Math.Max(filter.Scope, ScopeIds.Team) };
 
     private async Task EnsureInternal(Guid userId, CancellationToken cancellationToken)
         => Authorizer.Ensure(!await access.IsSupplierUser(userId, cancellationToken));
@@ -245,9 +252,9 @@ public class OrderService(
     {
         if (permission.IsAdministrator)
             return;
-        Authorizer.Ensure(await access.UnitAllowed(permission.ToFilter(), unitId, cancellationToken));
+        Authorizer.Ensure(await access.UnitAllowed(PlacementFilter(permission.ToFilter()), unitId, cancellationToken));
         if (teamId is { } team)
-            Authorizer.Ensure(await orders.TeamAllowed(permission.ToFilter(), team, cancellationToken));
+            Authorizer.Ensure(await orders.TeamAllowed(PlacementFilter(permission.ToFilter()), team, cancellationToken));
     }
 
     /// <summary>O Administrador e o Facilities administram o módulo Coffee Break.</summary>
@@ -278,10 +285,10 @@ public class OrderService(
         if (rights == null)
             return actions;
 
-        async Task<bool> Can(int action, int minimum = ScopeIds.Own)
+        async Task<bool> Can(int action)
         {
             var scope = rights.ScopeFor(ResourceKeys.Orders, action);
-            return scope >= minimum && await orders.InScope(new ScopeFilter(userId, scope), info.Id, cancellationToken);
+            return scope >= ScopeIds.Own && await orders.InScope(new ScopeFilter(userId, scope), info.Id, cancellationToken);
         }
 
         var external = await access.IsSupplierUser(userId, cancellationToken);
@@ -305,7 +312,10 @@ public class OrderService(
             actions.Add("cancel");
         if (info.Status == OrderStatus.Approved && info.EventDayReached && !external && await Can(SecurityActionIds.Receive))
             actions.Add("receive");
-        if (!external && rights.ScopeFor(ResourceKeys.Orders, SecurityActionIds.Create) >= ScopeIds.Team)
+        // Clonar cria um pedido na unidade da origem: o botão só aparece se ela estiver ao alcance.
+        var create = rights.ScopeFor(ResourceKeys.Orders, SecurityActionIds.Create);
+        if (!external && create >= ScopeIds.Own && (rights.IsAdministrator
+            || await access.UnitAllowed(PlacementFilter(new ScopeFilter(userId, create)), info.UnitId, cancellationToken)))
             actions.Add("clone");
         return actions;
     }

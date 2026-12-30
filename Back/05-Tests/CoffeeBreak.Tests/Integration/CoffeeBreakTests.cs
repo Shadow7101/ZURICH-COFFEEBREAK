@@ -214,6 +214,30 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Quem_cria_com_escopo_proprio_clona_nas_suas_equipes()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        await Act(s.Facilities.Api, id, "submit");
+
+        var role = await CreateRole();
+        await Grant(role, "/orders", ScopeIds.Team, List, Read);
+        await Grant(role, "/orders", ScopeIds.Own, Create);
+        var member = await CreateUser(s.Unit, s.Team, role);
+
+        Assert.Contains("clone", (await Order(member.Api, id)).AllowedActions);
+        await member.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Created, new { });
+
+        // Sem equipe na unidade do pedido, o botão não aparece e a API recusa.
+        var unitRole = await CreateRole();
+        await Grant(unitRole, "/orders", ScopeIds.Unit, List, Read);
+        await Grant(unitRole, "/orders", ScopeIds.Own, Create);
+        var outsider = await CreateUser(unitId: s.Unit, roleId: unitRole);
+        Assert.DoesNotContain("clone", (await Order(outsider.Api, id)).AllowedActions);
+        await outsider.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Forbidden, new { });
+    }
+
+    [Fact]
     public async Task Feriado_cadastrado_adia_a_data_minima()
     {
         var s = await Arrange();

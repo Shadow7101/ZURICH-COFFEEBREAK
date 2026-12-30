@@ -1,6 +1,6 @@
 # Coffee Break | Especificação funcional e técnica
 
-**Versão:** 6.0 (recebimento, papéis de fábrica, novas regras de aprovação e cancelamento) · 30/12/2026  
+**Versão:** 6.1 (PDF do pedido, ajustes das telas, clonagem com escopo Próprio e produtos de exemplo) · 30/12/2026  
 **Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações), o pedido de mudanças de 29/12/2026 (`20261229-02.md`) e o código do repositório.
 
@@ -55,6 +55,7 @@ Cada pedido registra o evento, o local de entrega, a unidade, a equipe, o fornec
 6. Listagem, filtros e histórico de decisões.
 7. Inativação de cadastros, sem apagar o histórico.
 8. Avisos por e-mail nas mudanças de status.
+9. PDF do pedido, depois do rascunho.
 
 ### 1.2 Fora do escopo
 
@@ -244,13 +245,14 @@ Unidades, equipes e locais que o usuário pode colocar em um pedido:
 | Unidade | As suas unidades | Todas das suas unidades e as suas |
 | Todos | Todas | Todas |
 
-Criar pedido exige escopo mínimo **Equipe**.
+Criar pedido aceita qualquer escopo. O escopo **Próprio** não indica unidade, por isso vale como **Equipe**: quem tem o direito de Criar cria e clona nas próprias equipes.
 
 ### 5.5 Autorização por operação
 
 | Operação | Privilégio em `/orders` | Condições adicionais |
 |---|---|---|
 | Listar, consultar, histórico | List / Read | Alcance (5.4) |
+| Baixar o PDF | Read | Alcance (5.4); status diferente de `Draft` |
 | Criar e clonar | Create | Usuário interno; unidade e equipe no alcance; clonar exige também Read na origem |
 | Editar rascunho e itens | Update | Usuário interno, status `Draft`, alcance |
 | Submeter | Update | Usuário interno, status `Draft`, alcance |
@@ -271,7 +273,7 @@ O cancelamento não usa mais os direitos de Alterar ou Excluir.
 | `onBehalf` | Junto de `approve`, quando a decisão será em nome do fornecedor (a tela pede justificativa) |
 | `receive` | Aprovado, no dia do evento ou depois, para quem tem o direito de Receber |
 | `cancel` | Conforme RN-25 e RN-26 |
-| `clone` | Usuário interno com Criar de escopo Equipe ou maior |
+| `clone` | Usuário interno com o direito de Criar e a unidade do pedido ao alcance |
 
 ### 5.6 Usuário de fornecedor
 
@@ -638,6 +640,8 @@ A migration `FluxoRecebimento` (`20261230033419`) torna `ActorUserId` opcional, 
 
 A migration `Feriados`, anterior, inclui a tabela `Holidays` e o recurso `/holidays` (`524500000026`, módulo Administração). Nenhum feriado vem no seed.
 
+A migration `ProdutosDeExemplo` (`20261230170000`) insere os fornecedores **Fornecedor de Teste 01** e **02**, ligados à unidade do seed, com 28 produtos cada, além das marcas e categorias usadas. Só grava o que ainda não existe, e roda **em todos os ambientes, inclusive produção**. Os usuários dos fornecedores não são criados: sem vinculá-los, os pedidos desses fornecedores não podem ser enviados. Desfazê-la remove só os 40 produtos acrescentados que nenhum pedido usa.
+
 **Dados de exemplo (desenvolvimento).** `Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` preenche as tabelas do módulo que estiverem vazias. Não faz parte das migrations; os pedidos dependem dos usuários de teste descritos no cabeçalho do script.
 
 ## 9. Status e transições
@@ -938,13 +942,25 @@ As duas últimas usam chave composta `{supplierId}/{id}`. `GET /api/supplier-use
 | `POST /api/orders/{id}/reject` | `{ reason, version }` | 204 |
 | `POST /api/orders/{id}/cancel` | `{ reason, version }` | 204 |
 | `POST /api/orders/{id}/clone` | — | 201 `{ "id" }` |
+| `GET /api/orders/{id}/pdf` | — | Arquivo `<número>.pdf`; 400 no rascunho, 404 fora do alcance (12.2.1) |
 | `GET /api/orders/{id}/history` | — | Lista em ordem cronológica: `action`, `fromStatus`, `toStatus`, `actorName`, `reason`, `onBehalfOfSupplier`, `occurredAt` |
 
 Não há `DELETE /api/orders/{id}`.
 
-Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. `sort` aceita os campos de `OrderShort`; a tela usa `number`, `title`, `eventDate`, `unitName`, `supplierName`, `totalAmount` e `status` (pelo número do status).
+Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. `sort` aceita os campos de `OrderShort`; a tela usa `number`, `title`, `eventDate`, `unitName`, `supplierName`, `itemCount`, `totalAmount` e `status` (pelo número do status).
 
 `pendingMyApproval=true` traz: na etapa CECO, os pedidos das equipes do usuário criados por outras pessoas (para o gestor, todos, inclusive os próprios); na etapa do fornecedor, os do fornecedor do usuário. As aprovações em nome do fornecedor não entram, por serem exceção. A ordem padrão é a data do evento, da mais distante no futuro para a mais antiga, com os pedidos sem data no início.
+
+#### 12.2.1 PDF do pedido
+
+Gerado na hora por `OrderPdfDocument` (PDFsharp/MigraDoc 6.2.4), em A4:
+
+- Cabeçalho com o logo, "Coffee Break" e a etiqueta do status, nas cores da tela (15.2).
+- Número e data de criação; unidade e local com endereço; equipe e fornecedor; data e horário do evento.
+- Itens numerados com dois dígitos, em ordem de nome do produto: descrição (o nome), preço unitário, quantidade, total e total geral.
+- Rodapé com página, número do pedido e data de emissão.
+
+Valores e datas saem em `pt-BR`, no fuso `CoffeeBreak:TimeZone`. O logo vai embutido no assembly; a fonte é a **Consolas instalada no Windows**.
 
 ### 12.3 DTOs do pedido
 
@@ -968,7 +984,7 @@ public class OrderRequest
 }
 ```
 
-`OrderShort`: `id`, `number`, `title`, `status`, `eventDate`, `eventStartTime`, `unitName`, `teamName`, `supplierName`, `totalAmount`, `createdByName`, `createdAt`.
+`OrderShort`: `id`, `number`, `title`, `status`, `eventDate`, `eventStartTime`, `unitName`, `teamName`, `supplierName`, `itemCount` (linhas de produto, não a soma das quantidades), `totalAmount`, `createdByName`, `createdAt`.
 
 `OrderResponse`, além disso: todos os campos editáveis com os nomes relacionados, o endereço do local, `items`, `issues` (problemas que impedem a submissão ou, no pendente, a aprovação), `allowedActions` e `version`.
 
@@ -1092,7 +1108,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 | Locais de evento | Nome, unidade, cidade, UF, capacidade | Endereço completo e capacidade; filtro por unidade | Novo, editar, excluir |
 | Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor | Novo, editar, excluir |
 | Feriados (Administração) | Data, nome, situação | Data, nome, ativo | Novo, editar, excluir |
-| Pedidos | Número, título, evento, unidade, fornecedor, total, status | Ver 15.2 | Conforme `allowedActions` |
+| Pedidos | Número, título, evento, unidade, fornecedor, itens, total, status | Ver 15.2 | Conforme `allowedActions` |
 
 ### 15.1 Comportamentos comuns
 
@@ -1104,7 +1120,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 
 ### 15.2 Pedidos
 
-**Listagem.** Busca por número ou título, filtro por status, "Aguardando minha aprovação" e ordenação clicando no título das sete colunas (▲▼). Sem ordenação escolhida: pedidos sem data primeiro, depois do evento mais distante para o mais antigo.
+**Listagem.** Busca por número ou título, filtro por status, "Aguardando minha aprovação" e ordenação clicando no título das oito colunas (▲▼). Sem ordenação escolhida: pedidos sem data primeiro, depois do evento mais distante para o mais antigo.
 
 **Rascunho.**
 
@@ -1113,17 +1129,31 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 3. Título, descrição, unidade, equipe, local (com o endereço), fornecedor, data e hora.
 4. Na mesma linha, participantes e, somente leitura, valor total, quantidade de itens e data de criação.
 5. Uma linha de botões: **Salvar ▼**, **Adicionar item** (só com o fornecedor salvo), **Mais ▼** e **Voltar**. O menu **Mais** reúne **Enviar para aprovação**, **Cancelar** e **Clonar**, conforme o permitido.
-6. Itens: produto, quantidade, máximo, preço estimado, total e total geral, com Editar e Remover.
+6. Itens: número, produto, quantidade, máximo, preço estimado, total e total geral, com Editar e Remover.
 7. Histórico, quando houver.
 
-**Fora do rascunho** (ou rascunho que o usuário não pode alterar): botões no topo, ao lado do número — **Aprovar**, **Confirmar recebimento**, **Rejeitar**, **Cancelar**, **Clonar** e **Voltar** —, detalhes do pedido com o **Histórico de aprovação** ao lado, e os itens abaixo.
+**Fora do rascunho** (ou rascunho que o usuário não pode alterar): botões no topo, ao lado do número — **Aprovar**, **Confirmar recebimento**, **Rejeitar**, **Cancelar**, **Clonar**, **Baixar PDF** (se não for rascunho) e **Voltar** —, detalhes do pedido com o **Histórico de aprovação** ao lado, e os itens abaixo.
+
+**Itens da lista.** A primeira coluna numera os itens (01, 02…), em ordem de nome do produto; o número é a posição na lista e pode mudar quando o rascunho ganha ou perde um produto.
+
+**Cores do status**, na listagem, no cabeçalho do pedido e no PDF:
+
+| Status | Fundo | Texto |
+|---|---|---|
+| Rascunho | `#6B7280` | branco |
+| Aguardando CECO | `#F59E0B` | escuro |
+| Aguardando fornecedor | `#EAB308` | escuro |
+| Aprovado | `#16A34A` | escuro |
+| Rejeitado | `#DC2626` | branco |
+| Recebido | `#2563EB` | branco |
+| Cancelado | `#374151` | branco |
 
 **Diálogos.**
 
 | Ação | Diálogo |
 |---|---|
 | Enviar para aprovação, Aprovar, Clonar, Remover item, Trocar fornecedor | Confirmação |
-| Aprovar em nome do fornecedor, Rejeitar, Cancelar | Justificativa obrigatória (10 caracteres ou mais) |
+| Aprovar em nome do fornecedor, Rejeitar, Cancelar | Justificativa obrigatória (10 caracteres ou mais, sem contar espaços nas pontas), com contador abaixo do campo: vermelho enquanto faltar, azul quando bastar; o botão fica desabilitado até lá |
 | Confirmar recebimento | Confirmação com observação opcional |
 
 **Data e hora** usam máscara (`dd/mm/aaaa` e `hh:mm`) e um botão que abre o calendário ou o relógio do navegador. Valor incompleto ou inexistente impede salvar e enviar.
@@ -1148,6 +1178,7 @@ Usam a cadeia existente (`...ServiceAuthorization` → `CacheDecorator` → `Gen
 | Arquivo | Responsabilidade |
 |---|---|
 | `Application/Orders/OrderService.cs` | Autorização de cada operação, quem é gestor, `allowedActions` e e-mails |
+| `Application/Orders/OrderPdfDocument.cs` | Desenho do PDF (logo em `Orders/Assets/`) |
 | `Persistence/Repositories/Orders/OrderRepository.cs` | Status, prazos, validações, histórico, aprovadores possíveis e cancelamento automático |
 | `Persistence/Repositories/Orders/CoffeeBreakScopes.cs` | O que cada usuário enxerga |
 | `Domain/Model/More/OrderRules.cs` | Quantidades, dias úteis, prazo CECO, CNPJ e número |
@@ -1166,7 +1197,8 @@ Usam a cadeia existente (`...ServiceAuthorization` → `CacheDecorator` → `Gen
 | `Pages/authenticated/orders/` | Listagem, formulário, modal de item e campo com máscara |
 | `Pages/authenticated/menu-button/` | Menu **Mais** |
 | `Pages/authenticated/split-button/` | **Salvar ▼** |
-| `Pages/authenticated/reason-dialog/` | Justificativa obrigatória ou observação opcional |
+| `Pages/authenticated/reason-dialog/` | Justificativa obrigatória (com contador) ou observação opcional |
+| `Pages/authenticated/list.css` | Cores do status (as mesmas de `OrderPdfDocument`) |
 | `Pages/authenticated/record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` |
 | `Services/privileges.ts` | Nomes das ações na grade de permissões |
 
@@ -1225,7 +1257,11 @@ Testes de unidade para cálculos (quantidade, dias úteis, CNPJ, número). Teste
 - No rascunho, os botões ficam em uma linha, com o restante no menu **Mais**.
 - Aprovar em nome do fornecedor pede justificativa; confirmar recebimento não exige observação.
 
+**PDF**
+- Rascunho não tem PDF; fora do alcance responde 404.
+
 **Clonagem**
+- Quem cria com escopo Próprio clona nas suas equipes; sem a unidade ao alcance, o botão não aparece.
 - Cria rascunho com novo número, sem histórico, com preços atuais e itens inelegíveis sinalizados.
 
 **Integridade e segurança**
@@ -1299,6 +1335,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 5.0 | Alinhamento ao sistema: perfis e privilégios, endereço no local de evento, fornecedor no sistema, sem migração de dados, contradições resolvidas. |
 | 5.1 | Detalhamento: glossário, diagramas, classes, tabelas, alcance por operação, API e DTOs, listas de seleção, mensagens, e-mails, telas, cálculos com exemplos e testes. |
 | 6.0 | Status Recebido e ação Receber; perfis de fábrica Facilities e CB Recebimento; gestores decidem as duas etapas e cancelam; aprovação em nome do fornecedor; cancelamento automático a 24 horas; menu Mais; rotas próprias, Salvar e fechar, Snackbar e ordenação dos pedidos. |
+| 6.1 | PDF do pedido; coluna de quantidade de itens e numeração dos itens; cores do status; contador da justificativa; Criar com escopo Próprio vale como Equipe; migration com fornecedores e produtos de exemplo. |
 | 5.2 | Cadastro de feriados no cálculo da antecedência; botão Atualizar nas listagens; formulário do pedido com totais, máscara de data e hora, modais de item e botões reunidos; script de dados de exemplo. |
 
 ## 22. Guia rápido: quem pode fazer o quê
@@ -1344,3 +1381,4 @@ Desfazer a migration não devolve o perfil Facilities anterior e falha se o hist
 - Não há recusa de entrega, recebimento parcial nem desfazer o recebimento.
 - Quem é Facilities não conta como aprovador CECO na submissão, mesmo sendo da equipe.
 - O cache é em memória: o sistema supõe uma única instância da API.
+- O PDF usa a Consolas do Windows: hospedar a API em outro sistema exige embutir uma fonte.
