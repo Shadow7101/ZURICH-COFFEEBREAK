@@ -11,6 +11,8 @@ public enum OrderStatus
     PendingSupplierApproval = 3,
     Approved = 5,
     Rejected = 6,
+    /// <summary>A entrega foi confirmada.</summary>
+    Received = 7,
     Cancelled = 9
 }
 

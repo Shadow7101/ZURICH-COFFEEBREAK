@@ -1,16 +1,57 @@
 @if (editing() !== null) {
-  <p class="informacao" role="status">{{ info() }}</p>
+  <p class="aviso" role="alert">{{ notice() }}</p>
   @for (id of [editing()!]; track id) {
-    <app-catalog-form
-      [config]="config"
-      [recordId]="id"
-      (saved)="saved($event)"
-      (cancelled)="editing.set(null)"
-    />
+    @let tabs = !!config.supplierLinks && !!id && canListProducts();
+    @if (tabs) {
+      <div class="abas" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tab() === 'data'"
+          (click)="tab.set('data')"
+        >
+          Dados do fornecedor
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tab() === 'products'"
+          (click)="tab.set('products')"
+        >
+          Produtos
+        </button>
+        <button type="button" class="voltar" (click)="close()">
+          Voltar para fornecedores
+        </button>
+      </div>
+    }
+    <!-- As duas abas ficam montadas: trocar de aba não descarta o que foi digitado. -->
+    <div [hidden]="tab() !== 'data'">
+      <app-catalog-form
+        [config]="config"
+        [recordId]="id"
+        [fixed]="fixed()"
+        [removable]="!!config.supplierLinks && !!id && canDelete()"
+        [removing]="!!id && pending() === id"
+        (removeRequested)="ask({ id, name: $event })"
+        (saving)="notice.set('')"
+        (saved)="saved($event)"
+        (cancelled)="close()"
+      />
+    </div>
+    @if (tabs) {
+      <div [hidden]="tab() !== 'products'">
+        <app-catalog [embedded]="supplierProducts" [fixed]="{ supplierId: id }" />
+      </div>
+    }
   }
 } @else {
   <div class="titulo">
-    <h1>{{ config.title }}</h1>
+    @if (embedded()) {
+      <h2>{{ config.title }}</h2>
+    } @else {
+      <h1>{{ config.title }}</h1>
+    }
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
       @if (canCreate()) {
@@ -45,7 +86,6 @@
     }
   </div>
 
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {

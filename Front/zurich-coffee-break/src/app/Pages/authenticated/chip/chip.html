@@ -1,0 +1,20 @@
+<span class="chip" [attr.data-cor]="color()" [class.ligado]="selected()">
+  @if (selectable()) {
+    <button type="button" class="rotulo" [attr.aria-pressed]="selected()" (click)="toggled.emit()">
+      {{ label() }}
+    </button>
+  } @else {
+    <span class="rotulo">{{ label() }}</span>
+  }
+  @if (removable()) {
+    <button
+      type="button"
+      class="remover"
+      [attr.aria-label]="removeLabel() + ' ' + label()"
+      [title]="removeLabel()"
+      (click)="removed.emit()"
+    >
+      ×
+    </button>
+  }
+</span>

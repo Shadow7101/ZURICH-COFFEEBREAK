@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounce, EMPTY, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
@@ -15,10 +14,14 @@ import {
 } from '../../../Services/orders';
 import { Page } from '../../../Services/users';
 import { OrderForm } from './order-form';
+import { recordUrl } from '../record-url';
 
 const CREATE = 3;
 
-/** Listagem de pedidos. `/orders/:id` abre direto o pedido (link dos e-mails). */
+/**
+ * Listagem de pedidos. O endereço diz o que aparece: `/orders` é a listagem, `/orders/new` um pedido
+ * novo e `/orders/:id` um pedido (também é o link dos e-mails).
+ */
 @Component({
   imports: [OrderForm],
   selector: 'app-orders',
@@ -28,8 +31,8 @@ const CREATE = 3;
 export class OrdersPage {
   private readonly orders = inject(Orders);
   private readonly access = inject(Access);
-  private readonly router = inject(Router);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
 
   protected readonly statuses = ORDER_STATUS;
   protected readonly money = money;
@@ -39,14 +42,23 @@ export class OrdersPage {
     search: '',
     status: '',
     pendingMyApproval: false,
+    sort: '',
+    descending: false,
   });
+  protected readonly columns = [
+    { key: 'number', label: 'Número' },
+    { key: 'title', label: 'Título' },
+    { key: 'eventDate', label: 'Evento' },
+    { key: 'unitName', label: 'Unidade' },
+    { key: 'supplierName', label: 'Fornecedor' },
+    { key: 'totalAmount', label: 'Total' },
+    { key: 'status', label: 'Status' },
+  ] as const;
   protected readonly result = signal<Page<OrderItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly notice = signal('');
   /** `null`: listagem. Vazio: pedido novo. Um id: pedido aberto. */
-  protected readonly editing = signal<string | null>(
-    inject(ActivatedRoute).snapshot.paramMap.get('id'),
-  );
+  protected readonly editing = signal<string | null>(null);
   protected readonly canCreate = computed(
     () =>
       !this.access.data()?.isSupplier &&
@@ -75,7 +87,13 @@ export class OrdersPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.reload.next(0);
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => {
+      this.editing.set(id);
+      if (id === null) {
+        this.reload.next(0);
+      }
+    });
   }
 
   protected statusName(status: number): string {
@@ -88,6 +106,11 @@ export class OrdersPage {
     this.reload.next(delay);
   }
 
+  protected sortBy(sort: OrderQuery['sort']): void {
+    const current = this.query();
+    this.change({ sort, descending: current.sort === sort && !current.descending });
+  }
+
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
@@ -96,12 +119,16 @@ export class OrdersPage {
 
   protected open(id: string): void {
     this.notice.set('');
-    this.editing.set(id);
+    this.url.open('/orders', id);
+  }
+
+  /** Um pedido foi criado ou clonado. */
+  protected opened(id: string): void {
+    // O formulário novo sai do histórico: voltar a ele criaria outro pedido.
+    this.url.open('/orders', id, this.editing() === '');
   }
 
   protected close(): void {
-    this.editing.set(null);
-    this.router.navigateByUrl('/orders');
-    this.reload.next(0);
+    this.url.close('/orders', this.editing() === '');
   }
 }

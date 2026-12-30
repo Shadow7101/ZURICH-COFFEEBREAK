@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { csrfInterceptor } from '../../../Services/csrf-interceptor';
 import { Remember } from './remember';
+import { Snackbar } from '../../../Services/snackbar';
 
 describe('Remember', () => {
   let fixture: ComponentFixture<Remember>;
@@ -128,7 +129,7 @@ describe('Remember', () => {
 
     await click('button.link');
     await answer('/api/auth/forgot-password', {}, 202);
-    expect(text('.informacao')).toContain('novo código');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('novo código');
     expect(boxes()[0].value).toBe('');
   });
 

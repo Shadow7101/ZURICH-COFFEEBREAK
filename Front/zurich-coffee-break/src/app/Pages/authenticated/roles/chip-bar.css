@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.linha,
+.novo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.novo {
+  margin-top: 0.75rem;
+}
+
+.cor,
+.novo input,
+.novo select {
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+.falha {
+  color: var(--cor-erro);
+  margin: 0.5rem 0 0;
+}
+
+.falha:empty {
+  display: none;
+}

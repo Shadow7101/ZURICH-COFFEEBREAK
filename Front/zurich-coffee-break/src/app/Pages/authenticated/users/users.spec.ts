@@ -2,10 +2,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { PROTECTED_USER_ID } from '../../../Services/users';
 import { UsersPage } from './users';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = (id: string, name: string, isActive = true) => ({
   id,
@@ -17,7 +21,7 @@ const item = (id: string, name: string, isActive = true) => ({
 });
 
 describe('Usuários', () => {
-  let fixture: ComponentFixture<UsersPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -37,12 +41,14 @@ describe('Usuários', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('users'), component: UsersPage }]),
         { provide: Auth, useValue: { user: signal({ id: 'eu' }), reload: () => {} } },
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(UsersPage);
+    const harness = await RouterTestingHarness.create('/users');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -53,6 +59,9 @@ describe('Usuários', () => {
   // O carregamento passa por um timer, mesmo sem espera.
   async function settle(ms = 0) {
     await new Promise((resolve) => setTimeout(resolve, ms));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
+    await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
 
@@ -126,7 +135,7 @@ describe('Usuários', () => {
     await settle();
     await answerList([item('ana', 'Ana', false)]);
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi bloqueado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi bloqueado');
     expect(buttons(rows()[0])).toContain('Desbloquear');
   });
 
@@ -150,7 +159,7 @@ describe('Usuários', () => {
     await settle();
     await answerList([item('bia', 'Bia')]);
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Ana foi excluído');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi excluído');
     expect(rows().length).toBe(1);
   });
 
@@ -179,7 +188,8 @@ describe('Usuários', () => {
     expect(page.textContent).toContain('Informe o celular com DDD.');
     await type('#mobilePhone', '(11) 91234-5678');
     await type('#password', 'Inicial@1');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     const call = api.expectOne((r) => r.url === '/api/users' && r.method === 'POST');
     expect(call.request.body).toMatchObject({
@@ -193,7 +203,7 @@ describe('Usuários', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Usuário cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Usuário cadastrado');
   });
 
   function answerOptions() {
@@ -226,7 +236,8 @@ describe('Usuários', () => {
 
     await check('roles', 'vendas');
     await check('units', 'sul');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
     api.expectOne((r) => r.method === 'PUT').flush(null, { status: 204, statusText: 'x' });
 
     const add = api.expectOne('/api/user-roles');
@@ -238,7 +249,7 @@ describe('Usuários', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Alterações salvas');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Alterações salvas');
   });
 
   it('avisa quando o usuário é criado mas um vínculo é recusado', async () => {
@@ -254,7 +265,8 @@ describe('Usuários', () => {
     await type('#position', 'Analista');
     await type('#password', 'Inicial@1');
     await check('roles', 'vendas');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     api.expectOne((r) => r.url === '/api/users' && r.method === 'POST').flush({ id: 'caio' });
     api
@@ -282,7 +294,8 @@ describe('Usuários', () => {
     await settle();
 
     await type('#position', 'Gerente');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     const call = api.expectOne((r) => r.method === 'PUT');
     expect(call.request.body).toMatchObject({
@@ -299,6 +312,8 @@ describe('Usuários', () => {
     );
     await settle();
 
-    expect(page.querySelector('.aviso')?.textContent).toContain('alterado por outra pessoa');
+    expect(page.querySelector('app-user-form .aviso')?.textContent).toContain(
+      'alterado por outra pessoa',
+    );
   });
 });

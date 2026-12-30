@@ -3,7 +3,7 @@
 <p class="aviso" role="alert">{{ notice() }}</p>
 
 @if (ready()) {
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form class="uma-coluna" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="campo">
       <label for="name">Nome</label>
       <input id="name" formControlName="name" maxlength="80" />
@@ -14,7 +14,54 @@
 
     <div class="campo">
       <label for="description">Descrição</label>
-      <input id="description" formControlName="description" maxlength="255" />
+      <textarea
+        id="description"
+        formControlName="description"
+        maxlength="255"
+        rows="4"
+        aria-describedby="description-contador"
+      ></textarea>
+      @let total = form.controls.description.value.length;
+      <small
+        id="description-contador"
+        class="contador"
+        [class.erro]="total >= 255"
+        aria-live="polite"
+      >
+        {{ total }}/255 caracteres{{ total >= 255 ? ' (limite atingido)' : '' }}
+      </small>
+    </div>
+
+    <div class="campo" role="group" aria-labelledby="chips-rotulo">
+      <span id="chips-rotulo" class="rotulo">Chips</span>
+      <div class="chips vinculados">
+        @for (chip of linked(); track chip.id) {
+          <app-chip
+            [label]="chip.name"
+
+            [color]="chip.color"
+            [removable]="true"
+            removeLabel="Retirar o chip"
+            (removed)="unlink(chip)"
+          />
+        } @empty {
+          <small>Nenhum chip neste perfil.</small>
+        }
+      </div>
+      @if (available().length) {
+        <div class="chips disponiveis">
+          <small>Adicionar:</small>
+          @for (chip of available(); track chip.id) {
+            <app-chip
+              [label]="chip.name"
+
+              [color]="chip.color"
+              [selectable]="true"
+              (toggled)="link(chip)"
+            />
+          }
+        </div>
+      }
     </div>
 
     @if (canSetSystem()) {
@@ -25,9 +72,12 @@
     }
 
     <div class="botoes">
-      <button type="submit" class="principal" [disabled]="pending()">
-        {{ pending() ? 'Salvando…' : 'Salvar' }}
-      </button>
+      <app-split-button
+        [label]="pending() ? 'Salvando…' : 'Salvar'"
+        secondaryLabel="Salvar e fechar"
+        [disabled]="pending()"
+        (secondary)="submit(true)"
+      />
       <button type="button" (click)="cancelled.emit()">Cancelar</button>
     </div>
   </form>

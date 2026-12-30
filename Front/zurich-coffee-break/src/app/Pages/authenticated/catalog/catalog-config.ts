@@ -16,7 +16,7 @@ export interface Column {
 export interface Field {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'email' | 'number' | 'select' | 'checkbox' | 'date';
+  type: 'text' | 'textarea' | 'email' | 'number' | 'decimal' | 'select' | 'checkbox' | 'date';
   required?: boolean;
   maxLength?: number;
   min?: number;
@@ -189,7 +189,7 @@ export const PRODUCTS: CatalogConfig = {
       required: true,
       options: '/api/categories',
     },
-    { key: 'unitPrice', label: 'Preço (R$)', type: 'number', required: true, min: 0, step: 0.01 },
+    { key: 'unitPrice', label: 'Preço (R$)', type: 'decimal', required: true, min: 0 },
     {
       key: 'unitOfMeasure',
       label: 'Unidade de medida',

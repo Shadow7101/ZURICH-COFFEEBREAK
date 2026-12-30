@@ -8,6 +8,8 @@ import { errorMessage } from '../../../Services/error-message';
 import { Page, PROTECTED_USER_ID, UserItem, UserQuery, Users } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { UserForm } from './user-form';
+import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -36,6 +38,9 @@ export class UsersPage {
   private readonly auth = inject(Auth);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<UserQuery>({
     page: 1,
@@ -48,7 +53,7 @@ export class UsersPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<Confirmation | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -97,7 +102,8 @@ export class UsersPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   protected search(term: string): void {
@@ -174,7 +180,7 @@ export class UsersPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(request.done);
+          this.snackbar.show(request.done);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (request.removes && page > 1 && this.result()?.items.length === 1) {
@@ -193,28 +199,42 @@ export class UsersPage {
     }
 
     this.notice.set('');
-    this.info.set('');
     this.confirming.set({ ...request, userId: user.id });
   }
 
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    this.url.open('/users', id);
   }
 
-  protected saved(warning: string): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Usuário cadastrado.');
+  protected saved({ id, close, warning }: Saved & { warning: string }): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Usuário cadastrado.');
     this.notice.set(warning);
-    this.editing.set(null);
-    this.load();
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/users', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/users', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<UserQuery>, delay = 0): void {

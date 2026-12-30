@@ -9,6 +9,7 @@ export const ORDER_STATUS = [
   { id: 3, name: 'Aguardando fornecedor' },
   { id: 5, name: 'Aprovado' },
   { id: 6, name: 'Rejeitado' },
+  { id: 7, name: 'Recebido' },
   { id: 9, name: 'Cancelado' },
 ];
 
@@ -18,6 +19,7 @@ export const APPROVAL_ACTIONS: Record<number, string> = {
   3: 'Aprovação do fornecedor',
   4: 'Rejeição',
   5: 'Cancelamento',
+  6: 'Recebimento',
 };
 
 export interface OrderItemView {
@@ -78,6 +80,7 @@ export interface OrderHistory {
   action: number;
   actorName: string;
   reason: string | null;
+  onBehalfOfSupplier: boolean;
   occurredAt: string;
 }
 
@@ -95,6 +98,9 @@ export interface OrderQuery {
   search: string;
   status: string;
   pendingMyApproval: boolean;
+  /** Campo do item. Vazio: ordem padrão da API (sem data primeiro, depois os eventos mais distantes). */
+  sort: '' | 'number' | 'title' | 'eventDate' | 'unitName' | 'supplierName' | 'totalAmount' | 'status';
+  descending: boolean;
 }
 
 export const money = (value: number) =>
@@ -107,7 +113,7 @@ export const shortDate = (value: string | null) => value?.split('-').reverse().j
 export class Orders {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, status, pendingMyApproval }: OrderQuery): Observable<Page<OrderItem>> {
+  list({ page, search, status, pendingMyApproval, sort, descending }: OrderQuery): Observable<Page<OrderItem>> {
     let params = new HttpParams({ fromObject: { page } });
     if (search.trim()) {
       params = params.set('search', search.trim());
@@ -117,6 +123,9 @@ export class Orders {
     }
     if (pendingMyApproval) {
       params = params.set('pendingMyApproval', true);
+    }
+    if (sort) {
+      params = params.set('sort', sort).set('descending', descending);
     }
     return this.http.get<Page<OrderItem>>('/api/orders', { params });
   }

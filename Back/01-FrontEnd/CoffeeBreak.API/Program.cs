@@ -19,6 +19,7 @@ builder.Services.AddSessionAuthentication();
 builder.Services.AddHostedService<SessionCleanup>();
 
 // ---------- Coffee Break ----------
+builder.Services.AddHostedService<ExpiredOrdersCancellation>();
 builder.Services.AddSingleton(builder.Configuration.GetSection(CoffeeBreakSettings.SectionName).Get<CoffeeBreakSettings>() ?? new CoffeeBreakSettings());
 
 // ---------- E-mail ----------

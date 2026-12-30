@@ -20,6 +20,7 @@ public interface ICoffeeBreakAccess
 {
     /// <summary>Usuário vinculado a algum fornecedor (externo).</summary>
     Task<bool> IsSupplierUser(Guid userId, CancellationToken cancellationToken);
+    Task<bool> IsFacilities(Guid userId, CancellationToken cancellationToken);
     Task<bool> IsLinkedToSupplier(Guid userId, Guid supplierId, CancellationToken cancellationToken);
     Task<bool> SupplierInScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken);
     Task<bool> ProductInScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken);

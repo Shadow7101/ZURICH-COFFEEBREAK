@@ -1,5 +1,13 @@
 @if (editing() !== null) {
-  <app-state-form [stateId]="editing()!" (saved)="saved()" (cancelled)="editing.set(null)" />
+  <p class="aviso" role="alert">{{ notice() }}</p>
+  @for (key of [editing() + ':' + revision()]; track key) {
+    <app-state-form
+      [stateId]="editing()!"
+      (saving)="notice.set('')"
+      (saved)="saved($event)"
+      (cancelled)="close()"
+    />
+  }
 } @else {
   <div class="titulo">
     <h1>Estados</h1>
@@ -35,7 +43,6 @@
     </select>
   </div>
 
-  <p class="informacao" role="status">{{ info() }}</p>
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {

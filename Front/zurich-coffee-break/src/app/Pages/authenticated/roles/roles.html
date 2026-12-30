@@ -1,5 +1,13 @@
 @if (editing() !== null) {
-  <app-role-form [roleId]="editing()!" (saved)="saved()" (cancelled)="editing.set(null)" />
+  <p class="aviso" role="alert">{{ notice() }}</p>
+  @for (key of [editing() + ':' + revision()]; track key) {
+    <app-role-form
+      [roleId]="editing()!"
+      (saving)="notice.set('')"
+      (saved)="saved($event)"
+      (cancelled)="close()"
+    />
+  }
 } @else {
   <div class="titulo">
     <h1>Perfis</h1>
@@ -15,13 +23,22 @@
     type="search"
     class="busca"
     aria-label="Buscar perfis"
-    placeholder="Buscar por nome"
+    placeholder="Buscar por nome ou descrição"
     maxlength="100"
     [value]="query().search"
     (input)="search($any($event.target).value)"
   />
 
-  <p class="informacao" role="status">{{ info() }}</p>
+  <app-chip-bar
+    [selected]="query().roleTagIds ?? []"
+    [canCreate]="canCreate()"
+    [canEdit]="canEdit()"
+    [canDelete]="canDelete()"
+    (selectedChange)="filterByChips($event)"
+    (deleted)="chipDeleted($event)"
+    (recolored)="refresh()"
+  />
+
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {
@@ -47,6 +64,7 @@
                 </button>
               </th>
             }
+            <th>Chips</th>
             <th>Criado por</th>
             <th><span class="oculto">Ações</span></th>
           </tr>
@@ -55,7 +73,15 @@
           @for (role of page.items; track role.id) {
             <tr>
               <td>{{ role.name }}</td>
+              <td>{{ role.description }}</td>
               <td>{{ role.createdAt + 'Z' | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <div class="chips">
+                  @for (tag of role.tags; track tag.id) {
+                    <app-chip [label]="tag.name" [color]="tag.color" />
+                  }
+                </div>
+              </td>
               <td>{{ role.createdByName }}</td>
               <td class="acoes">
                 @if (canEdit() && !isAdministratorRole(role)) {
@@ -75,7 +101,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="suave">Nenhum perfil encontrado.</td>
+              <td colspan="6" class="suave">Nenhum perfil encontrado.</td>
             </tr>
           }
         </tbody>

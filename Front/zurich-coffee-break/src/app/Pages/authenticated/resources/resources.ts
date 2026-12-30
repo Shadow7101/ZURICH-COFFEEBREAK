@@ -9,6 +9,8 @@ import { ResourceItem, ResourceQuery, Resources } from '../../../Services/resour
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ResourceForm } from './resource-form';
+import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -26,6 +28,9 @@ export class ResourcesPage {
   private readonly access = inject(Access);
   private readonly modules = inject(Modules);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<ResourceQuery>({
     page: 1,
@@ -39,7 +44,7 @@ export class ResourcesPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<ResourceItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -91,7 +96,8 @@ export class ResourcesPage {
       .list({ page: 1, pageSize: 100, search: '', sort: 'displayOrder', descending: false })
       .pipe(catchError(() => EMPTY))
       .subscribe((page) => this.moduleOptions.set(page.items));
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   /** Recursos do sistema sustentam as permissões: só o Administrador os altera. */
@@ -121,7 +127,6 @@ export class ResourcesPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(resource);
   }
 
@@ -133,7 +138,7 @@ export class ResourcesPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${resource.name} foi excluído.`);
+          this.snackbar.show(`${resource.name} foi excluído.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -151,21 +156,36 @@ export class ResourcesPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    this.url.open('/resources', id);
   }
 
-  protected saved(): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Recurso cadastrado.');
-    this.editing.set(null);
-    this.load();
+  protected saved({ id, close }: Saved): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Recurso cadastrado.');
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/resources', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
     this.access.reload(); // o recurso pode aparecer no menu
+  }
+
+  protected close(): void {
+    this.url.close('/resources', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<ResourceQuery>, delay = 0): void {

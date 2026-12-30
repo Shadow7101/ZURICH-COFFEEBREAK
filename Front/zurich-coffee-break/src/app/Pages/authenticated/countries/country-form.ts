@@ -4,12 +4,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { finalize } from 'rxjs';
 import { errorMessage } from '../../../Services/error-message';
 import { Countries } from '../../../Services/countries';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 type Field = 'id' | 'name' | 'code';
 
 /** Cadastro e alteração. Os limites acompanham os do CountryRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-country-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './country-form.html',
@@ -20,7 +22,9 @@ export class CountryForm implements OnInit {
 
   /** Zero para um cadastro novo. */
   readonly countryId = input(0);
-  readonly saved = output<void>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  readonly saved = output<Saved<number>>();
   readonly cancelled = output<void>();
 
   protected readonly form = this.formBuilder.group({
@@ -58,7 +62,7 @@ export class CountryForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -73,9 +77,10 @@ export class CountryForm implements OnInit {
     const call = id ? this.countries.update(id, data) : this.countries.create(data);
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => this.saved.emit(),
+      next: () => this.saved.emit({ id: data.id, close }),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

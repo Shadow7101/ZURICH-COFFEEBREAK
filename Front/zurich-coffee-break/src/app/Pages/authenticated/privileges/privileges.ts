@@ -1,19 +1,24 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { concat, finalize, forkJoin, Observable, toArray } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
 import { ACTIONS, Privileges, SCOPES } from '../../../Services/privileges';
 import { ResourceItem, Resources } from '../../../Services/resources';
 import { ADMINISTRATOR_ROLE_ID, RoleItem, RolePrivilege, Roles } from '../../../Services/roles';
+import { SplitButton } from '../split-button/split-button';
+import { Snackbar } from '../../../Services/snackbar';
 
 const CREATE = 3;
 const UPDATE = 4;
 const DELETE = 5;
 const APPROVE = 6;
+const RECEIVE = 7;
 
 /** Permissões de um perfil: recursos nas linhas, ações nas colunas e o escopo em cada célula. */
 @Component({
+  imports: [SplitButton],
   selector: 'app-privileges',
   styleUrls: ['../content.css', '../list.css', './privileges.css'],
   templateUrl: './privileges.html',
@@ -23,6 +28,7 @@ export class PrivilegesPage {
   private readonly resources = inject(Resources);
   private readonly privileges = inject(Privileges);
   private readonly access = inject(Access);
+  private readonly router = inject(Router);
 
   protected readonly actions = ACTIONS;
   protected readonly scopes = SCOPES;
@@ -43,7 +49,7 @@ export class PrivilegesPage {
   protected readonly loading = signal(false);
   protected readonly pending = signal(false);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
 
   /** O que está gravado e o que foi escolhido na tela, por recurso e ação. */
   private readonly saved = signal(new Map<string, RolePrivilege>());
@@ -87,7 +93,6 @@ export class PrivilegesPage {
   protected select(roleId: string): void {
     this.roleId.set(roleId);
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
@@ -105,15 +110,14 @@ export class PrivilegesPage {
     const exists = this.saved().has(`${resourceId}|${actionId}`);
     return (
       this.pending() ||
-      // Aprovar só existe nos pedidos.
-      (actionId === APPROVE && !this.rows().some((r) => r.id === resourceId && r.url === '/orders')) ||
+      // Aprovar e receber só existem nos pedidos.
+      ((actionId === APPROVE || actionId === RECEIVE) && !this.rows().some((r) => r.id === resourceId && r.url === '/orders')) ||
       (exists ? !this.mine().has(UPDATE) && !this.mine().has(DELETE) : !this.mine().has(CREATE))
     );
   }
 
   protected choose(resourceId: string, actionId: number, scopeId: number): void {
     const key = `${resourceId}|${actionId}`;
-    this.info.set('');
     this.chosen.update((current) => {
       const next = new Map(current);
       if (scopeId === (this.saved().get(key)?.scopeId ?? 0)) {
@@ -130,7 +134,8 @@ export class PrivilegesPage {
     this.notice.set('');
   }
 
-  protected save(): void {
+  /** `close`: sai da tela depois de gravar. */
+  protected save(close = false): void {
     if (this.pending() || !this.changes()) {
       return;
     }
@@ -158,9 +163,13 @@ export class PrivilegesPage {
       )
       .subscribe({
         next: () => {
-          this.info.set('Permissões salvas.');
-          this.load();
           this.access.reload(); // o perfil alterado pode ser o do próprio usuário
+          this.snackbar.show('Permissões salvas.');
+          if (close) {
+            void this.router.navigateByUrl('/home');
+            return;
+          }
+          this.load();
         },
         error: (error: HttpErrorResponse) => {
           this.notice.set(`${errorMessage(error)} Parte das alterações pode ter sido gravada.`);

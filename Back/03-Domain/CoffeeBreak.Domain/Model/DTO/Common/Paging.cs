@@ -45,6 +45,9 @@ public record ListQuery(int Page = 1, int PageSize = PageRequest.DefaultPageSize
     /// <summary>Filtros próprios das listagens do Coffee Break.</summary>
     public CatalogFilter? Filter { get; init; }
 
+    /// <summary>Restringe os perfis aos que têm alguma destas tags.</summary>
+    public IReadOnlyList<Guid>? RoleTagIds { get; init; }
+
     public string? Sort { get; init; }
     public bool Descending { get; init; }
 

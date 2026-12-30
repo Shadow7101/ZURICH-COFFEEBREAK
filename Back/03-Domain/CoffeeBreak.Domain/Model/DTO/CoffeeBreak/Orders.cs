@@ -128,6 +128,7 @@ public class OrderHistoryItem
     public OrderStatus ToStatus { get; set; }
     public string ActorName { get; set; } = string.Empty;
     public string? Reason { get; set; }
+    public bool OnBehalfOfSupplier { get; set; }
     public DateTime OccurredAt { get; set; }
 }
 

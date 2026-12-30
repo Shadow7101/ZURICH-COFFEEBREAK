@@ -2,9 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { ResourcesPage } from './resources';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = (id: string, name: string, isSystem = false) => ({
   id,
@@ -18,7 +22,7 @@ const item = (id: string, name: string, isSystem = false) => ({
 const items = [item('users', 'Usuários', true), item('pedidos', 'Pedidos')];
 
 describe('Recursos', () => {
-  let fixture: ComponentFixture<ResourcesPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
   const reload = vi.fn();
@@ -38,11 +42,13 @@ describe('Recursos', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('resources'), component: ResourcesPage }]),
         { provide: Access, useValue: { data: signal(access), reload } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ResourcesPage);
+    const harness = await RouterTestingHarness.create('/resources');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -55,6 +61,9 @@ describe('Recursos', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -136,7 +145,7 @@ describe('Recursos', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Pedidos foi excluído');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Pedidos foi excluído');
   });
 
   it('cadastra um recurso e atualiza o menu', async () => {
@@ -152,7 +161,8 @@ describe('Recursos', () => {
 
     await set('#url', '/cardapio');
     await set('#moduleId', 'Administração');
-    await click(page.querySelector('button[type="submit"]'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toMatchObject({

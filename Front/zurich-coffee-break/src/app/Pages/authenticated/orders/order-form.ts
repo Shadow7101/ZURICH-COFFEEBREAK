@@ -17,11 +17,14 @@ import {
   shortDate,
 } from '../../../Services/orders';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { MenuButton, MenuOption } from '../menu-button/menu-button';
 import { ReasonDialog } from '../reason-dialog/reason-dialog';
+import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
+import { Snackbar } from '../../../Services/snackbar';
 
-type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
+type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 'clone' | null;
 
 /** Um pedido: edição do rascunho, itens, decisões e histórico. */
 @Component({
@@ -32,6 +35,8 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
     ReasonDialog,
     ItemDialog,
     MaskedField,
+    SplitButton,
+    MenuButton,
   ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
@@ -44,6 +49,95 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | null;
     }
     .lado-a-lado .campo {
       flex: 1 1 7rem;
+    }
+    .titulo .comandos {
+      flex-wrap: wrap;
+    }
+    /* Detalhes em 2/3 e histórico em 1/3; em telas estreitas, um sob o outro. */
+    .resumo {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 60rem) {
+      .resumo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .cartao {
+      padding: 1.5rem;
+      background: var(--cor-cartao);
+      border-radius: 0.375rem;
+      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+    }
+    .cartao h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.125rem;
+    }
+    .cartao p {
+      margin: 0;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+      gap: 1.25rem;
+      margin: 1.25rem 0 0;
+    }
+    dt {
+      font-size: 0.8125rem;
+      color: var(--cor-texto-suave);
+    }
+    dd {
+      margin: 0.125rem 0 0;
+      font-weight: 500;
+    }
+    dd.suave {
+      font-size: 0.875rem;
+      font-weight: 400;
+    }
+    .destaque {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .largo {
+      grid-column: span 2;
+    }
+    .inteiro {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 30rem) {
+      .largo {
+        grid-column: auto;
+      }
+    }
+    .linha-do-tempo {
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .linha-do-tempo li {
+      position: relative;
+      display: grid;
+      padding: 0 0 1.25rem 1.5rem;
+    }
+    .linha-do-tempo li::before {
+      position: absolute;
+      top: 0.35rem;
+      left: 0;
+      width: 0.625rem;
+      height: 0.625rem;
+      content: '';
+      background: var(--cor-primaria);
+      border-radius: 50%;
+    }
+    .linha-do-tempo li:not(:last-child)::after {
+      position: absolute;
+      top: 1.2rem;
+      bottom: 0.1rem;
+      left: 0.28rem;
+      width: 1px;
+      content: '';
+      background: var(--cor-borda);
     }
     input[readonly] {
       background: var(--cor-fundo);
@@ -101,7 +195,7 @@ export class OrderForm implements OnInit {
   protected readonly itemDialog = signal<{ item: OrderItemView | null } | null>(null);
   protected readonly removing = signal<OrderItemView | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
 
   ngOnInit(): void {
     const id = this.orderId();
@@ -119,6 +213,20 @@ export class OrderForm implements OnInit {
 
   protected editable(): boolean {
     return !this.orderId() || this.can('edit');
+  }
+
+  /** Ações do menu "Mais" do rascunho: só as que o usuário pode usar. */
+  protected moreOptions(): MenuOption[] {
+    const options: (MenuOption & { id: NonNullable<Ask> })[] = [
+      { id: 'submit', label: 'Enviar para aprovação' },
+      { id: 'cancel', label: 'Cancelar', danger: true },
+      { id: 'clone', label: 'Clonar' },
+    ];
+    return options.filter((option) => this.can(option.id));
+  }
+
+  protected ask(action: string): void {
+    this.asking.set(action as Ask);
   }
 
   protected statusName(status: number): string {
@@ -170,17 +278,22 @@ export class OrderForm implements OnInit {
     this.asking.set(null);
     const id = this.orderId();
     if (!id) {
-      this.run(this.orders.create(this.data()), (result) =>
-        this.closeAfterSave ? this.closed.emit() : this.opened.emit(result.id),
-      );
+      this.run(this.orders.create(this.data()), (result) => {
+        this.snackbar.show('Pedido criado.');
+        if (this.closeAfterSave) {
+          this.closed.emit();
+        } else {
+          this.opened.emit(result.id);
+        }
+      });
       return;
     }
     this.run(this.orders.update(id, this.data()), () => {
+      this.snackbar.show('Rascunho salvo.');
       if (this.closeAfterSave) {
         this.closed.emit();
         return;
       }
-      this.info.set('Rascunho salvo.');
       this.load(id);
     });
   }
@@ -203,33 +316,39 @@ export class OrderForm implements OnInit {
     this.run(
       saved.pipe(switchMap((version) => this.orders.act(id, 'submit', version))),
       () => {
-        this.info.set('Pedido enviado para aprovação.');
+        this.snackbar.show('Pedido enviado para aprovação.');
         this.load(id);
       },
       () => this.load(id),
     );
   }
 
-  protected decide(action: 'approve' | 'reject' | 'cancel', reason?: string): void {
+  protected decide(action: 'approve' | 'reject' | 'receive' | 'cancel', reason?: string): void {
     this.asking.set(null);
     const id = this.orderId();
     this.run(this.orders.act(id, action, this.order()!.version, reason), () => {
-      this.info.set(
-        { approve: 'Pedido aprovado.', reject: 'Pedido rejeitado.', cancel: 'Pedido cancelado.' }[
-          action
-        ],
+      this.snackbar.show(
+        {
+          approve: 'Pedido aprovado.',
+          reject: 'Pedido rejeitado.',
+          receive: 'Recebimento confirmado.',
+          cancel: 'Pedido cancelado.',
+        }[action],
       );
       this.load(id);
     });
   }
 
   protected clone(): void {
-    this.run(this.orders.clone(this.orderId()), (result) => this.opened.emit(result.id));
+    this.asking.set(null);
+    this.run(this.orders.clone(this.orderId()), (result) => {
+      this.snackbar.show('Pedido clonado.');
+      this.opened.emit(result.id);
+    });
   }
 
   protected openItem(item: OrderItemView | null): void {
     this.notice.set('');
-    this.info.set('');
     this.itemDialog.set({ item });
   }
 
@@ -251,20 +370,21 @@ export class OrderForm implements OnInit {
     this.run(call, (order) => {
       this.order.set(order);
       this.itemDialog.set(null);
+      this.snackbar.show(item ? 'Item atualizado.' : 'Item adicionado.');
     });
   }
 
   protected askRemove(item: OrderItemView): void {
     this.notice.set('');
-    this.info.set('');
     this.removing.set(item);
   }
 
   protected removeItem(item: OrderItemView): void {
     this.removing.set(null);
-    this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) =>
-      this.order.set(order),
-    );
+    this.run(this.orders.removeItem(this.orderId(), item.id, this.order()!.version), (order) => {
+      this.order.set(order);
+      this.snackbar.show('Item removido.');
+    });
   }
 
   private data(): OrderData {
@@ -288,7 +408,6 @@ export class OrderForm implements OnInit {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
       next,

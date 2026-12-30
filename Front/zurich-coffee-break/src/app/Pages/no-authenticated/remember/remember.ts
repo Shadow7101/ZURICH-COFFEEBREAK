@@ -8,6 +8,7 @@ import { errorMessage } from '../../../Services/error-message';
 import { passwordPolicy } from '../../../Services/password-policy';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { CodeInput } from '../code-input/code-input';
+import { Snackbar } from '../../../Services/snackbar';
 
 type Step = 'email' | 'code' | 'password' | 'done';
 
@@ -39,7 +40,7 @@ export class Remember {
   protected readonly showPassword = signal(false);
   protected readonly pending = signal(false);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
 
   private get email(): string {
     return this.emailForm.getRawValue().email.trim();
@@ -70,7 +71,7 @@ export class Remember {
   protected resendCode(): void {
     this.run(this.auth.forgotPassword(this.email), () => {
       this.code.set('');
-      this.info.set('Pedimos um novo código. O anterior deixou de valer.');
+      this.snackbar.show('Pedimos um novo código. O anterior deixou de valer.', 'info');
     });
   }
 
@@ -118,7 +119,6 @@ export class Remember {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
       next: success,

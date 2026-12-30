@@ -9,6 +9,8 @@ import { StateItem, StateQuery, States } from '../../../Services/states';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StateForm } from './state-form';
+import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -26,6 +28,9 @@ export class StatesPage {
   private readonly access = inject(Access);
   private readonly locations = inject(Locations);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<StateQuery>({
     page: 1,
@@ -39,7 +44,7 @@ export class StatesPage {
   protected readonly pending = signal<number | null>(null);
   protected readonly confirming = signal<StateItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Zero: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<number | null>(null);
 
@@ -90,7 +95,8 @@ export class StatesPage {
       next: (countries) => this.countries.set(countries),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id === null ? null : Number(id) || 0));
   }
 
   protected search(term: string): void {
@@ -115,7 +121,6 @@ export class StatesPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(state);
   }
 
@@ -127,7 +132,7 @@ export class StatesPage {
       .pipe(finalize(() => this.pending.set(null)))
       .subscribe({
         next: () => {
-          this.info.set(`${state.name} foi excluído.`);
+          this.snackbar.show(`${state.name} foi excluído.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -144,20 +149,35 @@ export class StatesPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: number): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    this.url.open('/states', id);
   }
 
-  protected saved(): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Estado cadastrado.');
-    this.editing.set(null);
-    this.load();
+  protected saved({ id, close }: Saved<number>): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Estado cadastrado.');
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/states', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/states', this.editing() === 0);
+  }
+
+  private show(id: number | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<StateQuery>, delay = 0): void {

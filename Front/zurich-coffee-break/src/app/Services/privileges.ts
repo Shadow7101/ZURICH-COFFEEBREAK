@@ -18,6 +18,7 @@ export const ACTIONS = [
   { id: 4, name: 'Alterar' },
   { id: 5, name: 'Excluir' },
   { id: 6, name: 'Aprovar' },
+  { id: 7, name: 'Receber' },
 ];
 
 export const SCOPES = [

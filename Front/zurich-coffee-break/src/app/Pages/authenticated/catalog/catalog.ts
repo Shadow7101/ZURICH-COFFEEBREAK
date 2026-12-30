@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, debounce, EMPTY, finalize, of, Subject, switchMap, tap, timer } from 'rxjs';
@@ -8,31 +8,60 @@ import { Catalog, Row } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { CatalogConfig, Column, Option } from './catalog-config';
+import { CatalogConfig, Column, Option, PRODUCTS } from './catalog-config';
 import { CatalogForm } from './catalog-form';
+import { recordUrl } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
+const LIST = 1;
 const READ = 2;
 const CREATE = 3;
 const UPDATE = 4;
 const DELETE = 5;
 
-/** Listagem dos cadastros de tela única, configurada pela rota. */
+/** Os produtos dentro do fornecedor: sem o filtro e a coluna que repetiriam o fornecedor. */
+const SUPPLIER_PRODUCTS: CatalogConfig = {
+  ...PRODUCTS,
+  filters: [],
+  columns: PRODUCTS.columns.filter((column) => column.key !== 'supplierName'),
+};
+
+/**
+ * Listagem dos cadastros de tela única, configurada pela rota. Também se usa dentro de si mesma,
+ * na aba de produtos do fornecedor.
+ */
 @Component({
   imports: [ConfirmDialog, CatalogForm],
   selector: 'app-catalog',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './catalog.html',
 })
-export class CatalogPage {
+export class CatalogPage implements OnInit {
   private readonly catalog = inject(Catalog);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
-  protected readonly config = inject(ActivatedRoute).snapshot.data['config'] as CatalogConfig;
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly url = recordUrl();
+
+  /** Cadastro mostrado dentro de outro; sem ele, vale o da rota. */
+  readonly embedded = input<CatalogConfig>();
+  /** Valores impostos pelo cadastro de fora: filtram a lista e preenchem o formulário. */
+  readonly fixed = input<Record<string, string>>({});
+  protected config!: CatalogConfig;
+
+  protected readonly supplierProducts = SUPPLIER_PRODUCTS;
+  protected readonly tab = signal<'data' | 'products'>('data');
+  protected readonly canListProducts = computed(
+    () =>
+      !!this.access
+        .data()
+        ?.permissions.some((p) => p.url === PRODUCTS.url && p.securityActionId === LIST),
+  );
 
   protected readonly query = signal<Record<string, string | number | boolean>>({
     page: 1,
     search: '',
-    sort: this.config.sort ?? 'name',
     descending: false,
   });
   protected readonly result = signal<Page<Row> | null>(null);
@@ -41,7 +70,7 @@ export class CatalogPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<Row | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -61,7 +90,13 @@ export class CatalogPage {
   );
   protected readonly canDelete = computed(() => this.actions().has(DELETE));
 
-  constructor() {
+  ngOnInit(): void {
+    this.config = this.embedded() ?? (this.route.snapshot.data['config'] as CatalogConfig);
+    this.query.update((query) => ({
+      ...query,
+      ...this.fixed(),
+      sort: this.config.sort ?? 'name',
+    }));
     this.reload
       .pipe(
         tap(() => this.loading.set(true)),
@@ -75,7 +110,7 @@ export class CatalogPage {
             }),
           ),
         ),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
         this.result.set(result);
@@ -89,7 +124,11 @@ export class CatalogPage {
           this.filterOptions.update((all) => ({ ...all, [filter.param]: options })),
         );
     }
-    this.load();
+    if (this.embedded()) {
+      this.load();
+    } else {
+      this.url.watch((id) => this.show(id));
+    }
   }
 
   protected display(row: Row, column: Column): string {
@@ -126,27 +165,43 @@ export class CatalogPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    if (this.embedded()) {
+      this.show(id);
+    } else {
+      this.url.open(this.config.url, id);
+    }
   }
 
-  protected saved(id: string): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Cadastro concluído.');
-    // O fornecedor novo continua aberto para receber unidades e usuários.
-    this.editing.set(this.config.supplierLinks && !this.editing() ? id : null);
-    this.load();
+  protected close(): void {
+    if (this.embedded()) {
+      this.show(null);
+    } else {
+      this.url.close(this.config.url, this.editing() === '');
+    }
+  }
+
+  protected saved({ id, close }: { id: string; close: boolean }): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Cadastro concluído.');
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      if (this.embedded()) {
+        this.show(id);
+      } else {
+        this.url.open(this.config.url, id, true);
+      }
+    }
   }
 
   protected ask(row: Row): void {
     if (!this.pending()) {
       this.notice.set('');
-      this.info.set('');
       this.confirming.set(row);
     }
   }
@@ -159,9 +214,20 @@ export class CatalogPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${row['name']}: excluído.`);
+          this.snackbar.show(`${row['name']}: excluído.`);
           const page = Number(this.query()['page']);
-          if (page > 1 && this.result()?.items.length === 1) {
+          const emptied = page > 1 && this.result()?.items.length === 1;
+          if (this.editing() !== null) {
+            // Excluído pela edição: volta à listagem, sem deixar o registro no histórico.
+            if (emptied) {
+              this.query.update((query) => ({ ...query, page: page - 1 }));
+            }
+            if (this.embedded()) {
+              this.show(null);
+            } else {
+              this.url.close(this.config.url, true);
+            }
+          } else if (emptied) {
             this.goTo(page - 1);
           } else {
             this.load();
@@ -169,6 +235,14 @@ export class CatalogPage {
         },
         error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
       });
+  }
+
+  private show(id: string | null): void {
+    this.tab.set('data');
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Record<string, string | number | boolean>, delay = 0): void {

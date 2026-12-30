@@ -31,6 +31,7 @@ using CoffeeBreak.Domain.Model.DTO.Security.PrivilegesDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.ResourcesDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.ScopesDTO;
 using CoffeeBreak.Domain.Model.DTO.Security.SecurityActionsDTO;
+using CoffeeBreak.Domain.Model.DTO.Users.RoleTagsDTO;
 using CoffeeBreak.Domain.Model.DTO.Users.RolesDTO;
 using CoffeeBreak.Domain.Model.DTO.Users.UserRolesDTO;
 using CoffeeBreak.Domain.Model.DTO.Users.UserTeamsDTO;
@@ -108,6 +109,10 @@ public static class DependencyInjection
         services.AddScoped<IRolesRepository, RoleRepository>();
         services.AddCrud<RoleRequest, RoleResponse, RoleShort, Guid, RolesServiceAuthorization>(
             sp => sp.GetRequiredService<IRolesRepository>());
+
+        services.AddScoped<IRoleTagsRepository, RoleTagsRepository>();
+        services.AddCrud<RoleTagRequest, RoleTagResponse, RoleTagShort, Guid, RoleTagsServiceAuthorization>(
+            sp => sp.GetRequiredService<IRoleTagsRepository>());
 
         services.AddScoped<IUsersRepository, UserRepository>();
         services.AddCrud<UserRequest, UserResponse, UserShort, Guid, UsersServiceAuthorization>(

@@ -2,8 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { UnitsPage } from './units';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = {
   id: 'sul',
@@ -15,7 +19,7 @@ const item = {
 };
 
 describe('Unidades', () => {
-  let fixture: ComponentFixture<UnitsPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -30,11 +34,13 @@ describe('Unidades', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('units'), component: UnitsPage }]),
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(UnitsPage);
+    const harness = await RouterTestingHarness.create('/units');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -44,6 +50,9 @@ describe('Unidades', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -101,7 +110,8 @@ describe('Unidades', () => {
     await set('#name', 'Norte');
     await set('#stateId', 'Paraná');
     await set('#managerId', 'Ana Silva');
-    await click('button[type="submit"]');
+    await click('.seta');
+    await click('.menu button');
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toMatchObject({
@@ -115,7 +125,7 @@ describe('Unidades', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Unidade cadastrada');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Unidade cadastrada');
   });
 
   it('altera devolvendo a versão lida', async () => {
@@ -135,7 +145,8 @@ describe('Unidades', () => {
     await answerOptions();
 
     await set('#city', 'Londrina');
-    await click('button[type="submit"]');
+    await click('.seta');
+    await click('.menu button');
 
     const call = api.expectOne((r) => r.method === 'PUT');
     expect(call.request.body).toMatchObject({
@@ -147,6 +158,48 @@ describe('Unidades', () => {
     call.flush(null, { status: 204, statusText: 'x' });
     await settle();
     await answerList();
+  });
+
+  it('no Salvar, continua no registro novo e passa a usar a versão atual', async () => {
+    await setup();
+    const record = (version: string) => ({
+      name: 'Norte',
+      countryId: 76,
+      stateId: 41,
+      managerId: 'ana',
+      managerName: 'Ana Silva',
+      version,
+    });
+    await click('.principal');
+    await answerOptions();
+    await set('#name', 'Norte');
+    await set('#stateId', 'Paraná');
+
+    await click('button[type="submit"]');
+    api.expectOne((r) => r.method === 'POST').flush({ id: 'norte' });
+    await settle();
+    api.expectOne('/api/units/norte').flush(record('v1'));
+    await answerOptions();
+    expect(TestBed.inject(Router).url).toBe('/units/norte');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Unidade cadastrada');
+
+    await click('button[type="submit"]');
+    const first = api.expectOne((r) => r.method === 'PUT');
+    expect(first.request.body.version).toBe('v1');
+    first.flush(null, { status: 204, statusText: 'x' });
+    await settle();
+    api.expectOne('/api/units/norte').flush(record('v2'));
+    await answerOptions();
+    expect(TestBed.inject(Router).url).toBe('/units/norte');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Alterações salvas');
+
+    await click('button[type="submit"]');
+    const second = api.expectOne((r) => r.method === 'PUT');
+    expect(second.request.body.version).toBe('v2');
+    second.flush(null, { status: 204, statusText: 'x' });
+    await settle();
+    api.expectOne('/api/units/norte').flush(record('v3'));
+    await answerOptions();
   });
 
   it('mostra o motivo quando a API recusa a exclusão', async () => {

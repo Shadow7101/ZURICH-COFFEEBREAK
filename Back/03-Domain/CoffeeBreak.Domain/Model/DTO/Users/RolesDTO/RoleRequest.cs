@@ -15,6 +15,10 @@ public class RoleRequest
     [Required]
     public bool IsSystem { get; set; }
 
+    /// <summary>Tags do perfil. Sem o campo, as atuais são mantidas; lista vazia retira todas.</summary>
+    [MaxLength(20)]
+    public List<Guid>? RoleTagIds { get; set; }
+
     /// <summary>Obrigatória na alteração.</summary>
     public byte[]? Version { get; set; }
 }

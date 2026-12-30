@@ -66,16 +66,10 @@ select:focus-visible {
   border-radius: var(--raio-controle);
 }
 
-.informacao,
-.aviso {
-  color: var(--cor-texto-suave);
-}
-
 .aviso {
   color: var(--cor-erro);
 }
 
-.informacao:empty,
 .aviso:empty {
   display: none;
 }
@@ -154,4 +148,35 @@ td {
 
 .paginacao .suave {
   margin-right: auto;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.abas [role='tab'] {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.abas [aria-selected='true'] {
+  font-weight: 600;
+  border-bottom-color: var(--cor-primaria);
+}
+
+.abas .voltar {
+  margin-bottom: 0.25rem;
+  margin-left: auto;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }

@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { Access } from '../../../Services/access';
 import { ADMINISTRATOR_ROLE_ID } from '../../../Services/roles';
 import { PrivilegesPage } from './privileges';
+import { Snackbar } from '../../../Services/snackbar';
 
 const saved = (action: number, scopeId: number) => ({
   id: `p${action}`,
@@ -130,7 +131,7 @@ describe('Permissões', () => {
     await fixture.whenStable();
     await answerRole();
 
-    expect(page.querySelector('.informacao')!.textContent).toContain('Permissões salvas');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Permissões salvas');
   });
 
   it('para na primeira recusa e mostra o motivo', async () => {

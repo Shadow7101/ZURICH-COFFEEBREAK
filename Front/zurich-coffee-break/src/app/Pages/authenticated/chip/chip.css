@@ -1,0 +1,66 @@
+/* Variante clara: fundo suave e borda na cor. Ligado: preenchido. */
+.chip {
+  --cor: var(--cor-primaria);
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--cor) 70%, var(--cor-texto));
+  background: color-mix(in srgb, var(--cor) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent);
+  border-radius: 1rem;
+}
+
+.chip[data-cor='secondary'] {
+  --cor: #6b7280;
+}
+
+.chip[data-cor='success'] {
+  --cor: #389e0d;
+}
+
+.chip[data-cor='warning'] {
+  --cor: #d46b08;
+}
+
+.chip[data-cor='error'] {
+  --cor: #cf1322;
+}
+
+.chip[data-cor='info'] {
+  --cor: #08979c;
+}
+
+.chip.ligado {
+  color: #fff;
+  background: var(--cor);
+  border-color: var(--cor);
+}
+
+.rotulo {
+  padding: 0.125rem 0.625rem;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: 1px;
+}
+
+.rotulo:has(+ .remover) {
+  padding-right: 0.25rem;
+}
+
+.remover {
+  padding: 0.125rem 0.5rem 0.125rem 0.25rem;
+  font-size: 0.875rem;
+}

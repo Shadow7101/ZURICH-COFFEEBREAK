@@ -7,6 +7,7 @@ import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
 import { PASSWORD_RULE, passwordPolicy } from '../../../Services/password-policy';
 import { AuthLayout } from '../../no-authenticated/auth-layout/auth-layout';
+import { Snackbar } from '../../../Services/snackbar';
 
 /** Troca de senha do usuário logado. Obrigatória enquanto a senha for temporária. */
 @Component({
@@ -16,6 +17,7 @@ import { AuthLayout } from '../../no-authenticated/auth-layout/auth-layout';
   templateUrl: './change-password.html',
 })
 export class ChangePassword {
+  private readonly snackbar = inject(Snackbar);
   protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
@@ -57,7 +59,10 @@ export class ChangePassword {
       .changePassword(current, password)
       .pipe(finalize(() => this.pending.set(false)))
       .subscribe({
-        next: () => this.router.navigate(['/home']),
+        next: () => {
+          this.snackbar.show('Senha alterada.');
+          void this.router.navigate(['/home']);
+        },
         error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
       });
   }

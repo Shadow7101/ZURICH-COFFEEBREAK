@@ -8,6 +8,8 @@ import { UnitItem, UnitQuery, Units } from '../../../Services/units';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { UnitForm } from './unit-form';
+import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -24,6 +26,9 @@ export class UnitsPage {
   private readonly units = inject(Units);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<UnitQuery>({
     page: 1,
@@ -36,7 +41,7 @@ export class UnitsPage {
   protected readonly pending = signal('');
   protected readonly confirming = signal<UnitItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -83,7 +88,8 @@ export class UnitsPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   protected search(term: string): void {
@@ -104,7 +110,6 @@ export class UnitsPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(unit);
   }
 
@@ -116,7 +121,7 @@ export class UnitsPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${unit.name} foi excluída.`);
+          this.snackbar.show(`${unit.name} foi excluída.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -133,20 +138,35 @@ export class UnitsPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    this.url.open('/units', id);
   }
 
-  protected saved(): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Unidade cadastrada.');
-    this.editing.set(null);
-    this.load();
+  protected saved({ id, close }: Saved): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Unidade cadastrada.');
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/units', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/units', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<UnitQuery>, delay = 0): void {

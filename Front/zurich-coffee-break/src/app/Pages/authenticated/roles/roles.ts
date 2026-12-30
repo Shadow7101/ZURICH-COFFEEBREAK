@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
@@ -9,6 +9,10 @@ import { ADMINISTRATOR_ROLE_ID, RoleItem, RoleQuery, Roles } from '../../../Serv
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { RoleForm } from './role-form';
+import { Chip } from '../chip/chip';
+import { ChipBar } from './chip-bar';
+import { recordUrl, Saved } from '../record-url';
+import { Snackbar } from '../../../Services/snackbar';
 
 const READ = 2;
 const CREATE = 3;
@@ -16,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, DatePipe, RoleForm],
+  imports: [Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm],
   selector: 'app-roles',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './roles.html',
@@ -25,19 +29,24 @@ export class RolesPage {
   private readonly roles = inject(Roles);
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
+  private readonly url = recordUrl();
+  private readonly chipBar = viewChild(ChipBar);
+  /** Recria o formulário, que busca o registro de novo, com a versão atual. */
+  protected readonly revision = signal(0);
 
   protected readonly query = signal<RoleQuery>({
     page: 1,
     search: '',
     sort: 'name',
     descending: false,
+    roleTagIds: [],
   });
   protected readonly result = signal<Page<RoleItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly pending = signal('');
   protected readonly confirming = signal<RoleItem | null>(null);
   protected readonly notice = signal('');
-  protected readonly info = signal('');
+  private readonly snackbar = inject(Snackbar);
   /** `null`: listagem. Vazio: cadastro novo. Um id: alteração. */
   protected readonly editing = signal<string | null>(null);
 
@@ -59,6 +68,7 @@ export class RolesPage {
 
   protected readonly columns = [
     { key: 'name', label: 'Nome' },
+    { key: 'description', label: 'Descrição' },
     { key: 'createdAt', label: 'Criado em' },
   ] as const;
 
@@ -83,7 +93,8 @@ export class RolesPage {
         this.result.set(result);
         this.loading.set(false);
       });
-    this.load();
+    // Carrega a listagem sempre que o endereço volta a ela.
+    this.url.watch((id) => this.show(id));
   }
 
   /** O Administrador tem acesso total e não muda. */
@@ -93,6 +104,15 @@ export class RolesPage {
 
   protected search(term: string): void {
     this.change({ search: term, page: 1 }, 300);
+  }
+
+  protected filterByChips(roleTagIds: string[]): void {
+    this.change({ roleTagIds, page: 1 });
+  }
+
+  /** O chip excluído deixa o filtro, e a listagem é relida sem ele. */
+  protected chipDeleted(id: string): void {
+    this.filterByChips((this.query().roleTagIds ?? []).filter((x) => x !== id));
   }
 
   protected sortBy(sort: RoleQuery['sort']): void {
@@ -109,7 +129,6 @@ export class RolesPage {
       return;
     }
     this.notice.set('');
-    this.info.set('');
     this.confirming.set(role);
   }
 
@@ -121,7 +140,7 @@ export class RolesPage {
       .pipe(finalize(() => this.pending.set('')))
       .subscribe({
         next: () => {
-          this.info.set(`${role.name} foi excluído.`);
+          this.snackbar.show(`${role.name} foi excluído.`);
           // Sem o último item, a página atual deixa de existir.
           const page = this.query().page;
           if (page > 1 && this.result()?.items.length === 1) {
@@ -138,20 +157,36 @@ export class RolesPage {
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */
   protected refresh(): void {
     this.notice.set('');
-    this.info.set('');
     this.load();
+    this.chipBar()?.load();
   }
 
   protected open(id: string): void {
     this.notice.set('');
-    this.info.set('');
-    this.editing.set(id);
+    this.url.open('/roles', id);
   }
 
-  protected saved(): void {
-    this.info.set(this.editing() ? 'Alterações salvas.' : 'Perfil cadastrado.');
-    this.editing.set(null);
-    this.load();
+  protected saved({ id, close }: Saved): void {
+    this.snackbar.show(this.editing() ? 'Alterações salvas.' : 'Perfil cadastrado.');
+    if (close) {
+      this.close();
+    } else if (!this.editing()) {
+      // O cadastro novo continua aberto, agora no endereço dele.
+      this.url.open('/roles', id, true);
+    } else {
+      this.revision.update((n) => n + 1);
+    }
+  }
+
+  protected close(): void {
+    this.url.close('/roles', this.editing() === '');
+  }
+
+  private show(id: string | null): void {
+    this.editing.set(id);
+    if (id === null) {
+      this.load();
+    }
   }
 
   private change(part: Partial<RoleQuery>, delay = 0): void {

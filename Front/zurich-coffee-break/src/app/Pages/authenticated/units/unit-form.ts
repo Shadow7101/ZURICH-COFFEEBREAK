@@ -7,6 +7,8 @@ import { errorMessage } from '../../../Services/error-message';
 import { Country, Locations, State } from '../../../Services/locations';
 import { UnitDetail, Units } from '../../../Services/units';
 import { Users } from '../../../Services/users';
+import { Saved } from '../record-url';
+import { SplitButton } from '../split-button/split-button';
 
 interface Manager {
   id: string;
@@ -15,7 +17,7 @@ interface Manager {
 
 /** Cadastro e alteração. Os limites acompanham os do UnitRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SplitButton],
   selector: 'app-unit-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './unit-form.html',
@@ -28,7 +30,9 @@ export class UnitForm implements OnInit {
 
   /** Vazio para um cadastro novo. */
   readonly unitId = input('');
-  readonly saved = output<void>();
+  /** Começou a gravar: avisos anteriores deixam de valer. */
+  readonly saving = output<void>();
+  readonly saved = output<Saved>();
   readonly cancelled = output<void>();
 
   protected readonly form = this.formBuilder.group({
@@ -114,7 +118,7 @@ export class UnitForm implements OnInit {
     return control.invalid && control.touched;
   }
 
-  protected submit(): void {
+  protected submit(close = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -135,9 +139,10 @@ export class UnitForm implements OnInit {
     const call: Observable<unknown> = id ? this.units.update(id, data) : this.units.create(data);
 
     this.notice.set('');
+    this.saving.emit();
     this.pending.set(true);
     call.pipe(finalize(() => this.pending.set(false))).subscribe({
-      next: () => this.saved.emit(),
+      next: (result) => this.saved.emit({ id: id || (result as { id: string }).id, close }),
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

@@ -2,13 +2,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { listMatcher } from '../record-url';
 import { Access } from '../../../Services/access';
 import { StatesPage } from './states';
+import { Snackbar } from '../../../Services/snackbar';
 
 const item = { id: 41, name: 'Paraná', code: 'PR', countryId: 76, countryName: 'Brasil' };
 
 describe('Estados', () => {
-  let fixture: ComponentFixture<StatesPage>;
+  let fixture: ComponentFixture<unknown>;
   let page: HTMLElement;
   let api: HttpTestingController;
 
@@ -26,11 +30,13 @@ describe('Estados', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('states'), component: StatesPage }]),
         { provide: Access, useValue: { data: signal(access) } },
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(StatesPage);
+    const harness = await RouterTestingHarness.create('/states');
+    fixture = harness.fixture;
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
@@ -41,6 +47,9 @@ describe('Estados', () => {
   afterEach(() => api.verify());
 
   async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
@@ -77,7 +86,8 @@ describe('Estados', () => {
     await set('#name', 'Novo');
     await set('#code', 'NV');
     await set('#countryId', 'Brasil');
-    await click('button[type="submit"]');
+    await click('.seta');
+    await click('.menu button');
 
     const call = api.expectOne((r) => r.method === 'POST');
     expect(call.request.body).toEqual({ id: 99, name: 'Novo', code: 'NV', countryId: 76 });
@@ -85,7 +95,7 @@ describe('Estados', () => {
     await settle();
     await answerList();
 
-    expect(page.querySelector('.informacao')?.textContent).toContain('Estado cadastrado');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Estado cadastrado');
   });
 
   it('filtra pelo país', async () => {

@@ -60,11 +60,20 @@ ng test --watch=false
 - `sessionInterceptor`: um 401 com usuário logado leva ao login.
 - Em desenvolvimento sem `Smtp:Host`, o código de recuperação aparece no console da API.
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
+- **Cadastro novo e edição abrem em endereço próprio, `/x/new` e `/x/:id`.** Não use modal nem troque o que a tela mostra só por estado interno. Modal fica para confirmações, justificativas e os itens do pedido (`item-dialog.ts`, decisão mantida). Exceção que não deve servir de modelo: os produtos dentro do fornecedor, que não mudam o endereço.
+- Para isso, use `Pages/authenticated/record-url.ts`: `/x`, `/x/new` e `/x/:id` numa rota só (`listMatcher`), para a listagem não ser recriada; abra e feche com `recordUrl()`, nunca só trocando o sinal `editing`. Os testes montam a tela pela rota (`RouterTestingHarness`).
+- Toda tela com **Salvar** oferece também **Salvar e fechar**, com `app-split-button` (`Pages/authenticated/split-button`). **Salvar** mantém na tela (o cadastro novo passa a `/x/:id` e o registro é relido, para ter a versão atual); **Salvar e fechar** volta à listagem (nas permissões, ao início). Modais (itens do pedido) e a troca de senha ficam de fora.
+- Confirmação de ação concluída (gravar, excluir, aprovar, cancelar, criar) usa o `Snackbar` (`Services/snackbar.ts`, desenhado por `Pages/snackbar`), nunca um parágrafo na tela. Erros continuam na tela, em `.aviso`. Nos testes, confira `TestBed.inject(Snackbar).current()?.text`.
 - Toda listagem tem, ao lado do botão de novo (`.comandos`), o botão **Atualizar**, que chama `refresh()` e mantém página, busca e filtros.
 - Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
+- No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
+- Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
+- Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
+- `ReasonDialog` pede justificativa obrigatória; com `optional`, uma observação livre.
+- **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração
@@ -95,7 +104,7 @@ Swagger e `/openapi/v1.json` só existem em Development. HSTS e redirecionamento
 
 Dependências: API → Application → (Persistence, Domain); Persistence → Domain. A Application referencia a Persistence diretamente, pois registra o DI e usa o `PasswordHasher`.
 
-Entidades: `Entities/Security` (User, Role, Unit, Team, vínculos e UserToken), `Entities/Menu` (Module, Resource, SecurityAction, Scope, Privilege) e `Entities/Generic` (base).
+Entidades: `Entities/Security` (User, Role, Unit, Team, RoleTags, vínculos e UserToken), `Entities/Menu` (Module, Resource, SecurityAction, Scope, Privilege) e `Entities/Generic` (base).
 
 ### A cadeia de CRUD
 
@@ -125,7 +134,7 @@ Não há uma classe de serviço por entidade. O `AddCrud`, em `DependencyInjecti
 
 Um `Privilege` concede a um `Role` uma `SecurityAction` em um `Resource`, com um `Scope`.
 
-- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete, 6 Approve (usada só em `/orders`).
+- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete, 6 Approve, 7 Receive (as duas últimas só em `/orders`).
 - **Escopos**, cumulativos: 1 Own (o que o usuário criou, e ele mesmo), 2 Team, 3 Unit, 4 Tenant. Como não há entidade de empresa, "Tenant" significa todos os registros. `0` é a ausência de acesso.
 - Com vários perfis, vale o maior escopo para cada par recurso e ação.
 - `Resource.Url` liga privilégios, `ResourceKeys` e o menu do frontend.
@@ -143,10 +152,22 @@ Escopos mínimos além do padrão:
 | Criar equipe (e só em unidade ao alcance) | Unit |
 | Criar, alterar ou excluir vínculo usuário–equipe | Team |
 | Criar, alterar ou excluir vínculo usuário–unidade | Unit |
+| Criar, alterar ou excluir tag de perfil | Tenant |
 
 Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sistema ou usuário como administrador, e alterar módulos e recursos do seed.
 
 `GET /api/security/access` devolve o menu e as permissões do usuário, apenas para o frontend exibir ou esconder itens. Quem autoriza é sempre a API.
+
+## Tags de perfil (chips)
+
+Temas livres para classificar perfis (`RoleTags`), ligados a eles por `RoleRoleTags`. Não têm relação com módulos e **não concedem acesso**.
+
+- Campos: `Name` (2 a 30, único entre as não excluídas) e `Color` (`primary`, `secondary`, `success`, `warning`, `error`, `info`; padrão `primary`). A lista de cores está no `RoleTagRequest`, em `TAG_COLORS` e no `chip.css`: mude as três juntas.
+- A cadeia de CRUD usa o recurso `/roles` (`RoleTagsServiceAuthorization`): não há recurso nem privilégio próprio. Gravar tag exige Tenant.
+- O vínculo vai no `roleTagIds` do perfil (até 20): ausente mantém, lista vazia retira todas. Por isso valem as regras de alterar o perfil: o Administrador não recebe tags, e perfil de sistema só o Administrador altera.
+- Excluir a tag é exclusão lógica e apaga os vínculos; excluir o perfil também apaga os vínculos.
+- A listagem de perfis aceita `?roleTagId=` repetido e traz quem tem **qualquer uma** delas. O filtro entra na chave do cache (`CacheDecorator`).
+- Não há tags no seed.
 
 ## Módulo Coffee Break
 
@@ -155,6 +176,14 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - **Namespace:** `...Entities.CoffeeBreak` esconde o namespace raiz: dentro de `CoffeeBreak.Domain.*`, um nome completo `CoffeeBreak.X` precisa de `global::`.
 - Os cadastros usam a cadeia de CRUD, com alcance em `CoffeeBreakScopes.cs` (catálogos globais, **não** `CreatedInScope`).
 - Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
+- Fluxo: rascunho → CECO → fornecedor → aprovado → recebido. Finais: recebido, rejeitado e cancelado. O Administrador e o perfil Facilities administram o módulo: decidem as duas etapas (até no próprio pedido) e cancelam até antes do recebimento.
+- `Facilities` e `CB Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`), não são excluídos nem dados a usuário de fornecedor (`InternalRoleIds`).
+- `CECO` e `Fornecedor` também vêm no seed, com privilégios, mas são perfis comuns: nenhuma regra depende deles.
+- "Gestor" (`OrderService.IsManager`) é o Administrador ou o Facilities. Ele não conta como aprovador possível na submissão.
+- Receber é uma ação própria (7): quem a tem enxerga os aprovados e recebidos de todas as unidades (`VisibleOrders`).
+- Prazos: CECO até 24 horas antes (`OrderRules.CecoDeadline`); fornecedor até o início do evento (salvo gestor); recebimento a partir do dia do evento.
+- A tela mostra botões só conforme `allowedActions`; regra nova de quem pode agir muda `AllowedActions` e a verificação da operação juntas.
+- Pedido sem aprovação CECO a menos de 24 horas do evento é cancelado por `ExpiredOrdersCancellation`; no histórico, autor nulo aparece como "Sistema".
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
@@ -172,8 +201,10 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 | `/api/security/csrf` | Token CSRF; sem sessão, cria uma anônima. |
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
-| `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
+| `/api/roles`, `/api/units`, `/api/teams` | CRUD. A listagem de perfis aceita `roleTagId` repetido. |
+| `/api/role-tags` | CRUD das tags de perfil (chips), com as permissões de `/roles`. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
+| `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |
@@ -199,7 +230,7 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - `BaseEntity` traz auditoria, `IsDeleted`, `IsActive` e `RowVersion`. As datas são gravadas em UTC.
 - A alteração precisa devolver o `Version` lido (base64 no JSON): sem ele, 400; desatualizado, 409. Escopos e ações não têm versão.
 - A exclusão lógica **não** é um filtro global do EF: cada consulta filtra `IsDeleted`. Índices únicos de nome, URL e e-mail usam `HasFilter("[IsDeleted] = 0")`.
-- Vínculos (`UserRole`, `UserTeam`, `UserUnit`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
+- Vínculos (`UserRole`, `UserTeam`, `UserUnit`, `RoleRoleTags`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
 - Exclusões bloqueadas: módulo com recursos, recurso com filhos ou privilégios, unidade com equipes ou usuários, equipe com usuários, perfil atribuído a usuários e recurso de sistema.
 - A chave primária no banco é `<Entidade>Id` (a propriedade continua `Id`). `Unit` usa a tabela `BusinessUnits`.
 - Configure os dois lados de cada relacionamento (`WithMany(x => x.Navegacao)`); do contrário o EF cria colunas duplicadas `...Id1`.

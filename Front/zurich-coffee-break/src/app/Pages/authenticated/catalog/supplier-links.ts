@@ -6,6 +6,7 @@ import { Catalog } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { Page } from '../../../Services/users';
 import { Option } from './catalog-config';
+import { Snackbar } from '../../../Services/snackbar';
 
 interface Link {
   id: string;
@@ -23,6 +24,7 @@ export class SupplierLinks implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly catalog = inject(Catalog);
   private readonly access = inject(Access);
+  private readonly snackbar = inject(Snackbar);
 
   readonly supplierId = input.required<string>();
 
@@ -69,6 +71,7 @@ export class SupplierLinks implements OnInit {
     this.http.post(`/api${url}`, { supplierId: this.supplierId(), [key]: select.value }).subscribe({
       next: () => {
         select.value = '';
+        this.snackbar.show('Vínculo incluído.');
         this.load();
       },
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
@@ -78,7 +81,10 @@ export class SupplierLinks implements OnInit {
   protected remove(url: string, id: string): void {
     this.notice.set('');
     this.http.delete(`/api${url}/${this.supplierId()}/${id}`).subscribe({
-      next: () => this.load(),
+      next: () => {
+        this.snackbar.show('Vínculo removido.');
+        this.load();
+      },
       error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
     });
   }

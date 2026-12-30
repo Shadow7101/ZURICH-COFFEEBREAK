@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227235337_Feriados";
+    public override string LastMigrationId => "20261230054525_CorDasTags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -459,7 +459,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Action")
                     .HasColumnType("int");
 
-                b.Property<Guid>("ActorUserId")
+                b.Property<Guid?>("ActorUserId")
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<int>("FromStatus")
@@ -467,6 +467,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("OccurredAt")
                     .HasColumnType("datetime");
+
+                b.Property<bool>("OnBehalfOfSupplier")
+                    .HasColumnType("bit");
 
                 b.Property<Guid>("OrderId")
                     .HasColumnType("uniqueidentifier");
@@ -1233,6 +1236,955 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         RowVersion = new byte[0],
                         ScopeId = 2,
                         SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000101"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000102"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000103"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000104"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000105"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000106"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 6
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000107"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 7
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000108"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000109"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000110"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000111"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000112"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000113"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000114"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000115"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000116"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000117"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000118"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000119"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000120"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000121"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000122"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000123"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000124"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000125"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000126"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000127"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000128"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000129"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000130"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000131"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000132"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000133"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000134"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000135"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000136"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000137"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000024"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000138"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000025"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000139"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000025"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000140"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000025"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000141"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000025"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000142"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000143"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000144"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 7
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000145"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000146"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000147"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000148"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000149"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000026"),
+                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        RowVersion = new byte[0],
+                        ScopeId = 4,
+                        SecurityActionId = 5
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000201"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000202"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000203"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000204"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000205"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000206"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000021"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000207"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000208"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000209"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 6
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000210"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000211"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        RowVersion = new byte[0],
+                        ScopeId = 2,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000301"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000302"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000022"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000303"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000304"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000023"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000305"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000306"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000307"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000018"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 6
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000308"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000309"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000310"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 3
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000311"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000019"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 4
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000312"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 1
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-505200000313"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        IsActive = true,
+                        IsDeleted = false,
+                        ResourceId = new Guid("7a1f0c52-3b9d-4e6a-8c41-524500000020"),
+                        RoleId = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        RowVersion = new byte[0],
+                        ScopeId = 1,
+                        SecurityActionId = 2
                     });
             });
 
@@ -1846,6 +2798,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 6,
                         Description = "Aprovar ou rejeitar registros",
                         Name = "Approve"
+                    },
+                    new
+                    {
+                        Id = 7,
+                        Description = "Confirmar o recebimento",
+                        Name = "Receive"
                     });
             });
 
@@ -1931,13 +2889,140 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
                         CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        Description = "Acesso padrão ao sistema.",
+                        Description = "[Sistema] - Usuário genérico que provavelmente não será utilizado.",
                         IsActive = true,
                         IsDeleted = false,
                         IsSystem = false,
                         Name = "Usuário",
                         RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "[Coffee Break] Facilities são os administradores do módulo Coffee Break.",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsSystem = true,
+                        Name = "Facilities",
+                        RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"),
+                        CreatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "[Coffee Break] Papel que define quem recebe a mercadoria dos pedidos para os eventos",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsSystem = true,
+                        Name = "CB Recebimento",
+                        RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("7dbbd493-0f52-4864-86a8-c2a837ad8ef3"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "[Coffee Break] Aprovador CECO é que aprova os pedidos em status de aguardando CECO",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsSystem = false,
+                        Name = "CECO",
+                        RowVersion = new byte[0]
+                    },
+                    new
+                    {
+                        Id = new Guid("54a0d19e-f832-41db-867c-b61c96ccda65"),
+                        CreatedAt = new DateTime(2026, 12, 27, 22, 59, 20, 43, DateTimeKind.Unspecified),
+                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
+                        Description = "[Coffee Break] Fornecedor  →  Usuário externo associado a um fornecedor de produtos do Coffee Break\nMantém seus produtos atualizados.\nAprova ou rejeita os pedidos do seu fornecedor.",
+                        IsActive = true,
+                        IsDeleted = false,
+                        IsSystem = false,
+                        Name = "Fornecedor",
+                        RowVersion = new byte[0]
                     });
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleRoleTags", b =>
+            {
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("RoleTagId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("RoleId", "RoleTagId");
+
+                b.HasIndex("RoleTagId");
+
+                b.ToTable("RoleRoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("RoleTagId");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("primary");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("RoleTags");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>
@@ -2735,8 +3820,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "ActorUser")
                     .WithMany()
                     .HasForeignKey("ActorUserId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", "Order")
                     .WithMany("History")
@@ -3027,6 +4111,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("UpdatedBy");
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleRoleTags", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Role", "Role")
+                    .WithMany("RoleTags")
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", "RoleTags")
+                    .WithMany("Roles")
+                    .HasForeignKey("RoleTagId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Role");
+
+                b.Navigation("RoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
@@ -3246,6 +4374,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Role", b =>
             {
                 b.Navigation("Privileges");
+
+                b.Navigation("RoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.Navigation("Roles");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>
