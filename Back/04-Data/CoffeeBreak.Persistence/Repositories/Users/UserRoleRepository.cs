@@ -97,7 +97,7 @@ public class UserRoleRepository : IUserRolesRepository
     {
         await _context.Users.Require(x => x.Id == Id.UserId && !x.IsDeleted,
             "Usuário inexistente.", cancellationToken);
-        if (Id.RoleId == ProtectedAccounts.AdministratorRoleId || Id.RoleId == ProtectedAccounts.UserRoleId)
+        if (ProtectedAccounts.InternalRoleIds.Contains(Id.RoleId))
             await _context.Approvers.Forbid(x => x.UserId == Id.UserId,
                 "Usuário de fornecedor não pode ter perfil interno.", cancellationToken);
         await _context.Roles.Require(x => x.Id == Id.RoleId && !x.IsDeleted,

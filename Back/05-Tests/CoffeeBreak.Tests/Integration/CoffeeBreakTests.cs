@@ -1,4 +1,5 @@
 using System.Net;
+using CoffeeBreak.Application.Orders;
 using CoffeeBreak.Domain.Model.DTO.CoffeeBreak;
 using CoffeeBreak.Domain.Model.DTO.Common;
 using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
@@ -14,6 +15,8 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 {
     private const int List = SecurityActionIds.List, Read = SecurityActionIds.Read, Create = SecurityActionIds.Create,
         Update = SecurityActionIds.Update, Delete = SecurityActionIds.Delete, Approve = SecurityActionIds.Approve;
+
+    private Task<TestUser> Manager() => CreateUser(roleId: ProtectedAccounts.FacilitiesRoleId);
 
     private record Setup(Guid Unit, Guid Team, Guid Location, Guid Supplier, Guid Brand, Guid Category, Guid Product,
         TestUser Facilities, TestUser Ceco, TestUser Vendor, Guid VendorRole);
@@ -139,6 +142,10 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 
         var sorted = await s.Facilities.Api.Get<PagedResult<OrderShort>>("api/orders?sort=title&descending=true");
         Assert.Equal(1, sorted.TotalCount);
+
+        // Todas as colunas da tela de pedidos, inclusive as que vêm de outra tabela ou são calculadas.
+        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "totalAmount", "status" })
+            Assert.Equal(1, (await s.Facilities.Api.Get<PagedResult<OrderShort>>($"api/orders?sort={column}")).TotalCount);
     }
 
     [Fact]
@@ -190,7 +197,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 
         await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest); // sem justificativa
         await Act(Admin, id, "approve"); // o Administrador age na CECO
-        await Act(Admin, id, "approve", HttpStatusCode.Forbidden); // mas não na etapa do fornecedor
+        await Act(Admin, id, "approve", HttpStatusCode.BadRequest); // no lugar do fornecedor, só com justificativa
 
         // Evento já passado não é aprovado, só rejeitado.
         using (var scope = Factory.Services.CreateScope())
@@ -234,7 +241,9 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await Act(s.Vendor.Api, id, "approve");
 
         await Act(s.Ceco.Api, id, "cancel", HttpStatusCode.Forbidden, "Não vai acontecer.");
-        await Act(s.Facilities.Api, id, "cancel", reason: "Evento adiado pela área.");
+        // Depois da aprovação, nem o autor cancela: só quem administra o módulo.
+        await Act(s.Facilities.Api, id, "cancel", HttpStatusCode.Forbidden, "Evento adiado pela área.");
+        await Act((await Manager()).Api, id, "cancel", reason: "Evento adiado pela área.");
         Assert.Equal(OrderStatus.Cancelled, (await Order(s.Facilities.Api, id)).Status);
 
         var response = await s.Facilities.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Created, new { });
@@ -246,6 +255,88 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         var item = copy.Items.Single().Id;
         await s.Facilities.Api.Send(HttpMethod.Delete, $"api/orders/{clone}/items/{item}", HttpStatusCode.OK, new { version = copy.Version });
         Assert.Empty((await Order(s.Facilities.Api, clone)).Items);
+    }
+
+    private async Task SetEventDate(Guid id, DateOnly date)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Orders.Where(x => x.Id == id)
+            .ExecuteUpdateAsync(x => x.SetProperty(o => o.EventDate, date));
+    }
+
+    [Fact]
+    public async Task Facilities_decide_as_duas_etapas_inclusive_do_proprio_pedido()
+    {
+        var s = await Arrange();
+        var manager = await CreateUser(s.Unit, s.Team, ProtectedAccounts.FacilitiesRoleId);
+        var id = await manager.Api.Create("api/orders", Header(s));
+        var order = await Order(manager.Api, id);
+        await manager.Api.Post($"api/orders/{id}/items", new { productId = s.Product, quantity = 10, version = order.Version }, HttpStatusCode.OK);
+        await Act(manager.Api, id, "submit");
+
+        await Act(manager.Api, id, "approve");
+        Assert.Contains("onBehalf", (await Order(manager.Api, id)).AllowedActions);
+        await Act(manager.Api, id, "approve", HttpStatusCode.BadRequest);
+        await Act(manager.Api, id, "approve", reason: "Fornecedor confirmou por telefone.");
+
+        var last = (await manager.Api.Get<List<OrderHistoryItem>>($"api/orders/{id}/history")).Last();
+        Assert.Equal((ApprovalAction.ApproveSupplier, true, "Fornecedor confirmou por telefone."),
+            (last.Action, last.OnBehalfOfSupplier, last.Reason));
+    }
+
+    [Fact]
+    public async Task Recebimento_confirma_a_entrega_e_encerra_o_pedido()
+    {
+        var s = await Arrange();
+        var receiver = await CreateUser(roleId: ProtectedAccounts.ReceivingRoleId);
+        var id = await Draft(s);
+        await receiver.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound); // não vê rascunho
+        await Act(s.Facilities.Api, id, "submit");
+        await Act(s.Ceco.Api, id, "approve");
+        await Act(s.Vendor.Api, id, "approve");
+
+        Assert.DoesNotContain("receive", (await Order(receiver.Api, id)).AllowedActions);
+        await Act(receiver.Api, id, "receive", HttpStatusCode.BadRequest); // antes do dia do evento
+        await SetEventDate(id, DateOnly.FromDateTime(DateTime.Today.AddDays(-1)));
+        Assert.Equal(["receive"], (await Order(receiver.Api, id)).AllowedActions);
+        await Act(s.Ceco.Api, id, "receive", HttpStatusCode.Forbidden);
+        await Act(receiver.Api, id, "receive");
+
+        Assert.Equal(OrderStatus.Received, (await Order(receiver.Api, id)).Status);
+        await Act(Admin, id, "cancel", HttpStatusCode.BadRequest, "Já foi recebido.");
+    }
+
+    [Fact]
+    public async Task Sem_aprovacao_CECO_a_tempo_o_sistema_cancela()
+    {
+        var s = await Arrange();
+        var late = await Draft(s);
+        await Act(s.Facilities.Api, late, "submit");
+        var withSupplier = await Draft(s);
+        await Act(s.Facilities.Api, withSupplier, "submit");
+        await Act(s.Ceco.Api, withSupplier, "approve");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        await SetEventDate(late, today);
+        await SetEventDate(withSupplier, today);
+
+        await Act(Admin, late, "approve", HttpStatusCode.BadRequest); // vale mesmo antes de o serviço rodar
+
+        using (var scope = Factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<OrderService>().CancelExpired(default);
+
+        Assert.Equal(OrderStatus.Cancelled, (await Order(s.Facilities.Api, late)).Status);
+        Assert.Equal(OrderStatus.PendingSupplierApproval, (await Order(s.Facilities.Api, withSupplier)).Status);
+        var last = (await s.Facilities.Api.Get<List<OrderHistoryItem>>($"api/orders/{late}/history")).Last();
+        Assert.Equal((ApprovalAction.Cancel, "Sistema"), (last.Action, last.ActorName));
+        Assert.StartsWith("Cancelado automaticamente", last.Reason);
+    }
+
+    [Fact]
+    public async Task Perfis_do_modulo_sao_protegidos()
+    {
+        var s = await Arrange();
+        await Admin.Delete($"api/roles/{ProtectedAccounts.FacilitiesRoleId}", HttpStatusCode.BadRequest);
+        await Admin.Post("api/user-roles", new { userId = s.Vendor.Id, roleId = ProtectedAccounts.ReceivingRoleId }, HttpStatusCode.BadRequest);
     }
 
     [Fact]

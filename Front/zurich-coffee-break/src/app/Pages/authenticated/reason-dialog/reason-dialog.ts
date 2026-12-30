@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-/** Confirmação com justificativa obrigatória (10 a 2000 caracteres). */
+/** Confirmação com justificativa (10 a 2000 caracteres) ou, com `optional`, uma observação livre. */
 @Component({
   selector: 'app-reason-dialog',
   styleUrls: ['../confirm-dialog/confirm-dialog.css'],
@@ -16,7 +16,12 @@ import {
   template: `
     <dialog #dialog aria-labelledby="justificativa-titulo" (cancel)="dismiss($event)">
       <h2 id="justificativa-titulo">{{ heading() }}</h2>
-      <label for="justificativa">Justificativa (ao menos 10 caracteres)</label>
+      @if (message()) {
+        <p>{{ message() }}</p>
+      }
+      <label for="justificativa">
+        {{ optional() ? 'Observação (opcional)' : 'Justificativa (ao menos 10 caracteres)' }}
+      </label>
       <textarea
         id="justificativa"
         rows="4"
@@ -29,8 +34,9 @@ import {
         <button type="button" class="cancelar" (click)="cancelled.emit()">Voltar</button>
         <button
           type="button"
-          class="confirmar perigo"
-          [disabled]="reason().trim().length < 10"
+          class="confirmar"
+          [class.perigo]="danger()"
+          [disabled]="!optional() && reason().trim().length < 10"
           (click)="confirmed.emit(reason().trim())"
         >
           {{ action() }}
@@ -42,6 +48,9 @@ import {
 export class ReasonDialog {
   readonly heading = input.required<string>();
   readonly action = input.required<string>();
+  readonly message = input('');
+  readonly optional = input(false);
+  readonly danger = input(true);
   readonly confirmed = output<string>();
   readonly cancelled = output<void>();
   protected readonly reason = signal('');

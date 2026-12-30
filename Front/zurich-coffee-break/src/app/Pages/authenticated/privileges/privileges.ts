@@ -14,6 +14,7 @@ const CREATE = 3;
 const UPDATE = 4;
 const DELETE = 5;
 const APPROVE = 6;
+const RECEIVE = 7;
 
 /** Permissões de um perfil: recursos nas linhas, ações nas colunas e o escopo em cada célula. */
 @Component({
@@ -109,8 +110,8 @@ export class PrivilegesPage {
     const exists = this.saved().has(`${resourceId}|${actionId}`);
     return (
       this.pending() ||
-      // Aprovar só existe nos pedidos.
-      (actionId === APPROVE && !this.rows().some((r) => r.id === resourceId && r.url === '/orders')) ||
+      // Aprovar e receber só existem nos pedidos.
+      ((actionId === APPROVE || actionId === RECEIVE) && !this.rows().some((r) => r.id === resourceId && r.url === '/orders')) ||
       (exists ? !this.mine().has(UPDATE) && !this.mine().has(DELETE) : !this.mine().has(CREATE))
     );
   }

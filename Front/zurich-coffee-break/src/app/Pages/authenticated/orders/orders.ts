@@ -42,7 +42,18 @@ export class OrdersPage {
     search: '',
     status: '',
     pendingMyApproval: false,
+    sort: '',
+    descending: false,
   });
+  protected readonly columns = [
+    { key: 'number', label: 'Número' },
+    { key: 'title', label: 'Título' },
+    { key: 'eventDate', label: 'Evento' },
+    { key: 'unitName', label: 'Unidade' },
+    { key: 'supplierName', label: 'Fornecedor' },
+    { key: 'totalAmount', label: 'Total' },
+    { key: 'status', label: 'Status' },
+  ] as const;
   protected readonly result = signal<Page<OrderItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly notice = signal('');
@@ -93,6 +104,11 @@ export class OrdersPage {
     this.notice.set('');
     this.query.update((query) => ({ ...query, page: 1, ...part }));
     this.reload.next(delay);
+  }
+
+  protected sortBy(sort: OrderQuery['sort']): void {
+    const current = this.query();
+    this.change({ sort, descending: current.sort === sort && !current.descending });
   }
 
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */

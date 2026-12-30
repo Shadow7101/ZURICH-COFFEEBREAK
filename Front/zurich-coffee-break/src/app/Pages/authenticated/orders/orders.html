@@ -52,13 +52,24 @@
       <table>
         <thead>
           <tr>
-            <th>Número</th>
-            <th>Título</th>
-            <th>Evento</th>
-            <th>Unidade</th>
-            <th>Fornecedor</th>
-            <th>Total</th>
-            <th>Status</th>
+            @for (column of columns; track column.key) {
+              <th
+                [attr.aria-sort]="
+                  query().sort === column.key
+                    ? query().descending
+                      ? 'descending'
+                      : 'ascending'
+                    : null
+                "
+              >
+                <button type="button" class="ordenar" (click)="sortBy(column.key)">
+                  {{ column.label }}
+                  @if (query().sort === column.key) {
+                    <span aria-hidden="true">{{ query().descending ? '▼' : '▲' }}</span>
+                  }
+                </button>
+              </th>
+            }
             <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>

@@ -129,7 +129,7 @@ Não há uma classe de serviço por entidade. O `AddCrud`, em `DependencyInjecti
 
 Um `Privilege` concede a um `Role` uma `SecurityAction` em um `Resource`, com um `Scope`.
 
-- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete, 6 Approve (usada só em `/orders`).
+- **Ações:** 1 List, 2 Read, 3 Create, 4 Update, 5 Delete, 6 Approve, 7 Receive (as duas últimas só em `/orders`).
 - **Escopos**, cumulativos: 1 Own (o que o usuário criou, e ele mesmo), 2 Team, 3 Unit, 4 Tenant. Como não há entidade de empresa, "Tenant" significa todos os registros. `0` é a ausência de acesso.
 - Com vários perfis, vale o maior escopo para cada par recurso e ação.
 - `Resource.Url` liga privilégios, `ResourceKeys` e o menu do frontend.
@@ -159,6 +159,9 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - **Namespace:** `...Entities.CoffeeBreak` esconde o namespace raiz: dentro de `CoffeeBreak.Domain.*`, um nome completo `CoffeeBreak.X` precisa de `global::`.
 - Os cadastros usam a cadeia de CRUD, com alcance em `CoffeeBreakScopes.cs` (catálogos globais, **não** `CreatedInScope`).
 - Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
+- Fluxo: rascunho → CECO → fornecedor → aprovado → recebido. O Administrador e o perfil Facilities administram o módulo: decidem as duas etapas (até no próprio pedido) e cancelam até antes do recebimento.
+- `Facilities` e `Coffee Break Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`).
+- Pedido sem aprovação CECO a menos de 24 horas do evento é cancelado por `ExpiredOrdersCancellation`; no histórico, autor nulo aparece como "Sistema".
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.

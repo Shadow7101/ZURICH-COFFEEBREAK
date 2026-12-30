@@ -5,7 +5,11 @@ using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
 namespace CoffeeBreak.Domain.Interfaces.Repositories.CoffeeBreak;
 
 /// <summary>O mínimo de um pedido para decidir quem pode agir sobre ele.</summary>
-public record OrderInfo(Guid Id, string Number, OrderStatus Status, Guid CreatedById, Guid UnitId, Guid? TeamId, Guid? SupplierId);
+public record OrderInfo(Guid Id, string Number, OrderStatus Status, Guid CreatedById, Guid UnitId, Guid? TeamId, Guid? SupplierId)
+{
+    /// <summary>O dia do evento chegou: a entrega já pode ser confirmada.</summary>
+    public bool EventDayReached { get; init; }
+}
 
 public record OrderMail(string Number, string Title, DateOnly? EventDate, TimeOnly? EventStartTime, string? Place,
     int? Participants, decimal Total, string CreatorEmail);
@@ -17,7 +21,7 @@ public interface IOrdersRepository
     Task<bool> IsTeamMember(Guid userId, Guid teamId, CancellationToken cancellationToken);
     Task<bool> TeamAllowed(ScopeFilter filter, Guid teamId, CancellationToken cancellationToken);
 
-    Task<PagedResult<OrderShort>> GetAll(ListQuery query, OrderListRequest filters, bool isAdministrator, CancellationToken cancellationToken);
+    Task<PagedResult<OrderShort>> GetAll(ListQuery query, OrderListRequest filters, bool isManager, CancellationToken cancellationToken);
     Task<OrderResponse?> Get(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<OrderHistoryItem>> History(Guid id, CancellationToken cancellationToken);
 
@@ -28,7 +32,11 @@ public interface IOrdersRepository
     Task RemoveItem(Guid id, Guid itemId, byte[]? version, Guid userId, CancellationToken cancellationToken);
 
     Task Submit(Guid id, byte[]? version, Guid userId, CancellationToken cancellationToken);
-    Task Decide(Guid id, bool approve, string? reason, byte[]? version, Guid userId, CancellationToken cancellationToken);
+    Task Decide(Guid id, bool approve, string? reason, bool isManager, bool onBehalf, byte[]? version, Guid userId,
+        CancellationToken cancellationToken);
+    Task Receive(Guid id, string? note, byte[]? version, Guid userId, CancellationToken cancellationToken);
+    /// <summary>Cancela os pedidos que não receberam a aprovação CECO a tempo e devolve os ids.</summary>
+    Task<IReadOnlyList<Guid>> CancelExpired(string reason, CancellationToken cancellationToken);
     Task Cancel(Guid id, string? reason, byte[]? version, Guid userId, CancellationToken cancellationToken);
     Task<Guid> Clone(Guid id, ScopeFilter placement, CancellationToken cancellationToken);
 

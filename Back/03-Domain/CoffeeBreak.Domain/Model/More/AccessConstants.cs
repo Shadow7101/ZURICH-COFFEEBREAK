@@ -13,7 +13,7 @@ public static class ScopeIds
 /// <summary>Ids de SecurityAction (seed) usados pelos decorators de autorização.</summary>
 public static class SecurityActionIds
 {
-    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5, Approve = 6;
+    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5, Approve = 6, Receive = 7;
 }
 
 /// <summary>Chaves (Resource.Url) dos recursos protegidos.</summary>

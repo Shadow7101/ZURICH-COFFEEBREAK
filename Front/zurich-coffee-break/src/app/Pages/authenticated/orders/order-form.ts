@@ -17,13 +17,14 @@ import {
   shortDate,
 } from '../../../Services/orders';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { MenuButton, MenuOption } from '../menu-button/menu-button';
 import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
 import { Snackbar } from '../../../Services/snackbar';
 
-type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | 'clone' | null;
+type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 'clone' | null;
 
 /** Um pedido: edição do rascunho, itens, decisões e histórico. */
 @Component({
@@ -35,6 +36,7 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'cancel' | 'clone' | nu
     ItemDialog,
     MaskedField,
     SplitButton,
+    MenuButton,
   ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
@@ -213,6 +215,20 @@ export class OrderForm implements OnInit {
     return !this.orderId() || this.can('edit');
   }
 
+  /** Ações do menu "Mais" do rascunho: só as que o usuário pode usar. */
+  protected moreOptions(): MenuOption[] {
+    const options: (MenuOption & { id: NonNullable<Ask> })[] = [
+      { id: 'submit', label: 'Enviar para aprovação' },
+      { id: 'cancel', label: 'Cancelar', danger: true },
+      { id: 'clone', label: 'Clonar' },
+    ];
+    return options.filter((option) => this.can(option.id));
+  }
+
+  protected ask(action: string): void {
+    this.asking.set(action as Ask);
+  }
+
   protected statusName(status: number): string {
     return ORDER_STATUS.find((item) => item.id === status)?.name ?? '';
   }
@@ -307,14 +323,17 @@ export class OrderForm implements OnInit {
     );
   }
 
-  protected decide(action: 'approve' | 'reject' | 'cancel', reason?: string): void {
+  protected decide(action: 'approve' | 'reject' | 'receive' | 'cancel', reason?: string): void {
     this.asking.set(null);
     const id = this.orderId();
     this.run(this.orders.act(id, action, this.order()!.version, reason), () => {
       this.snackbar.show(
-        { approve: 'Pedido aprovado.', reject: 'Pedido rejeitado.', cancel: 'Pedido cancelado.' }[
-          action
-        ],
+        {
+          approve: 'Pedido aprovado.',
+          reject: 'Pedido rejeitado.',
+          receive: 'Recebimento confirmado.',
+          cancel: 'Pedido cancelado.',
+        }[action],
       );
       this.load(id);
     });

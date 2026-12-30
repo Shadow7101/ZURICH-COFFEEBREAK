@@ -80,6 +80,11 @@ internal static class CoffeeBreakScopes
                 && (everything
                     || x.CreatedById == filter.UserId
                     || (teams && context.UserTeams.Any(m => m.UserId == filter.UserId && m.TeamId == x.TeamId))
-                    || (units && context.UserUnits.Any(m => m.UserId == filter.UserId && m.UnitId == x.UnitId))))));
+                    || (units && context.UserUnits.Any(m => m.UserId == filter.UserId && m.UnitId == x.UnitId))
+                    // Quem recebe entregas alcança os aprovados e recebidos de qualquer unidade.
+                    || ((x.Status == OrderStatus.Approved || x.Status == OrderStatus.Received)
+                        && context.UserRoles.Any(r => r.UserId == filter.UserId && !r.Role!.IsDeleted && r.Role.IsActive
+                            && context.Privileges.Any(p => p.RoleId == r.RoleId && !p.IsDeleted && p.IsActive
+                                && p.SecurityActionId == SecurityActionIds.Receive && p.Resource!.Url == ResourceKeys.Orders)))))));
     }
 }

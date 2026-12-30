@@ -18,6 +18,9 @@ public class CoffeeBreakSettings
 /// <summary>Cálculos do módulo, sem dependência de banco.</summary>
 public static partial class OrderRules
 {
+    /// <summary>Sem a aprovação CECO até este prazo antes do evento, o pedido é cancelado.</summary>
+    public static readonly TimeSpan CecoDeadline = TimeSpan.FromHours(24);
+
     public static bool IsValidQuantity(int quantityOfPerson, int quantityPerPerson, int requestedQuantity)
     {
         if (quantityOfPerson <= 0 || quantityPerPerson <= 0 || requestedQuantity <= 0)

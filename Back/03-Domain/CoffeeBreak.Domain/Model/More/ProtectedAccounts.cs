@@ -18,9 +18,17 @@ public static class ProtectedAccounts
     /// <summary>Perfil padrão de quem se cadastra sozinho.</summary>
     public static readonly Guid UserRoleId = Guid.Parse("7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A02");
 
+    /// <summary>Administradores do módulo Coffee Break.</summary>
+    public static readonly Guid FacilitiesRoleId = Guid.Parse("7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A03");
+    /// <summary>Confirma a entrega dos pedidos.</summary>
+    public static readonly Guid ReceivingRoleId = Guid.Parse("7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A04");
+
     /// <summary>Unidade e equipe iniciais, aos quais o Admin é vinculado.</summary>
     public const string DefaultUnitName = "Unidade Administrativa";
     public const string DefaultTeamName = "Equipe Administrativa";
+
+    /// <summary>Perfis que um usuário de fornecedor não pode ter.</summary>
+    public static readonly Guid[] InternalRoleIds = [AdministratorRoleId, UserRoleId, FacilitiesRoleId, ReceivingRoleId];
 
     public static bool IsProtectedUser(Guid userId) => userId == AdminUserId;
 }

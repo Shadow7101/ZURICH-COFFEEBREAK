@@ -67,9 +67,16 @@ public class OrdersController(OrderService orders) : ControllerBase
     }
 
     [HttpPost("{id:guid}/approve")]
-    public async Task<IActionResult> Approve(Guid id, OrderCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Approve(Guid id, OrderReasonCommand command, CancellationToken cancellationToken)
     {
-        await orders.Decide(id, approve: true, null, command.Version, UserId, cancellationToken);
+        await orders.Decide(id, approve: true, command.Reason, command.Version, UserId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/receive")]
+    public async Task<IActionResult> Receive(Guid id, OrderReasonCommand command, CancellationToken cancellationToken)
+    {
+        await orders.Receive(id, command.Reason, command.Version, UserId, cancellationToken);
         return NoContent();
     }
 

@@ -147,13 +147,17 @@ public class SupplierUserRepository(AppDbContext context) : ISupplierUsersReposi
             && !context.UserUnits.Any(m => m.UserId == x.Id)
             && !context.UserTeams.Any(m => m.UserId == x.Id)
             && !context.UserRoles.Any(m => m.UserId == x.Id
-                && (m.RoleId == ProtectedAccounts.AdministratorRoleId || m.RoleId == ProtectedAccounts.UserRoleId)));
+                && ProtectedAccounts.InternalRoleIds.Contains(m.RoleId)));
 }
 
 public class CoffeeBreakAccess(AppDbContext context) : ICoffeeBreakAccess
 {
     public Task<bool> IsSupplierUser(Guid userId, CancellationToken cancellationToken)
         => context.Approvers.AnyAsync(x => x.UserId == userId, cancellationToken);
+
+    public Task<bool> IsFacilities(Guid userId, CancellationToken cancellationToken)
+        => context.UserRoles.AnyAsync(x => x.UserId == userId && x.RoleId == ProtectedAccounts.FacilitiesRoleId
+            && !x.Role!.IsDeleted && x.Role.IsActive, cancellationToken);
 
     public Task<bool> IsLinkedToSupplier(Guid userId, Guid supplierId, CancellationToken cancellationToken)
         => context.Approvers.AnyAsync(x => x.UserId == userId && x.SupplierId == supplierId, cancellationToken);

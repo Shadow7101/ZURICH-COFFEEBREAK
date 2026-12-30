@@ -107,23 +107,32 @@ Um usuário interno pode acumular perfis. Um usuário de fornecedor não pode te
 | ID | Regra |
 |---|---|
 | RN-15 | **DA.** Antecedência mínima de **3 dias úteis completos** entre a submissão e o evento, sem contar o dia da submissão nem o do evento. Sábados, domingos e os feriados cadastrados não são dias úteis. |
-| RN-16 | **DA.** Um pedido pendente cuja data e hora do evento já passaram não pode mais ser aprovado; só rejeitado ou cancelado. |
+| RN-16 | **DA.** Depois de iniciado o evento, só o Administrador e o Facilities ainda aprovam a etapa do fornecedor; os demais apenas rejeitam. |
 
 ### 4.3 Aprovação, cancelamento e edição
 
 | ID | Regra |
 |---|---|
-| RN-17 | Fluxo sequencial: rascunho → CECO → fornecedor → aprovado. |
+| RN-17 | Fluxo sequencial: rascunho → CECO → fornecedor → aprovado → recebido. |
 | RN-18 | **DA.** A aprovação **CECO** é feita por um usuário da **mesma equipe do pedido** com o direito de **Aprovar** pedidos. Acesso só pela unidade não basta. |
 | RN-19 | A aprovação do fornecedor é feita por um usuário vinculado ao fornecedor em `Approver`, com o direito de Aprovar. |
-| RN-20 | Ninguém aprova nem rejeita o pedido que criou, em nenhuma etapa, inclusive o Administrador. |
-| RN-21 | **DA.** O Administrador pode agir na etapa CECO mesmo fora da equipe; nunca na etapa do fornecedor. |
-| RN-22 | **DA.** A submissão é bloqueada se não houver aprovador possível: outro usuário ativo da equipe com o direito de Aprovar e outro usuário ativo do fornecedor com o mesmo direito. O Administrador não conta. |
+| RN-20 | Ninguém aprova nem rejeita o pedido que criou, exceto o Administrador e o Facilities, nas duas etapas. |
+| RN-21 | **DA.** O Administrador e o Facilities decidem a etapa CECO mesmo fora da equipe, e a etapa do fornecedor no lugar dele. Na aprovação pelo fornecedor a justificativa é obrigatória, e o histórico marca "em nome do fornecedor". |
+| RN-22 | **DA.** A submissão é bloqueada se não houver aprovador possível: outro usuário ativo da equipe com o direito de Aprovar e outro usuário ativo do fornecedor com o mesmo direito. Administrador e Facilities não contam. |
 | RN-23 | Depois de submetido, o conteúdo do pedido não é editado. A correção é feita por um novo pedido, normalmente por **clonagem**. |
 | RN-24 | Rejeição e cancelamento exigem justificativa. Ambos são definitivos. |
-| RN-25 | Rascunhos e pedidos pendentes são cancelados por quem os criou ou por quem pode alterá-los no seu alcance. |
-| RN-26 | **DA.** Pedido aprovado só é cancelado por quem tem o direito de **Excluir** pedidos (cancelamento administrativo), dado apenas a Facilities. |
+| RN-25 | Rascunhos e pedidos pendentes são cancelados por quem os criou, pelo Administrador ou pelo Facilities. |
+| RN-26 | **DA.** Pedido aprovado só é cancelado pelo Administrador ou pelo Facilities. Pedido recebido ou rejeitado não é cancelado. |
 | RN-27 | Cancelar um pedido aprovado não garante que o fornecedor cancelou o serviço: o sistema avisa o fornecedor por e-mail, e a confirmação é tratada fora do sistema. |
+
+### 4.3.1 Recebimento e cancelamento automático
+
+| ID | Regra |
+|---|---|
+| RN-35 | O **recebimento** confirma a entrega física de um pedido aprovado, que passa a **Recebido**, estado final. Exige o direito de **Receber** pedidos, que o Administrador, o Facilities e o perfil Coffee Break Recebimento têm, em qualquer unidade ou equipe. |
+| RN-36 | O recebimento só é confirmado a partir da data do evento, com observação opcional, e quem criou o pedido é avisado por e-mail. Usuário de fornecedor não recebe. |
+| RN-37 | Quem tem o direito de Receber enxerga os pedidos aprovados e recebidos de todas as unidades. |
+| RN-38 | Pedido **aguardando CECO** a menos de 24 horas (corridas) do evento é cancelado pelo sistema, com a justificativa no histórico e o autor "Sistema". Quem criou e os aprovadores CECO são avisados. A verificação roda ao subir a API e a cada 15 minutos, e a aprovação CECO é recusada dentro desse prazo. |
 
 ### 4.4 Cadastros e acesso
 
@@ -139,7 +148,7 @@ Um usuário interno pode acumular perfis. Um usuário de fornecedor não pode te
 
 ## 5. Perfis, permissões e alcance
 
-O sistema não tem papéis fixos por nome. Um **perfil** recebe **privilégios** (recurso × ação × escopo), e o Administrador tem acesso total. Os perfis abaixo são criados na tela de perfis, e suas permissões, na tela de permissões.
+Dois perfis são de fábrica e identificados pelo Id, como o Administrador: **Facilities** (administra o módulo, com todas as ações em todas as unidades) e **Coffee Break Recebimento** (Listar, Consultar e Receber pedidos). Não podem ser excluídos nem dados a usuário de fornecedor. O módulo também acrescenta a ação **Receber** (7). Fora eles, o sistema não tem papéis fixos por nome. Um **perfil** recebe **privilégios** (recurso × ação × escopo), e o Administrador tem acesso total. Os perfis abaixo são criados na tela de perfis, e suas permissões, na tela de permissões.
 
 ### 5.1 Ação nova: Aprovar
 
@@ -224,10 +233,11 @@ Criar pedido exige escopo mínimo **Equipe**.
 | Criar e clonar | Create | Unidade e equipe no alcance; clonar exige também Read na origem |
 | Editar rascunho e itens | Update | Status `Draft`, alcance |
 | Submeter | Update | Status `Draft`, alcance |
-| Aprovar ou rejeitar (CECO) | Approve | RN-18, RN-20, RN-21 |
-| Aprovar ou rejeitar (fornecedor) | Approve | RN-19, RN-20 |
-| Cancelar rascunho ou pendente | Update, ou ser o criador | RN-25 |
-| Cancelar aprovado | Delete | RN-26, alcance |
+| Aprovar ou rejeitar (CECO) | Approve | RN-18, RN-20, RN-21, RN-38 |
+| Aprovar ou rejeitar (fornecedor) | Approve | RN-16, RN-19, RN-20, RN-21 |
+| Cancelar rascunho ou pendente | Ser o criador, ou Administrador ou Facilities | RN-25 |
+| Cancelar aprovado | Administrador ou Facilities | RN-26 |
+| Confirmar recebimento | Receive | RN-35, RN-36 |
 
 ### 5.6 Usuário de fornecedor
 
@@ -593,6 +603,7 @@ public enum OrderStatus
     PendingSupplierApproval = 3,
     Approved = 5,
     Rejected = 6,
+    Received = 7,
     Cancelled = 9
 }
 ```
@@ -604,6 +615,7 @@ public enum OrderStatus
 | `PendingSupplierApproval` | Aguardando fornecedor |
 | `Approved` | Aprovado |
 | `Rejected` | Rejeitado |
+| `Received` | Recebido |
 | `Cancelled` | Cancelado |
 
 ```mermaid
@@ -618,6 +630,7 @@ stateDiagram-v2
     PendingSupplierApproval --> Rejected : rejeitar
     PendingSupplierApproval --> Cancelled : cancelar
     Approved --> Cancelled : cancelamento administrativo
+    Approved --> Received : confirmar recebimento
 ```
 
 | Origem | Ação | Destino | Quem | Condições |
@@ -630,8 +643,10 @@ stateDiagram-v2
 | `PendingSupplierApproval` | Rejeitar | `Rejected` | RN-19 | Justificativa, RN-20 |
 | Pendente | Cancelar | `Cancelled` | RN-25 | Justificativa |
 | `Approved` | Cancelar | `Cancelled` | RN-26 | Justificativa e aviso ao fornecedor |
+| `Approved` | Confirmar recebimento | `Received` | RN-35 | RN-36 |
+| `PendingCECOApproval` | Prazo vencido | `Cancelled` | Sistema | RN-38 |
 
-`Rejected` e `Cancelled` são finais. Toda transição confere o status e o `RowVersion`. Repetir o comando com a versão antiga responde 409 e não duplica o histórico.
+`Received`, `Rejected` e `Cancelled` são finais. Toda transição confere o status e o `RowVersion`. Repetir o comando com a versão antiga responde 409 e não duplica o histórico.
 
 Se um pedido pendente ficar sem aprovador (usuário inativado ou removido da equipe), ele permanece no status; a tela informa a falta, e o Administrador pode agir na etapa CECO, ou quem tem direito pode cancelar.
 
@@ -829,7 +844,8 @@ As duas últimas usam chave composta `{supplierId}/{id}`. `GET /api/supplier-use
 | `PUT /api/orders/{id}/items/{itemId}` | `{ quantity, version }` | `OrderResponse` |
 | `DELETE /api/orders/{id}/items/{itemId}` | `{ version }` | `OrderResponse` |
 | `POST /api/orders/{id}/submit` | `{ version }` | 204 |
-| `POST /api/orders/{id}/approve` | `{ version }` | 204; a etapa vem do status atual |
+| `POST /api/orders/{id}/approve` | `{ reason?, version }` | 204; a etapa vem do status atual; `reason` obrigatório no lugar do fornecedor |
+| `POST /api/orders/{id}/receive` | `{ reason?, version }` | 204; `reason` é a observação |
 | `POST /api/orders/{id}/reject` | `{ reason, version }` | 204 |
 | `POST /api/orders/{id}/cancel` | `{ reason, version }` | 204 |
 | `POST /api/orders/{id}/clone` | — | 201 `{ "id" }` |
@@ -1097,11 +1113,11 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 |---|---|---|
 | 1 | Só Facilities cria pedidos, por unidade ou para todas. | 5.3 |
 | 2 | CECO é a aprovação por alguém da equipe do pedido (e não por centro de custo). | RN-18 |
-| 3 | O Administrador pode agir só na etapa CECO, nunca no próprio pedido. | RN-21 |
+| 3 | O Administrador e o Facilities decidem as duas etapas, inclusive no próprio pedido. | RN-20, RN-21 |
 | 4 | Só Facilities define o limite por participante. | RN-28 |
 | 5 | Sem aprovador possível, a submissão é bloqueada. | RN-22 |
-| 6 | Cancelar pedido aprovado usa o direito de Excluir. | RN-26 |
-| 7 | Evento já passado não pode ser aprovado. | RN-16 |
+| 6 | Só o Administrador e o Facilities cancelam pedido aprovado. | RN-26 |
+| 7 | Depois do início do evento, só o Administrador e o Facilities aprovam, na etapa do fornecedor. | RN-16 |
 | 8 | Feriados de cadastro único (sem distinção por estado ou cidade) e fuso único. | 10.2 |
 | 9 | Fornecedores e produtos são visíveis a todas as unidades. | RN-32 |
 | 10 | Basta um aprovador por etapa, sem valor limite de alçada. | 11.4 |

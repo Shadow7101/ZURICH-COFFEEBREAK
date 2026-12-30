@@ -9,22 +9,22 @@
   <div class="comandos">
     @if (!editable()) {
       <ng-container [ngTemplateOutlet]="actions" />
+      <button type="button" (click)="closed.emit()">Voltar</button>
     }
-    <button type="button" (click)="closed.emit()">Voltar</button>
   </div>
 </div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
 <ng-template #actions>
-  @if (can('submit')) {
-    <button type="button" class="principal" [disabled]="pending()" (click)="asking.set('submit')">
-      Enviar para aprovação
-    </button>
-  }
   @if (can('approve')) {
     <button type="button" class="principal" [disabled]="pending()" (click)="asking.set('approve')">
       Aprovar
+    </button>
+  }
+  @if (can('receive')) {
+    <button type="button" class="principal" [disabled]="pending()" (click)="asking.set('receive')">
+      Confirmar recebimento
     </button>
   }
   @if (can('reject')) {
@@ -46,7 +46,12 @@
   <ol class="linha-do-tempo">
     @for (entry of history(); track $index) {
       <li>
-        <strong>{{ approvalActions[entry.action] }}</strong>
+        <strong>
+          {{ approvalActions[entry.action] }}
+          @if (entry.onBehalfOfSupplier) {
+            (em nome do fornecedor)
+          }
+        </strong>
         <span>{{ entry.actorName }}</span>
         <small class="suave">{{ when(entry.occurredAt) }}</small>
         @if (entry.reason) {
@@ -158,7 +163,15 @@
             Adicionar item
           </button>
         }
-        <ng-container [ngTemplateOutlet]="actions" />
+        @if (moreOptions().length) {
+          <app-menu-button
+            label="Mais"
+            [options]="moreOptions()"
+            [disabled]="pending()"
+            (chosen)="ask($event)"
+          />
+        }
+        <button type="button" (click)="closed.emit()">Voltar</button>
       </div>
     </form>
   } @else if (order(); as current) {
@@ -344,11 +357,33 @@
     />
   }
   @case ('approve') {
-    <app-confirm-dialog
-      heading="Aprovar pedido"
-      message="Confirma a aprovação?"
-      action="Aprovar"
-      (confirmed)="decide('approve')"
+    @if (can('onBehalf')) {
+      <app-reason-dialog
+        heading="Aprovar pelo fornecedor"
+        message="Você está aprovando em nome do fornecedor. Isso ficará registrado no histórico."
+        action="Aprovar"
+        [danger]="false"
+        (confirmed)="decide('approve', $event)"
+        (cancelled)="asking.set(null)"
+      />
+    } @else {
+      <app-confirm-dialog
+        heading="Aprovar pedido"
+        message="Confirma a aprovação?"
+        action="Aprovar"
+        (confirmed)="decide('approve')"
+        (cancelled)="asking.set(null)"
+      />
+    }
+  }
+  @case ('receive') {
+    <app-reason-dialog
+      heading="Confirmar recebimento"
+      message="Confirma que a entrega foi recebida? O pedido não poderá mais ser cancelado."
+      action="Confirmar"
+      [optional]="true"
+      [danger]="false"
+      (confirmed)="decide('receive', $event)"
       (cancelled)="asking.set(null)"
     />
   }

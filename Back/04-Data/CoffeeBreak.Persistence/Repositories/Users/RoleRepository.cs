@@ -49,6 +49,8 @@ public class RoleRepository : IRolesRepository
     {
         var entity = await Find(Id, cancellationToken);
         EnsureNotAdministrator(Id);
+        if (Id == ProtectedAccounts.FacilitiesRoleId || Id == ProtectedAccounts.ReceivingRoleId)
+            throw new BusinessException("Este perfil é usado pelas regras do Coffee Break e não pode ser excluído.");
 
         await _context.UserRoles.Forbid(x => x.RoleId == Id && !x.User!.IsDeleted,
             "O perfil está atribuído a usuários.", cancellationToken);

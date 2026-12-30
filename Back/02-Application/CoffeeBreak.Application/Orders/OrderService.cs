@@ -19,6 +19,8 @@ public class OrderService(
     IEmailSender email, CoffeeBreakSettings settings, ILogger<OrderService> logger)
 {
     private const string OwnOrder = "Você não pode aprovar ou rejeitar um pedido que criou.";
+    private const string Expired = "Cancelado automaticamente: faltavam menos de 24 horas para o evento "
+        + "e o pedido não havia recebido a aprovação CECO.";
 
     // ---------- Consultas ----------
 
@@ -27,7 +29,8 @@ public class OrderService(
         var permission = await Require(userId, SecurityActionIds.List, cancellationToken);
         var query = new ListQuery(request.Page, request.PageSize, request.Search)
         { Sort = request.Sort, Descending = request.Descending, Scope = permission.ToFilter() };
-        return await orders.GetAll(query, request, permission.IsAdministrator, cancellationToken);
+        return await orders.GetAll(query, request, await IsManager(userId, permission.IsAdministrator, cancellationToken),
+            cancellationToken);
     }
 
     public async Task<OrderResponse> Get(Guid id, Guid userId, CancellationToken cancellationToken)
@@ -109,12 +112,14 @@ public class OrderService(
         var permission = await Require(userId, SecurityActionIds.Approve, cancellationToken);
         var info = await orders.GetInfo(id, cancellationToken) ?? throw NotFound();
         permission.EnsureReachable(await orders.InScope(permission.ToFilter(), id, cancellationToken));
-        if (info.CreatedById == userId)
+        var manager = await IsManager(userId, permission.IsAdministrator, cancellationToken);
+        if (info.CreatedById == userId && !manager)
             throw new ForbiddenException(OwnOrder);
         if (info.Status is OrderStatus.PendingCECOApproval or OrderStatus.PendingSupplierApproval)
-            Authorizer.Ensure(await CanDecide(info, userId, permission.IsAdministrator, cancellationToken));
+            Authorizer.Ensure(await CanDecide(info, userId, manager, cancellationToken));
+        var onBehalf = await OnBehalf(info, userId, cancellationToken);
 
-        await cache.Write(() => orders.Decide(id, approve, reason, version, userId, cancellationToken));
+        await cache.Write(() => orders.Decide(id, approve, reason, manager, onBehalf, version, userId, cancellationToken));
 
         var creator = async () => (IReadOnlyList<string>)[(await orders.GetMail(id, cancellationToken)).CreatorEmail];
         if (!approve)
@@ -126,23 +131,37 @@ public class OrderService(
             await Notify(id, "foi aprovado", creator, null, cancellationToken);
     }
 
+    public async Task Receive(Guid id, string? note, byte[]? version, Guid userId, CancellationToken cancellationToken)
+    {
+        var permission = await Require(userId, SecurityActionIds.Receive, cancellationToken);
+        await EnsureInternal(userId, cancellationToken);
+        permission.EnsureReachable(await orders.InScope(permission.ToFilter(), id, cancellationToken));
+        await cache.Write(() => orders.Receive(id, note, version, userId, cancellationToken));
+        await Notify(id, "foi recebido",
+            async () => [(await orders.GetMail(id, cancellationToken)).CreatorEmail], null, cancellationToken);
+    }
+
+    /// <summary>Chamado pelo serviço de fundo: não há usuário.</summary>
+    public async Task CancelExpired(CancellationToken cancellationToken)
+    {
+        var cancelled = await cache.Write(() => orders.CancelExpired(Expired, cancellationToken));
+        foreach (var id in cancelled)
+            await Notify(id, "foi cancelado automaticamente", async () =>
+            [
+                (await orders.GetMail(id, cancellationToken)).CreatorEmail,
+                .. await orders.ApproverEmails(id, OrderStatus.PendingCECOApproval, cancellationToken)
+            ], Expired, cancellationToken);
+    }
+
     public async Task Cancel(Guid id, string? reason, byte[]? version, Guid userId, CancellationToken cancellationToken)
     {
-        var info = await orders.GetInfo(id, cancellationToken);
-        Permission permission;
-        if (info?.Status == OrderStatus.Approved)
-        {
-            // Cancelamento administrativo de um pedido aprovado exige o direito de Excluir.
-            permission = await Require(userId, SecurityActionIds.Delete, cancellationToken);
-            await EnsureInternal(userId, cancellationToken);
-            permission.EnsureReachable(await orders.InScope(permission.ToFilter(), id, cancellationToken));
-        }
-        else if (info?.CreatedById == userId)
-            await Require(userId, SecurityActionIds.Read, cancellationToken);
-        else
-            await EnsureEditable(id, userId, cancellationToken);
-        if (info == null)
-            throw NotFound();
+        var permission = await Require(userId, SecurityActionIds.Read, cancellationToken);
+        await EnsureInternal(userId, cancellationToken);
+        permission.EnsureReachable(await orders.InScope(permission.ToFilter(), id, cancellationToken));
+        var info = await orders.GetInfo(id, cancellationToken) ?? throw NotFound();
+        // O autor cancela até a aprovação; depois dela, só quem administra o módulo.
+        Authorizer.Ensure((info.CreatedById == userId && info.Status != OrderStatus.Approved)
+            || await IsManager(userId, permission.IsAdministrator, cancellationToken));
 
         await cache.Write(() => orders.Cancel(id, reason, version, userId, cancellationToken));
 
@@ -215,15 +234,26 @@ public class OrderService(
             Authorizer.Ensure(await orders.TeamAllowed(permission.ToFilter(), team, cancellationToken));
     }
 
-    /// <summary>CECO: alguém da equipe do pedido (ou o Administrador). Fornecedor: alguém vinculado a ele.</summary>
-    private async Task<bool> CanDecide(OrderInfo info, Guid userId, bool isAdministrator, CancellationToken cancellationToken)
+    /// <summary>O Administrador e o Facilities administram o módulo Coffee Break.</summary>
+    private async Task<bool> IsManager(Guid userId, bool isAdministrator, CancellationToken cancellationToken)
+        => isAdministrator || await access.IsFacilities(userId, cancellationToken);
+
+    /// <summary>
+    /// CECO: alguém da equipe do pedido. Fornecedor: alguém vinculado a ele. Quem administra o módulo decide as duas.
+    /// </summary>
+    private async Task<bool> CanDecide(OrderInfo info, Guid userId, bool isManager, CancellationToken cancellationToken)
     {
         if (info.Status == OrderStatus.PendingCECOApproval)
             return !await access.IsSupplierUser(userId, cancellationToken)
-                && (isAdministrator || (info.TeamId is { } teamId && await orders.IsTeamMember(userId, teamId, cancellationToken)));
+                && (isManager || (info.TeamId is { } teamId && await orders.IsTeamMember(userId, teamId, cancellationToken)));
 
-        return info.SupplierId is { } supplierId && await access.IsLinkedToSupplier(userId, supplierId, cancellationToken);
+        return isManager
+            || (info.SupplierId is { } supplierId && await access.IsLinkedToSupplier(userId, supplierId, cancellationToken));
     }
+
+    private async Task<bool> OnBehalf(OrderInfo info, Guid userId, CancellationToken cancellationToken)
+        => info.Status == OrderStatus.PendingSupplierApproval && info.SupplierId is { } supplierId
+            && !await access.IsLinkedToSupplier(userId, supplierId, cancellationToken);
 
     private async Task<List<string>> AllowedActions(OrderInfo info, Guid userId, CancellationToken cancellationToken)
     {
@@ -244,12 +274,21 @@ public class OrderService(
 
         if (info.Status == OrderStatus.Draft && update)
             actions.AddRange(["edit", "submit"]);
-        if (pending && info.CreatedById != userId && await Can(SecurityActionIds.Approve)
-            && await CanDecide(info, userId, rights.IsAdministrator, cancellationToken))
+        var manager = await IsManager(userId, rights.IsAdministrator, cancellationToken);
+        if (pending && (info.CreatedById != userId || manager) && await Can(SecurityActionIds.Approve)
+            && await CanDecide(info, userId, manager, cancellationToken))
+        {
             actions.AddRange(["approve", "reject"]);
-        if (((info.Status == OrderStatus.Draft || pending) && (update || info.CreatedById == userId))
-            || (info.Status == OrderStatus.Approved && !external && await Can(SecurityActionIds.Delete)))
+            // A tela pede a justificativa de quem decide no lugar do fornecedor.
+            if (await OnBehalf(info, userId, cancellationToken))
+                actions.Add("onBehalf");
+        }
+        var open = info.Status == OrderStatus.Draft || pending;
+        if (!external && await Can(SecurityActionIds.Read)
+            && ((open && (manager || info.CreatedById == userId)) || (info.Status == OrderStatus.Approved && manager)))
             actions.Add("cancel");
+        if (info.Status == OrderStatus.Approved && info.EventDayReached && !external && await Can(SecurityActionIds.Receive))
+            actions.Add("receive");
         if (!external && rights.ScopeFor(ResourceKeys.Orders, SecurityActionIds.Create) >= ScopeIds.Team)
             actions.Add("clone");
         return actions;

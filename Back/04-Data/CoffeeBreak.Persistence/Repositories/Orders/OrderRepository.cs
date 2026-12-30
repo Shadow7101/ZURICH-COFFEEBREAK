@@ -10,11 +10,19 @@ namespace CoffeeBreak.Persistence.Repositories.Orders;
 /// <summary>Pedidos: validações, regras de negócio e gravação. Quem pode o quê é decidido pelo serviço.</summary>
 public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings, TimeProvider time) : IOrdersRepository
 {
-    public Task<OrderInfo?> GetInfo(Guid id, CancellationToken cancellationToken)
-        => context.Orders.AsNoTracking()
+    public async Task<OrderInfo?> GetInfo(Guid id, CancellationToken cancellationToken)
+    {
+        var row = await context.Orders.AsNoTracking()
             .Where(x => x.Id == id && !x.IsDeleted)
-            .Select(x => new OrderInfo(x.Id, x.Number, x.Status, x.CreatedById, x.UnitId, x.TeamId, x.SupplierId))
+            .Select(x => new { x.Number, x.Status, x.CreatedById, x.UnitId, x.TeamId, x.SupplierId, x.EventDate })
             .FirstOrDefaultAsync(cancellationToken);
+        return row == null
+            ? null
+            : new OrderInfo(id, row.Number, row.Status, row.CreatedById, row.UnitId, row.TeamId, row.SupplierId)
+            {
+                EventDayReached = DayReached(row.EventDate)
+            };
+    }
 
     public Task<bool> InScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken)
         => context.VisibleOrders(filter).AnyAsync(x => x.Id == id, cancellationToken);
@@ -27,7 +35,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
     // ---------- Consultas ----------
 
-    public async Task<PagedResult<OrderShort>> GetAll(ListQuery query, OrderListRequest filters, bool isAdministrator,
+    public async Task<PagedResult<OrderShort>> GetAll(ListQuery query, OrderListRequest filters, bool isManager,
         CancellationToken cancellationToken)
     {
         var scope = query.RequireScope();
@@ -48,11 +56,12 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         if (filters.PendingMyApproval)
         {
             var userId = scope.UserId;
-            items = items.Where(x => x.CreatedById != userId && (
+            // Quem administra o módulo vê aqui toda a etapa CECO, inclusive os próprios; a do fornecedor é exceção.
+            items = items.Where(x =>
                 (x.Status == OrderStatus.PendingCECOApproval && !context.Approvers.Any(a => a.UserId == userId)
-                    && (isAdministrator || context.UserTeams.Any(m => m.UserId == userId && m.TeamId == x.TeamId)))
-                || (x.Status == OrderStatus.PendingSupplierApproval
-                    && context.Approvers.Any(a => a.UserId == userId && a.SupplierId == x.SupplierId))));
+                    && (isManager || (x.CreatedById != userId && context.UserTeams.Any(m => m.UserId == userId && m.TeamId == x.TeamId))))
+                || (x.Status == OrderStatus.PendingSupplierApproval && x.CreatedById != userId
+                    && context.Approvers.Any(a => a.UserId == userId && a.SupplierId == x.SupplierId)));
         }
         if (query.Term is { } term)
             items = items.Where(x => x.Number.Contains(term) || x.Title.Contains(term));
@@ -159,8 +168,9 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 Action = x.Action,
                 FromStatus = x.FromStatus,
                 ToStatus = x.ToStatus,
-                ActorName = x.ActorUser!.FirstName + " " + x.ActorUser!.LastName,
+                ActorName = x.ActorUser == null ? "Sistema" : x.ActorUser.FirstName + " " + x.ActorUser.LastName,
                 Reason = x.Reason,
+                OnBehalfOfSupplier = x.OnBehalfOfSupplier,
                 OccurredAt = x.OccurredAt
             })
             .ToListAsync(cancellationToken);
@@ -257,31 +267,80 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         await Save(order, userId, cancellationToken);
     }
 
-    public async Task Decide(Guid id, bool approve, string? reason, byte[]? version, Guid userId,
-        CancellationToken cancellationToken)
+    public async Task Decide(Guid id, bool approve, string? reason, bool isManager, bool onBehalf, byte[]? version,
+        Guid userId, CancellationToken cancellationToken)
     {
         var order = await Load(id, version, cancellationToken);
         var ceco = order.Status == OrderStatus.PendingCECOApproval;
         if (!ceco && order.Status != OrderStatus.PendingSupplierApproval)
             throw InvalidStatus();
 
+        onBehalf &= !ceco;
         if (approve)
         {
-            if (EventPassed(order))
+            if (ceco && TooLateForCeco(order))
+                throw new BusinessException("Faltam menos de 24 horas para o evento: o pedido não pode mais receber a aprovação CECO.");
+            if (!ceco && !isManager && EventPassed(order))
                 throw new BusinessException("A data do evento já passou. Rejeite ou cancele o pedido.");
             Move(order, ceco ? OrderStatus.PendingSupplierApproval : OrderStatus.Approved,
-                ceco ? ApprovalAction.ApproveCeco : ApprovalAction.ApproveSupplier, null, userId);
+                ceco ? ApprovalAction.ApproveCeco : ApprovalAction.ApproveSupplier,
+                onBehalf ? Reason(reason) : null, userId, onBehalf);
         }
         else
-            Move(order, OrderStatus.Rejected, ApprovalAction.Reject, Reason(reason), userId);
+            Move(order, OrderStatus.Rejected, ApprovalAction.Reject, Reason(reason), userId, onBehalf);
 
         await Save(order, userId, cancellationToken);
+    }
+
+    public async Task Receive(Guid id, string? note, byte[]? version, Guid userId, CancellationToken cancellationToken)
+    {
+        var order = await Load(id, version, cancellationToken);
+        if (order.Status != OrderStatus.Approved)
+            throw InvalidStatus();
+        if (!DayReached(order.EventDate))
+            throw new BusinessException("O recebimento só pode ser confirmado a partir da data do evento.");
+
+        Move(order, OrderStatus.Received, ApprovalAction.Receive, Text.Clean(note), userId);
+        await Save(order, userId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> CancelExpired(string reason, CancellationToken cancellationToken)
+    {
+        var limit = DateOnly.FromDateTime(LocalNow + OrderRules.CecoDeadline);
+        var candidates = await context.Orders.AsNoTracking()
+            .Where(x => !x.IsDeleted && x.Status == OrderStatus.PendingCECOApproval && x.EventDate <= limit)
+            .Select(x => x.Id)
+            .ToListAsync(cancellationToken);
+
+        var cancelled = new List<Guid>();
+        foreach (var id in candidates)
+        {
+            context.ChangeTracker.Clear();
+            var order = await context.Orders.FirstAsync(x => x.Id == id, cancellationToken);
+            if (order.Status != OrderStatus.PendingCECOApproval || !TooLateForCeco(order))
+                continue;
+
+            order.CancellationReason = reason;
+            order.CancelledAt = order.UpdatedAt = Now;
+            order.CancelledById = order.UpdatedById = null;
+            Move(order, OrderStatus.Cancelled, ApprovalAction.Cancel, reason, userId: null);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+                cancelled.Add(id);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Alguém decidiu o pedido agora: a próxima verificação confere de novo.
+            }
+        }
+        return cancelled;
     }
 
     public async Task Cancel(Guid id, string? reason, byte[]? version, Guid userId, CancellationToken cancellationToken)
     {
         var order = await Load(id, version, cancellationToken);
-        if (order.Status is OrderStatus.Rejected or OrderStatus.Cancelled)
+        if (order.Status is OrderStatus.Received or OrderStatus.Rejected or OrderStatus.Cancelled)
             throw InvalidStatus();
 
         order.CancellationReason = Reason(reason);
@@ -417,6 +476,13 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
     private bool EventPassed(Order order)
         => order.EventDate is { } date && date.ToDateTime(order.EventStartTime ?? TimeOnly.MinValue) <= LocalNow;
+
+    private bool DayReached(DateOnly? eventDate)
+        => eventDate <= DateOnly.FromDateTime(LocalNow);
+
+    private bool TooLateForCeco(Order order)
+        => order.EventDate is { } date
+            && date.ToDateTime(order.EventStartTime ?? TimeOnly.MinValue) - LocalNow < OrderRules.CecoDeadline;
 
     private IQueryable<Order> Query()
         => context.Orders
@@ -599,8 +665,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         };
         if (approvers == null)
             return problems;
-        if (EventPassed(order))
-            problems.Add("A data do evento já passou. Rejeite ou cancele o pedido.");
+        if (order.Status == OrderStatus.PendingCECOApproval && TooLateForCeco(order))
+            problems.Add("Faltam menos de 24 horas para o evento: o pedido será cancelado automaticamente.");
+        else if (order.Status == OrderStatus.PendingSupplierApproval && EventPassed(order))
+            problems.Add("A data do evento já passou. Só o Administrador ou o Facilities ainda podem aprovar.");
         if (!await approvers.AnyAsync(cancellationToken))
             problems.Add("Não há usuário disponível para aprovar esta etapa.");
         return problems;
@@ -616,7 +684,9 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
             .Select(p => p.RoleId);
         return context.Users.Where(u => !u.IsDeleted && u.IsActive && u.Id != creatorId
             && context.UserRoles.Any(r => r.UserId == u.Id && !r.Role!.IsDeleted && r.Role.IsActive && roles.Contains(r.RoleId))
-            && !context.UserRoles.Any(r => r.UserId == u.Id && r.RoleId == ProtectedAccounts.AdministratorRoleId));
+            // Administrador e Facilities não contam como o aprovador que a submissão exige.
+            && !context.UserRoles.Any(r => r.UserId == u.Id
+                && (r.RoleId == ProtectedAccounts.AdministratorRoleId || r.RoleId == ProtectedAccounts.FacilitiesRoleId)));
     }
 
     private IQueryable<Domain.Model.Entities.Security.User> CecoApprovers(Guid? teamId, Guid creatorId)
@@ -626,7 +696,8 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     private IQueryable<Domain.Model.Entities.Security.User> SupplierApprovers(Guid? supplierId, Guid creatorId)
         => Approvers(creatorId, ScopeIds.Own).Where(u => context.Approvers.Any(a => a.UserId == u.Id && a.SupplierId == supplierId));
 
-    private void Move(Order order, OrderStatus target, ApprovalAction action, string? reason, Guid userId)
+    private void Move(Order order, OrderStatus target, ApprovalAction action, string? reason, Guid? userId,
+        bool onBehalf = false)
     {
         context.OrderApprovalHistory.Add(new OrderApprovalHistory
         {
@@ -637,6 +708,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
             ToStatus = target,
             ActorUserId = userId,
             Reason = reason,
+            OnBehalfOfSupplier = onBehalf,
             OccurredAt = Now
         });
         order.Status = target;

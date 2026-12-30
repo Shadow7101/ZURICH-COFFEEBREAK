@@ -31,7 +31,7 @@ public class SystemCatalogTests
 
     [Fact]
     public void Perfil_padrao_so_consulta()
-        => Assert.All(Menus.Privileges, privilege =>
+        => Assert.All(Menus.Privileges.Where(x => x.RoleId == ProtectedAccounts.UserRoleId), privilege =>
         {
             Assert.Contains(privilege.SecurityActionId, new[] { SecurityActionIds.List, SecurityActionIds.Read });
             Assert.InRange(privilege.ScopeId, ScopeIds.Own, ScopeIds.Unit);

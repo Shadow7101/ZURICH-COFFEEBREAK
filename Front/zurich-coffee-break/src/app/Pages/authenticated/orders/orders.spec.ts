@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -32,5 +32,121 @@ describe('endereço da tela de pedidos', () => {
     expect(await harness.navigateByUrl('/orders', OrdersPage)).toBe(page);
     expect(state.editing()).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/orders');
+  });
+});
+
+describe('ordenação da listagem de pedidos', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  it('pede a ordem à API e inverte no segundo clique', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+
+    async function request() {
+      await new Promise((resolve) => setTimeout(resolve));
+      const call = http.expectOne((r) => r.url === '/api/orders');
+      call.flush({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
+      harness.detectChanges();
+      return call.request.params;
+    }
+    const header = () =>
+      [...element.querySelectorAll('th')].find((th) => th.textContent!.includes('Total'))!;
+
+    expect((await request()).has('sort')).toBe(false);
+
+    header().querySelector('button')!.click();
+    let params = await request();
+    expect(params.get('sort')).toBe('totalAmount');
+    expect(params.get('descending')).toBe('false');
+    expect(header().getAttribute('aria-sort')).toBe('ascending');
+
+    header().querySelector('button')!.click();
+    params = await request();
+    expect(params.get('descending')).toBe('true');
+    expect(header().getAttribute('aria-sort')).toBe('descending');
+  });
+});
+
+describe('botões do pedido', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  async function open(status: number, allowedActions: string[]) {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders/1', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/orders/1').flush({
+      id: '1',
+      number: 'CB-2026-000001',
+      title: 'Encontro',
+      status,
+      unitId: 'u',
+      supplierId: null,
+      totalAmount: 0,
+      createdAt: '2026-12-01T10:00:00',
+      items: [],
+      issues: [],
+      allowedActions,
+      version: 'v',
+    });
+    harness.detectChanges();
+    const element = harness.routeNativeElement!;
+    const labels = (selector: string) =>
+      [...element.querySelectorAll<HTMLButtonElement>(selector)].map((button) =>
+        button.textContent!.trim().replace(/\s+/g, ' '),
+      );
+    return { harness, element, labels, http };
+  }
+
+  it('no rascunho fica tudo numa linha, com o restante no menu Mais', async () => {
+    const { harness, element, labels } = await open(1, ['edit', 'submit', 'cancel', 'clone']);
+    expect(labels('.titulo button')).toEqual([]);
+    expect(labels('.botoes button')).toEqual(['Salvar', '▼', 'Mais ▼', 'Voltar']);
+
+    element.querySelector<HTMLButtonElement>('app-menu-button button')!.click();
+    harness.detectChanges();
+    expect(labels('app-menu-button .menu button')).toEqual([
+      'Enviar para aprovação',
+      'Cancelar',
+      'Clonar',
+    ]);
+  });
+
+  it('pede justificativa a quem aprova no lugar do fornecedor', async () => {
+    const { harness, element, labels } = await open(3, ['approve', 'reject', 'onBehalf']);
+    expect(labels('.titulo button')).toEqual(['Aprovar', 'Rejeitar', 'Voltar']);
+
+    element.querySelector<HTMLButtonElement>('.titulo button')!.click();
+    harness.detectChanges();
+    expect(element.querySelector('app-reason-dialog')).toBeTruthy();
+    expect(element.querySelector<HTMLButtonElement>('dialog .confirmar')!.disabled).toBe(true);
+  });
+
+  it('confirma o recebimento sem exigir observação', async () => {
+    const { harness, element, http } = await open(5, ['receive']);
+    element.querySelector<HTMLButtonElement>('.titulo button')!.click();
+    harness.detectChanges();
+    element.querySelector<HTMLButtonElement>('dialog .confirmar')!.click();
+
+    const call = http.expectOne('/api/orders/1/receive');
+    expect(call.request.body).toEqual({ version: 'v', reason: '' });
   });
 });
