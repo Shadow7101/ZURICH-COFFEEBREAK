@@ -137,7 +137,22 @@ describe('botões do pedido', () => {
     element.querySelector<HTMLButtonElement>('.titulo button')!.click();
     harness.detectChanges();
     expect(element.querySelector('app-reason-dialog')).toBeTruthy();
-    expect(element.querySelector<HTMLButtonElement>('dialog .confirmar')!.disabled).toBe(true);
+    const confirm = element.querySelector<HTMLButtonElement>('dialog .confirmar')!;
+    const counter = element.querySelector('dialog .contador')!;
+    expect(confirm.disabled).toBe(true);
+
+    const textarea = element.querySelector('textarea')!;
+    for (const [text, total, short] of [
+      ['  cinco  ', '5 / 10', true],
+      ['dez letras', '10 / 10', false],
+    ] as const) {
+      textarea.value = text;
+      textarea.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      expect(counter.textContent).toContain(total);
+      expect(counter.classList.contains('insuficiente')).toBe(short);
+      expect(confirm.disabled).toBe(short);
+    }
   });
 
   it('baixa o PDF pelo id do pedido fora do rascunho', async () => {

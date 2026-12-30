@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   input,
   output,
@@ -8,11 +9,33 @@ import {
   viewChild,
 } from '@angular/core';
 
+/** Mesmo mínimo exigido pela API. */
+const MINIMUM = 10;
+
 /** Confirmação com justificativa (10 a 2000 caracteres) ou, com `optional`, uma observação livre. */
 @Component({
   selector: 'app-reason-dialog',
   styleUrls: ['../confirm-dialog/confirm-dialog.css'],
-  styles: 'textarea { width: 100%; margin: 0.375rem 0 1.25rem; padding: 0.5rem; font: inherit; }',
+  styles: `
+    textarea {
+      width: 100%;
+      margin-top: 0.375rem;
+      padding: 0.5rem;
+      font: inherit;
+    }
+    .contador {
+      display: block;
+      margin-top: 0.25rem;
+      text-align: right;
+      color: var(--cor-link); /* azul: suficiente */
+    }
+    .contador.insuficiente {
+      color: var(--cor-erro);
+    }
+    .botoes {
+      margin-top: 1.25rem;
+    }
+  `,
   template: `
     <dialog #dialog aria-labelledby="justificativa-titulo" (cancel)="dismiss($event)">
       <h2 id="justificativa-titulo">{{ heading() }}</h2>
@@ -20,23 +43,34 @@ import {
         <p>{{ message() }}</p>
       }
       <label for="justificativa">
-        {{ optional() ? 'Observação (opcional)' : 'Justificativa (ao menos 10 caracteres)' }}
+        {{ optional() ? 'Observação (opcional)' : 'Justificativa (ao menos ' + minimum + ' caracteres)' }}
       </label>
       <textarea
         id="justificativa"
         rows="4"
         maxlength="2000"
         autofocus
+        [attr.aria-describedby]="optional() ? null : 'justificativa-contador'"
         [value]="reason()"
         (input)="reason.set($any($event.target).value)"
       ></textarea>
+      @if (!optional()) {
+        <small
+          id="justificativa-contador"
+          class="contador"
+          aria-live="polite"
+          [class.insuficiente]="length() < minimum"
+        >
+          {{ length() }} / {{ minimum }} caracteres
+        </small>
+      }
       <div class="botoes">
         <button type="button" class="cancelar" (click)="cancelled.emit()">Voltar</button>
         <button
           type="button"
           class="confirmar"
           [class.perigo]="danger()"
-          [disabled]="!optional() && reason().trim().length < 10"
+          [disabled]="!optional() && length() < minimum"
           (click)="confirmed.emit(reason().trim())"
         >
           {{ action() }}
@@ -54,6 +88,9 @@ export class ReasonDialog {
   readonly confirmed = output<string>();
   readonly cancelled = output<void>();
   protected readonly reason = signal('');
+  protected readonly minimum = MINIMUM;
+  /** Espaços nas pontas não contam, como na API. */
+  protected readonly length = computed(() => this.reason().trim().length);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
