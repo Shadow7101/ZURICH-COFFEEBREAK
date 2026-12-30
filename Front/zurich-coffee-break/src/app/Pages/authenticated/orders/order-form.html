@@ -1,7 +1,7 @@
 <div class="titulo">
   <h1>
     @if (order(); as current) {
-      {{ current.number }} <span class="selo">{{ statusName(current.status) }}</span>
+      {{ current.number }} <span class="selo status-{{ current.status }}">{{ statusName(current.status) }}</span>
     } @else {
       Novo pedido
     }
@@ -248,6 +248,7 @@
       <table>
         <thead>
           <tr>
+            <th>Item</th>
             <th>Produto</th>
             <th>Quantidade</th>
             @if (editable()) {
@@ -261,6 +262,7 @@
         <tbody>
           @for (item of current.items; track item.id) {
             <tr>
+              <td>{{ ('' + ($index + 1)).padStart(2, '0') }}</td>
               <td>
                 {{ item.productName }}
                 @if (item.issue) {
@@ -282,13 +284,13 @@
             </tr>
           } @empty {
             <tr>
-              <td [attr.colspan]="editable() ? 6 : 5" class="suave">Nenhum item.</td>
+              <td [attr.colspan]="editable() ? 7 : 6" class="suave">Nenhum item.</td>
             </tr>
           }
         </tbody>
         <tfoot>
           <tr>
-            <th [attr.colspan]="editable() ? 4 : 3">
+            <th [attr.colspan]="editable() ? 5 : 4">
               {{ current.status === 1 ? 'Total estimado' : 'Total' }}
             </th>
             <th colspan="2">{{ money(current.totalAmount) }}</th>

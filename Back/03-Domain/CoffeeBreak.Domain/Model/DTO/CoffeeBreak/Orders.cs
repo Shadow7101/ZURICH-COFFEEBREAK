@@ -71,6 +71,7 @@ public class OrderShort
     public string UnitName { get; set; } = string.Empty;
     public string? TeamName { get; set; }
     public string? SupplierName { get; set; }
+    public int ItemCount { get; set; }
     public decimal TotalAmount { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }

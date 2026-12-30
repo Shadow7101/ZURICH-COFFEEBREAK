@@ -51,6 +51,7 @@ export class OrdersPage {
     { key: 'eventDate', label: 'Evento' },
     { key: 'unitName', label: 'Unidade' },
     { key: 'supplierName', label: 'Fornecedor' },
+    { key: 'itemCount', label: 'Itens' },
     { key: 'totalAmount', label: 'Total' },
     { key: 'status', label: 'Status' },
   ] as const;

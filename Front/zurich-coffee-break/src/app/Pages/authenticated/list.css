@@ -180,3 +180,42 @@ td {
   flex-wrap: wrap;
   gap: 0.25rem;
 }
+
+/* Status do pedido: o número é o código da API. O texto é escuro onde o branco teria pouco contraste. */
+.selo[class*='status-'] {
+  font-weight: 600;
+  color: #fff;
+  background: var(--cor-status);
+  border-color: var(--cor-status);
+}
+
+.selo.status-1 {
+  --cor-status: #6b7280; /* Rascunho */
+}
+
+.selo.status-2 {
+  --cor-status: #f59e0b; /* Aguardando CECO */
+  color: #111827;
+}
+
+.selo.status-3 {
+  --cor-status: #eab308; /* Aguardando fornecedor */
+  color: #111827;
+}
+
+.selo.status-5 {
+  --cor-status: #16a34a; /* Aprovado */
+  color: #111827;
+}
+
+.selo.status-6 {
+  --cor-status: #dc2626; /* Rejeitado */
+}
+
+.selo.status-7 {
+  --cor-status: #2563eb; /* Recebido */
+}
+
+.selo.status-9 {
+  --cor-status: #374151; /* Cancelado */
+}

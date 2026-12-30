@@ -81,9 +81,10 @@
               <td>{{ shortDate(order.eventDate) }}</td>
               <td>{{ order.unitName }}</td>
               <td>{{ order.supplierName }}</td>
+              <td>{{ order.itemCount }}</td>
               <td>{{ money(order.totalAmount) }}</td>
               <td>
-                <span class="selo">{{ statusName(order.status) }}</span>
+                <span class="selo status-{{ order.status }}">{{ statusName(order.status) }}</span>
               </td>
               <td class="acoes">
                 <button type="button" (click)="open(order.id)">Abrir</button>
@@ -91,7 +92,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="8" class="suave">Nenhum pedido encontrado.</td>
+              <td colspan="9" class="suave">Nenhum pedido encontrado.</td>
             </tr>
           }
         </tbody>

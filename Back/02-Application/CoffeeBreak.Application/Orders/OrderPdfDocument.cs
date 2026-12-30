@@ -65,7 +65,29 @@ public static class OrderPdfDocument
         title.Format.Font.Size = 18;
         title.Format.Font.Bold = true;
         title.Format.Alignment = ParagraphAlignment.Right;
-        row.Cells[1].AddParagraph(StatusName(order.Status)).Format.Alignment = ParagraphAlignment.Right;
+        StatusBadge(row.Cells[1], order.Status);
+    }
+
+    /// <summary>Etiqueta à direita, com as mesmas cores da tela (list.css).</summary>
+    private static void StatusBadge(Cell cell, OrderStatus status)
+    {
+        var (background, text) = status switch
+        {
+            OrderStatus.PendingCECOApproval => ("#F59E0B", "#111827"),
+            OrderStatus.PendingSupplierApproval => ("#EAB308", "#111827"),
+            OrderStatus.Approved => ("#16A34A", "#111827"),
+            OrderStatus.Rejected => ("#DC2626", "#FFFFFF"),
+            OrderStatus.Received => ("#2563EB", "#FFFFFF"),
+            OrderStatus.Cancelled => ("#374151", "#FFFFFF"),
+            _ => ("#6B7280", "#FFFFFF")
+        };
+        var badge = cell.AddParagraph(StatusName(status));
+        badge.Format.Alignment = ParagraphAlignment.Center;
+        badge.Format.LeftIndent = Unit.FromCentimeter(4); // o fundo ocupa só o lado direito da célula
+        badge.Format.SpaceBefore = Unit.FromCentimeter(0.15);
+        badge.Format.Font.Bold = true;
+        badge.Format.Font.Color = Color.Parse(text);
+        badge.Format.Shading.Color = Color.Parse(background);
     }
 
     private static void Summary(Section section, OrderResponse order, DateTime createdAt)
@@ -121,7 +143,7 @@ public static class OrderPdfDocument
             var row = table.AddRow();
             if (index % 2 == 1)
                 row.Shading.Color = StripeColor;
-            row.Cells[0].AddParagraph((index + 1).ToString("000", Culture));
+            row.Cells[0].AddParagraph((index + 1).ToString("00", Culture));
             row.Cells[1].AddParagraph(item.ProductName);
             row.Cells[2].AddParagraph(item.UnitPrice.ToString("C", Culture));
             row.Cells[3].AddParagraph(item.Quantity.ToString(Culture));

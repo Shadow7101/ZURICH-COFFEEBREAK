@@ -145,9 +145,10 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 
         var sorted = await s.Facilities.Api.Get<PagedResult<OrderShort>>("api/orders?sort=title&descending=true");
         Assert.Equal(1, sorted.TotalCount);
+        Assert.Equal(1, sorted.Items.Single().ItemCount);
 
         // Todas as colunas da tela de pedidos, inclusive as que vêm de outra tabela ou são calculadas.
-        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "totalAmount", "status" })
+        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "itemCount", "totalAmount", "status" })
             Assert.Equal(1, (await s.Facilities.Api.Get<PagedResult<OrderShort>>($"api/orders?sort={column}")).TotalCount);
     }
 

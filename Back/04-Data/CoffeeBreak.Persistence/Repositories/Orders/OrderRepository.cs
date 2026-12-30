@@ -80,6 +80,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 UnitName = x.Unit!.Name,
                 TeamName = x.Team!.Name,
                 SupplierName = x.Supplier!.Name,
+                ItemCount = x.Items.Count,
                 // O rascunho acompanha o preço vigente do catálogo.
                 TotalAmount = x.Status == OrderStatus.Draft ? x.Items.Sum(i => i.Quantity * i.Product!.UnitPrice) : x.TotalAmount,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName,
