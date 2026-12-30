@@ -190,6 +190,7 @@ export class OrderForm implements OnInit {
   protected readonly products = signal<OrderOption[]>([]);
   protected readonly ready = signal(false);
   protected readonly pending = signal(false);
+  protected readonly downloading = signal(false);
   protected readonly asking = signal<Ask>(null);
   /** Modal de item aberto: `item` nulo para incluir um novo. */
   protected readonly itemDialog = signal<{ item: OrderItemView | null } | null>(null);
@@ -337,6 +338,28 @@ export class OrderForm implements OnInit {
       );
       this.load(id);
     });
+  }
+
+  protected downloadPdf(): void {
+    const { id, number } = this.order()!;
+    this.notice.set('');
+    this.downloading.set(true);
+    this.orders
+      .pdf(id)
+      .pipe(finalize(() => this.downloading.set(false)))
+      .subscribe({
+        next: (file) => {
+          const url = URL.createObjectURL(file);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${number}.pdf`;
+          link.click();
+          // Revogar no mesmo instante pode cancelar o download em alguns navegadores.
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        // Com resposta em blob o corpo do erro não é legível: mensagem própria.
+        error: () => this.notice.set('Não foi possível gerar o PDF. Tente novamente.'),
+      });
   }
 
   protected clone(): void {

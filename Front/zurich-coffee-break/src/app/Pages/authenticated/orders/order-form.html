@@ -9,6 +9,10 @@
   <div class="comandos">
     @if (!editable()) {
       <ng-container [ngTemplateOutlet]="actions" />
+      <!-- O rascunho ainda pode mudar e não tem PDF. -->
+      @if (order() && order()!.status !== 1) {
+        <button type="button" [disabled]="downloading()" (click)="downloadPdf()">Baixar PDF</button>
+      }
       <button type="button" (click)="closed.emit()">Voltar</button>
     }
   </div>

@@ -7,6 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Orders\Assets\zurich-logo.png" LogicalName="zurich-logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\03-Domain\CoffeeBreak.Domain\CoffeeBreak.Domain.csproj" />
     <ProjectReference Include="..\..\04-Data\CoffeeBreak.Persistence\CoffeeBreak.Persistence.csproj" />
   </ItemGroup>

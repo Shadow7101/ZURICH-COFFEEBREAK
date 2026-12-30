@@ -11,12 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace CoffeeBreak.Application.Orders;
 
+public record OrderPdf(string FileName, byte[] Content);
+
 /// <summary>
 /// Pedidos não seguem a cadeia de CRUD: cada operação tem a própria regra de autorização. A autorização não é cacheada.
 /// </summary>
 public class OrderService(
     IOrdersRepository orders, ICoffeeBreakAccess access, Authorizer authorizer, DataCache cache,
-    IEmailSender email, CoffeeBreakSettings settings, ILogger<OrderService> logger)
+    IEmailSender email, CoffeeBreakSettings settings, TimeProvider time, ILogger<OrderService> logger)
 {
     private const string OwnOrder = "Você não pode aprovar ou rejeitar um pedido que criou.";
     private const string Expired = "Cancelado automaticamente: faltavam menos de 24 horas para o evento "
@@ -45,6 +47,20 @@ public class OrderService(
     {
         await EnsureReadable(id, userId, cancellationToken);
         return await orders.History(id, cancellationToken);
+    }
+
+    /// <summary>PDF do pedido, para quem pode consultá-lo. O rascunho ainda pode mudar e não é emitido.</summary>
+    public async Task<OrderPdf> Pdf(Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        await EnsureReadable(id, userId, cancellationToken);
+        var order = await orders.Get(id, cancellationToken) ?? throw NotFound();
+        if (order.Status == OrderStatus.Draft)
+            throw new BusinessException("Envie o pedido para aprovação antes de gerar o PDF.");
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+        var content = OrderPdfDocument.Render(order, Local(order.CreatedAt), Local(time.GetUtcNow().UtcDateTime));
+        return new OrderPdf($"{order.Number}.pdf", content);
     }
 
     // ---------- Rascunho ----------

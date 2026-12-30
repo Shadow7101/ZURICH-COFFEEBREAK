@@ -114,7 +114,10 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("submit", draft.AllowedActions);
 
         await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound);
+        await s.Facilities.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.BadRequest); // rascunho não tem PDF
         await Act(s.Facilities.Api, id, "submit");
+        await s.Facilities.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.OK);
+        await s.Vendor.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.NotFound);
         await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound); // antes da CECO o fornecedor não vê
         Assert.True(Factory.Emails.CountFor(s.Ceco.Email) == 1);
 

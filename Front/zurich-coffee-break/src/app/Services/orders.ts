@@ -138,6 +138,10 @@ export class Orders {
     return this.http.get<OrderHistory[]>(`/api/orders/${id}/history`);
   }
 
+  pdf(id: string): Observable<Blob> {
+    return this.http.get(`/api/orders/${id}/pdf`, { responseType: 'blob' });
+  }
+
   create(data: OrderData): Observable<{ id: string }> {
     return this.http.post<{ id: string }>('/api/orders', data);
   }

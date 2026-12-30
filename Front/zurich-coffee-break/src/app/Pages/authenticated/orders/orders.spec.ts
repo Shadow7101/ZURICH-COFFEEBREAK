@@ -132,12 +132,21 @@ describe('botões do pedido', () => {
 
   it('pede justificativa a quem aprova no lugar do fornecedor', async () => {
     const { harness, element, labels } = await open(3, ['approve', 'reject', 'onBehalf']);
-    expect(labels('.titulo button')).toEqual(['Aprovar', 'Rejeitar', 'Voltar']);
+    expect(labels('.titulo button')).toEqual(['Aprovar', 'Rejeitar', 'Baixar PDF', 'Voltar']);
 
     element.querySelector<HTMLButtonElement>('.titulo button')!.click();
     harness.detectChanges();
     expect(element.querySelector('app-reason-dialog')).toBeTruthy();
     expect(element.querySelector<HTMLButtonElement>('dialog .confirmar')!.disabled).toBe(true);
+  });
+
+  it('baixa o PDF pelo id do pedido fora do rascunho', async () => {
+    const { element, http } = await open(5, []);
+    [...element.querySelectorAll<HTMLButtonElement>('.titulo button')]
+      .find((button) => button.textContent!.includes('Baixar PDF'))!
+      .click();
+
+    expect(http.expectOne('/api/orders/1/pdf').request.responseType).toBe('blob');
   });
 
   it('confirma o recebimento sem exigir observação', async () => {
