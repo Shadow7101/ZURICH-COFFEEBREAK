@@ -72,7 +72,7 @@ ng test --watch=false
 - No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
 - Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
 - Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
-- `ReasonDialog` pede justificativa obrigatória (mínimo de 10 caracteres, o mesmo da API, com contador); com `optional`, uma observação livre.
+- `ReasonDialog` pede justificativa obrigatória (10 a 255 caracteres, os mesmos da API, com contador do que falta e depois do que ainda cabe); com `optional`, uma observação livre.
 - O menu lateral (`Pages/authenticated/shell`) abre e fecha pelo botão do cabeçalho; em tela estreita começa fechado.
 - As cores do status do pedido estão em `list.css` (`.selo.status-N`) e em `OrderPdfDocument`: mude as duas juntas.
 - **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.

@@ -45,7 +45,7 @@ public class OrderCommand
 
 public class OrderReasonCommand : OrderCommand
 {
-    [StringLength(2000)]
+    [StringLength(255)]
     public string? Reason { get; set; }
 }
 

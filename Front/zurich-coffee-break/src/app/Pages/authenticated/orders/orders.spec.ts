@@ -142,14 +142,17 @@ describe('botões do pedido', () => {
     expect(confirm.disabled).toBe(true);
 
     const textarea = element.querySelector('textarea')!;
+    expect(textarea.getAttribute('maxlength')).toBe('255');
     for (const [text, total, short] of [
-      ['  cinco  ', '5 / 10', true],
-      ['dez letras', '10 / 10', false],
+      ['  cinco  ', '5 / 10 caracteres', true],
+      ['dez letras', '245 caracteres disponíveis', false],
+      ['x'.repeat(254), '1 caractere disponível', false],
+      ['x'.repeat(255), '0 caracteres disponíveis', false],
     ] as const) {
       textarea.value = text;
       textarea.dispatchEvent(new Event('input'));
       harness.detectChanges();
-      expect(counter.textContent).toContain(total);
+      expect(counter.textContent!.trim().replace(/\s+/g, ' ')).toBe(total);
       expect(counter.classList.contains('insuficiente')).toBe(short);
       expect(confirm.disabled).toBe(short);
     }

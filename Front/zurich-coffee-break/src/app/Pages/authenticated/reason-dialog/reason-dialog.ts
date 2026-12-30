@@ -11,8 +11,9 @@ import {
 
 /** Mesmo mínimo exigido pela API. */
 const MINIMUM = 10;
+const MAXIMUM = 255;
 
-/** Confirmação com justificativa (10 a 2000 caracteres) ou, com `optional`, uma observação livre. */
+/** Confirmação com justificativa (10 a 255 caracteres) ou, com `optional`, uma observação livre. */
 @Component({
   selector: 'app-reason-dialog',
   styleUrls: ['../confirm-dialog/confirm-dialog.css'],
@@ -48,7 +49,7 @@ const MINIMUM = 10;
       <textarea
         id="justificativa"
         rows="4"
-        maxlength="2000"
+        [attr.maxlength]="maximum"
         autofocus
         [attr.aria-describedby]="optional() ? null : 'justificativa-contador'"
         [value]="reason()"
@@ -61,7 +62,12 @@ const MINIMUM = 10;
           aria-live="polite"
           [class.insuficiente]="length() < minimum"
         >
-          {{ length() }} / {{ minimum }} caracteres
+          @if (length() < minimum) {
+            {{ length() }} / {{ minimum }} caracteres
+          } @else {
+            {{ available() }}
+            {{ available() === 1 ? 'caractere disponível' : 'caracteres disponíveis' }}
+          }
         </small>
       }
       <div class="botoes">
@@ -91,6 +97,9 @@ export class ReasonDialog {
   protected readonly minimum = MINIMUM;
   /** Espaços nas pontas não contam, como na API. */
   protected readonly length = computed(() => this.reason().trim().length);
+  protected readonly maximum = MAXIMUM;
+  /** Conta tudo o que foi digitado, como o `maxlength`: chega a zero quando o campo trava. */
+  protected readonly available = computed(() => Math.max(MAXIMUM - this.reason().length, 0));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

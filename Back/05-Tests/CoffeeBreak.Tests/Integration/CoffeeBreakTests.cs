@@ -200,6 +200,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await s.Facilities.Api.Post($"api/orders/{id}/approve", new { version = (await Order(s.Facilities.Api, id)).Version }, HttpStatusCode.Forbidden);
 
         await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest); // sem justificativa
+        await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest, new string('x', 256)); // longa demais
         await Act(Admin, id, "approve"); // o Administrador age na CECO
         await Act(Admin, id, "approve", HttpStatusCode.BadRequest); // no lugar do fornecedor, só com justificativa
 

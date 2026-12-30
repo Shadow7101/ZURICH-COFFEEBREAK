@@ -718,7 +718,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     private static string Reason(string? value)
     {
         var reason = value?.Trim() ?? string.Empty;
-        return reason.Length is >= 10 and <= 2000 ? reason : throw new BusinessException("Informe a justificativa (10 a 2000 caracteres).");
+        return reason.Length is >= 10 and <= 255 ? reason : throw new BusinessException("Informe a justificativa (10 a 255 caracteres).");
     }
 
     private static BusinessException InvalidStatus() => new("O pedido não permite esta operação no status atual.");

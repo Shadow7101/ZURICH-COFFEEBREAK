@@ -574,10 +574,10 @@ A data de criação é o `CreatedAt` (substitui o `Date` da versão inicial), e 
 |---|---|---|
 | `Submit` | Submissão | Vazio |
 | `ApproveCeco` | Aprovação CECO | Vazio |
-| `ApproveSupplier` | Aprovação do fornecedor | Obrigatório só em nome do fornecedor (10 a 2000) |
-| `Reject` | Rejeição | Obrigatório (10 a 2000) |
-| `Cancel` | Cancelamento | Obrigatório (10 a 2000); no automático, o texto do sistema |
-| `Receive` | Recebimento | Observação opcional (até 2000) |
+| `ApproveSupplier` | Aprovação do fornecedor | Obrigatório só em nome do fornecedor (10 a 255) |
+| `Reject` | Rejeição | Obrigatório (10 a 255) |
+| `Cancel` | Cancelamento | Obrigatório (10 a 255); no automático, o texto do sistema |
+| `Receive` | Recebimento | Observação opcional (até 255) |
 
 ### 7.9 `Holiday` (feriado)
 
@@ -1049,7 +1049,7 @@ Devolvem apenas id e nome (e o necessário para o pedido), no alcance de quem cr
 | Prazo CECO | `BusinessException` | 400 | "Faltam menos de 24 horas para o evento: o pedido não pode mais receber a aprovação CECO." |
 | Evento passado (fornecedor) | `BusinessException` | 400 | "A data do evento já passou. Rejeite ou cancele o pedido." |
 | Recebimento cedo demais | `BusinessException` | 400 | "O recebimento só pode ser confirmado a partir da data do evento." |
-| Justificativa | `BusinessException` | 400 | "Informe a justificativa (10 a 2000 caracteres)." |
+| Justificativa | `BusinessException` | 400 | "Informe a justificativa (10 a 255 caracteres)." |
 | Perfil de fábrica | `BusinessException` | 400 | "Este perfil é usado pelas regras do Coffee Break e não pode ser excluído." |
 | CNPJ | `BusinessException` | 400 | "CNPJ inválido." / "Já existe um fornecedor com este CNPJ." |
 | Autoaprovação | `ForbiddenException` | 403 | "Você não pode aprovar ou rejeitar um pedido que criou." |
@@ -1153,7 +1153,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 | Ação | Diálogo |
 |---|---|
 | Enviar para aprovação, Aprovar, Clonar, Remover item, Trocar fornecedor | Confirmação |
-| Aprovar em nome do fornecedor, Rejeitar, Cancelar | Justificativa obrigatória (10 caracteres ou mais, sem contar espaços nas pontas), com contador abaixo do campo: vermelho enquanto faltar, azul quando bastar; o botão fica desabilitado até lá |
+| Aprovar em nome do fornecedor, Rejeitar, Cancelar | Justificativa obrigatória (10 caracteres ou mais, sem contar espaços nas pontas), e máximo de 255. Abaixo do campo: em vermelho, "n / 10 caracteres" enquanto faltar (o botão fica desabilitado); em azul, depois disso, quantos caracteres ainda cabem, até "0 caracteres disponíveis", quando o campo não aceita mais texto |
 | Confirmar recebimento | Confirmação com observação opcional |
 
 **Data e hora** usam máscara (`dd/mm/aaaa` e `hh:mm`) e um botão que abre o calendário ou o relógio do navegador. Valor incompleto ou inexistente impede salvar e enviar.
