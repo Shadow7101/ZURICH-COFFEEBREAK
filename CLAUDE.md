@@ -69,6 +69,10 @@ ng test --watch=false
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
+- No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
+- Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
+- Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
+- `ReasonDialog` pede justificativa obrigatória; com `optional`, uma observação livre.
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração
@@ -159,8 +163,12 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - **Namespace:** `...Entities.CoffeeBreak` esconde o namespace raiz: dentro de `CoffeeBreak.Domain.*`, um nome completo `CoffeeBreak.X` precisa de `global::`.
 - Os cadastros usam a cadeia de CRUD, com alcance em `CoffeeBreakScopes.cs` (catálogos globais, **não** `CreatedInScope`).
 - Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
-- Fluxo: rascunho → CECO → fornecedor → aprovado → recebido. O Administrador e o perfil Facilities administram o módulo: decidem as duas etapas (até no próprio pedido) e cancelam até antes do recebimento.
-- `Facilities` e `Coffee Break Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`).
+- Fluxo: rascunho → CECO → fornecedor → aprovado → recebido. Finais: recebido, rejeitado e cancelado. O Administrador e o perfil Facilities administram o módulo: decidem as duas etapas (até no próprio pedido) e cancelam até antes do recebimento.
+- `Facilities` e `Coffee Break Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`), não são excluídos nem dados a usuário de fornecedor (`InternalRoleIds`).
+- "Gestor" (`OrderService.IsManager`) é o Administrador ou o Facilities. Ele não conta como aprovador possível na submissão.
+- Receber é uma ação própria (7): quem a tem enxerga os aprovados e recebidos de todas as unidades (`VisibleOrders`).
+- Prazos: CECO até 24 horas antes (`OrderRules.CecoDeadline`); fornecedor até o início do evento (salvo gestor); recebimento a partir do dia do evento.
+- A tela mostra botões só conforme `allowedActions`; regra nova de quem pode agir muda `AllowedActions` e a verificação da operação juntas.
 - Pedido sem aprovação CECO a menos de 24 horas do evento é cancelado por `ExpiredOrdersCancellation`; no histórico, autor nulo aparece como "Sistema".
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
@@ -181,6 +189,7 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
+| `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |

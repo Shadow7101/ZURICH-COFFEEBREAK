@@ -223,7 +223,7 @@ São catálogos com chave inteira, sem auditoria nem versão.
 ```csharp
 public static class SecurityActionIds
 {
-    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5, Approve = 6;
+    public const int List = 1, Read = 2, Create = 3, Update = 4, Delete = 5, Approve = 6, Receive = 7;
 }
 
 public static class ScopeIds
@@ -241,6 +241,7 @@ public static class ScopeIds
 | 4 Update | `PUT /api/x/{id}` | Alterar. |
 | 5 Delete | `DELETE /api/x/{id}` | Excluir. |
 | 6 Approve | `POST /api/orders/{id}/approve` e `/reject` | Aprovar ou rejeitar. Só tem efeito em `/orders`. |
+| 7 Receive | `POST /api/orders/{id}/receive` | Confirmar a entrega. Só tem efeito em `/orders`. |
 
 ### 3.5 Chaves dos recursos
 
@@ -726,7 +727,7 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/countries`, `/states`, `/holidays` | Gravar: **Tenant** | — |
 | `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
 | `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. |
-| `/orders` | Criar: **Team** | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido. |
+| `/orders` | Criar: **Team** | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
 
 ### 8.6 Regras de integridade ligadas à segurança
 
@@ -735,6 +736,7 @@ Ficam nos repositórios e valem também para o Administrador:
 - O usuário Admin só é alterado por ele mesmo, não perde o perfil e não pode ser excluído ou bloqueado.
 - O perfil Administrador não pode ser alterado nem excluído, e o nome é reservado.
 - Perfil atribuído a usuários não é excluído; excluir um perfil apaga os privilégios dele.
+- Os perfis Facilities e Coffee Break Recebimento não são excluídos.
 - Excluir um usuário apaga os vínculos, revoga os tokens e o remove como responsável por unidades.
 - Recurso de sistema não é excluído e não muda de `Url`.
 - Recurso com filhos ou privilégios, e módulo com recursos, não são excluídos.
@@ -811,9 +813,10 @@ O alcance do módulo está em `CoffeeBreakScopes.cs`, não na regra de autoria:
 - Marcas, categorias, fornecedores e produtos são catálogos globais para usuários internos.
 - Locais de evento e vínculos fornecedor–unidade seguem as unidades do usuário.
 - Pedidos seguem a unidade e a equipe do pedido.
-- O **usuário de fornecedor** (com vínculo em `Approver`) é externo: só alcança o que é do próprio fornecedor, qualquer que seja o escopo gravado, e só vê pedidos já aprovados na etapa CECO. Não pode ter unidade, equipe nem os perfis Administrador e Usuário.
+- O **usuário de fornecedor** (com vínculo em `Approver`) é externo: só alcança o que é do próprio fornecedor, qualquer que seja o escopo gravado, e só vê pedidos já aprovados na etapa CECO. Não pode ter unidade, equipe nem os perfis Administrador, Usuário, Facilities e Coffee Break Recebimento.
+- Quem tem a ação Receber enxerga os pedidos aprovados e recebidos de todas as unidades.
 
-A matriz sugerida dos perfis Facilities, CECO e Fornecedor está no [CoffeeBreak.md](CoffeeBreak.md). Esses perfis **não vêm no seed**: são criados pelas telas.
+A matriz de permissões está no [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões). Os perfis **Facilities** e **Coffee Break Recebimento** vêm no seed, identificados por Id, porque há regras que dependem deles; os de CECO e Fornecedor são criados pelas telas.
 
 ---
 
@@ -1088,6 +1091,8 @@ Os dados iniciais ficam em `Domain/Model/Seed` e são aplicados com `HasData`. U
 | Usuário Admin (`admin@br.zurich.com`) | `DA304DC7-E3FD-49E2-81C6-697A414EDE45` |
 | Perfil Administrador | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A01` |
 | Perfil Usuário | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A02` |
+| Perfil Facilities | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A03` |
+| Perfil Coffee Break Recebimento | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A04` |
 | Unidade Administrativa | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1B01` |
 | Equipe Administrativa | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1C01` |
 | Módulo Administração | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550001` |
@@ -1105,7 +1110,16 @@ O Administrador **não precisa de privilégios**. O perfil Usuário só consulta
 | `/units` | Unit | Unit |
 | `/teams` | Team | Team |
 
-### 13.3 Primeiro acesso
+### 13.3 Privilégios dos perfis do Coffee Break
+
+| Perfil | Recurso | Ações | Escopo |
+|---|---|---|---|
+| Facilities | `/orders` | List, Read, Create, Update, Delete, Approve, Receive | Tenant |
+| Facilities | `/products`, `/suppliers`, `/event-locations`, `/brands`, `/categories`, `/supplier-units` | List, Read, Create, Update, Delete | Tenant |
+| Facilities | `/supplier-users` | List, Read, Create, Delete | Tenant |
+| Coffee Break Recebimento | `/orders` | List, Read, Receive | Own |
+
+### 13.4 Primeiro acesso
 
 Entre com `admin@br.zurich.com`. Se a senha for desconhecida, use a recuperação de senha e pegue o código no console da API.
 
@@ -1208,7 +1222,7 @@ dotnet test CoffeeBreak.slnx --filter "FullyQualifiedName~Tests.Unit" # sem banc
 | `Integration/AuthorizationTests` | negação por padrão, escopo, escalada de privilégios |
 | `Integration/CacheTests` | invalidação |
 | `Unit/OrderRulesTests` | quantidades, dias úteis e feriados, CNPJ, número do pedido |
-| `Integration/CoffeeBreakTests` | fluxo do pedido, alcance do fornecedor, feriados |
+| `Integration/CoffeeBreakTests` | fluxo do pedido, alcance do fornecedor, feriados, gestores, recebimento, cancelamento automático e perfis de fábrica |
 
 Os testes de integração sobem a API em memória e criam um banco descartável no LocalDB.
 

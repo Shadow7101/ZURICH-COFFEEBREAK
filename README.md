@@ -1,14 +1,40 @@
 # Zurich Coffee Break
 
-Sistema para pedir coffee break para eventos, com aprovação em duas etapas: primeiro por alguém da equipe (CECO), depois pelo fornecedor.
+Sistema para pedir coffee break para eventos, com aprovação em duas etapas, primeiro por alguém da equipe (CECO) e depois pelo fornecedor, e confirmação do recebimento na entrega.
 
 ## Funcionalidades
 
-- **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, cancelamento, clonagem e histórico, com avisos por e-mail.
+- **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação e avisos por e-mail.
+- **Prazos:** 3 dias úteis de antecedência; sem aprovação CECO a menos de 24 horas do evento, o sistema cancela o pedido.
 - **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos e locais de evento.
 - **Administração:** usuários, unidades, equipes e feriados.
 - **Segurança:** perfis, permissões por recurso, ação e escopo, módulos e menu dinâmico.
 - **Localidades:** países e estados.
+
+## Fluxo do pedido
+
+```mermaid
+stateDiagram-v2
+    [*] --> Rascunho
+    Rascunho --> AguardandoCECO : enviar
+    AguardandoCECO --> AguardandoFornecedor : aprovar
+    AguardandoFornecedor --> Aprovado : aprovar
+    Aprovado --> Recebido : confirmar recebimento
+    AguardandoCECO --> Rejeitado : rejeitar
+    AguardandoFornecedor --> Rejeitado : rejeitar
+    Rascunho --> Cancelado : cancelar
+    AguardandoCECO --> Cancelado : cancelar ou prazo vencido
+    AguardandoFornecedor --> Cancelado : cancelar
+    Aprovado --> Cancelado : cancelar
+```
+
+| Perfil | O que faz | Origem |
+|---|---|---|
+| Facilities | Cadastros e pedidos; decide as duas etapas e cancela até antes do recebimento | De fábrica |
+| Coffee Break Recebimento | Confirma a entrega, em qualquer unidade | De fábrica |
+| Aprovador CECO | Aprova os pedidos das suas equipes | Criado pelas telas |
+| Fornecedor | Mantém seus produtos e aprova os próprios pedidos | Criado pelas telas |
+| Administrador | Acesso total | De fábrica |
 
 ## Tecnologias
 
@@ -52,12 +78,14 @@ cd Back
 dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/CoffeeBreak.API
 ```
 
+Rode o mesmo comando depois de atualizar o código, sempre que houver migration nova. A migration `FluxoRecebimento` tem cuidados próprios: veja a [implantação da versão 6.0](CoffeeBreak.md#23-implantação-da-versão-60).
+
 ### 2. API
 
 ```shell
 cd Back
 dotnet dev-certs https --trust
-dotnet run --project ./Back/01-FrontEnd/CoffeeBreak.API --launch-profile https
+dotnet run --project 01-FrontEnd/CoffeeBreak.API --launch-profile https
 ```
 
 A API fica em `https://localhost:5001`, com o Swagger em `/swagger` (só em desenvolvimento).
@@ -68,7 +96,6 @@ A API fica em `https://localhost:5001`, com o Swagger em `/swagger` (só em dese
 cd Front/zurich-coffee-break
 npm install
 npm start
-ng serve
 ```
 
 Abra `https://localhost:4200`. O certificado é autoassinado, e o navegador pede confirmação no primeiro acesso. As chamadas a `/api` são encaminhadas para a API.
@@ -79,11 +106,13 @@ O administrador é `admin@br.zurich.com`. Para definir a senha, use **recuperar 
 
 ### 5. Configurar o Coffee Break
 
-1. Crie os perfis (por exemplo, Facilities, CECO e Fornecedor) e suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md).
+1. Os perfis `Facilities` e `Coffee Break Recebimento` já vêm prontos. Crie os de CECO e Fornecedor e suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões).
 2. Crie os usuários e vincule perfis, unidades e equipes. O usuário de fornecedor não tem unidade nem equipe: ele é vinculado na tela de Fornecedores.
 3. Cadastre marcas, categorias, fornecedores, produtos, locais de evento e feriados.
 
 Para popular um ambiente de desenvolvimento, há o script [seed-exemplo.sql](Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql). Os pré-requisitos estão no cabeçalho dele.
+
+4. Atribua `Coffee Break Recebimento` a quem confirma as entregas.
 
 ## Testes
 
@@ -114,13 +143,14 @@ Os testes de integração criam um banco temporário no LocalDB e o apagam no fi
 
 - As migrations criam contas e dados de teste (seed). Remova-os ou troque as senhas.
 - O cache é em memória: a aplicação supõe uma única instância.
+- O cancelamento automático de pedidos roda dentro da API: ela precisa ficar no ar.
 - A lista completa de pendências está no [RBAC.md](RBAC.md).
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| [CoffeeBreak.md](CoffeeBreak.md) | Regras de negócio e telas do módulo Coffee Break |
+| [CoffeeBreak.md](CoffeeBreak.md) | Regras de negócio, permissões, API e telas do módulo Coffee Break, com [guia rápido de uso](CoffeeBreak.md#22-guia-rápido-quem-pode-fazer-o-quê) |
 | [RBAC.md](RBAC.md) | Autenticação, autorização e menus |
 | [ESPECIFICACAO.md](ESPECIFICACAO.md) | Especificação da base do backend |
 | [OWASP.md](OWASP.md) | Proteção CSRF e sessão por cookie |

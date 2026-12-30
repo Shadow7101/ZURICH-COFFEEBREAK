@@ -1,59 +1,48 @@
-# ZurichCoffeeBreak
+# Zurich Coffee Break: frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+SPA em Angular 22 (componentes standalone, signals, sem zone.js). Visão geral do sistema no [README da raiz](../../README.md); regras de negócio no [CoffeeBreak.md](../../CoffeeBreak.md); convenções no [CLAUDE.md](../../CLAUDE.md).
 
-## Development server
+## Comandos
 
-To start a local development server, run:
+A API precisa estar no ar (perfil `https`, em `https://localhost:5001`).
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
+```shell
+npm install
+ng serve                 # https://localhost:4200, com proxy de /api para a API
 ng build
+ng test --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+O certificado do `ng serve` é autoassinado: o navegador pede confirmação no primeiro acesso.
 
-## Running unit tests
+## Organização
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+| Pasta | Conteúdo |
+|---|---|
+| `src/app/Pages/no-authenticated` | Login, recuperação de senha e sobre |
+| `src/app/Pages/authenticated` | Área interna: uma pasta por tela ou componente compartilhado |
+| `src/app/Pages/snackbar` | Desenho das confirmações |
+| `src/app/Services` | Chamadas à API, guards e interceptors |
 
-```bash
-ng test
-```
+## Componentes compartilhados
 
-## Running end-to-end tests
+| Componente | Uso |
+|---|---|
+| `split-button` | **Salvar** com **Salvar e fechar** no menu |
+| `menu-button` | Menu de ações (o **Mais** do pedido) |
+| `confirm-dialog` | Confirmações |
+| `reason-dialog` | Justificativa obrigatória ou observação opcional |
+| `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
+| `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |
+| `catalog/decimal-field` | Valor decimal com vírgula |
+| `orders/masked-field` | Data e hora com máscara |
+| `Services/snackbar.ts` | Confirmação de ação concluída |
 
-For end-to-end (e2e) testing, run:
+## Regras para telas novas
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Chame a API por URL relativa (`/api/...`): o token CSRF só é enviado assim.
+- Os guards organizam a navegação; quem protege os dados é a API.
+- Cadastro novo e edição têm endereço próprio; modal só para confirmação, justificativa e itens do pedido.
+- Toda tela com **Salvar** tem **Salvar e fechar**; toda listagem tem **Atualizar**.
+- Sucesso vai para o Snackbar; erro fica na tela, em `.aviso`.
+- Botões que dependem de permissão seguem o que a API informa.
