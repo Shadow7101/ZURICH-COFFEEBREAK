@@ -13,9 +13,11 @@ import { Snackbar } from '../../../Services/snackbar';
 const item = (id: string, name: string) => ({
   id,
   name,
+  tags: [] as { id: string; name: string }[],
   createdAt: '2026-12-27T12:00:00',
   createdByName: 'Administrador do Sistema',
 });
+const chips = [{ id: 'ti', name: 'TI' }];
 const items = [item(ADMINISTRATOR_ROLE_ID, 'Administrador'), item('vendas', 'Vendas')];
 
 describe('Perfis', () => {
@@ -44,6 +46,7 @@ describe('Perfis', () => {
     page = fixture.nativeElement as HTMLElement;
     api = TestBed.inject(HttpTestingController);
     await settle();
+    await answerChips();
     await answerList();
   }
 
@@ -55,6 +58,13 @@ describe('Perfis', () => {
     // A navegação termina depois; só então a tela pede a listagem.
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
+  }
+
+  async function answerChips() {
+    api
+      .expectOne((r) => r.url === '/api/role-tags' && r.method === 'GET')
+      .flush({ items: chips, page: 1, totalCount: chips.length, totalPages: 1 });
+    await settle();
   }
 
   async function answerList() {
@@ -81,6 +91,7 @@ describe('Perfis', () => {
   it('cadastra um perfil', async () => {
     await setup();
     await click(page.querySelector('.principal'));
+    await answerChips();
     const name = page.querySelector<HTMLInputElement>('#name')!;
     name.value = 'Compras';
     name.dispatchEvent(new Event('input'));
@@ -91,6 +102,7 @@ describe('Perfis', () => {
     expect(call.request.body).toMatchObject({ name: 'Compras', isSystem: false });
     call.flush({ id: 'compras' });
     await settle();
+    await answerChips();
     await answerList();
 
     expect(TestBed.inject(Snackbar).current()?.text).toContain('Perfil cadastrado');
@@ -99,6 +111,7 @@ describe('Perfis', () => {
   it('conta os caracteres da descrição e limita a 255', async () => {
     await setup();
     await click(page.querySelector('.principal'));
+    await answerChips();
     const description = page.querySelector<HTMLTextAreaElement>('#description')!;
     const counter = () => page.querySelector('.contador')!;
     const type = async (text: string) => {
@@ -133,5 +146,61 @@ describe('Perfis', () => {
     await settle();
 
     expect(page.querySelector('.aviso')?.textContent).toContain('atribuído a usuários');
+  });
+
+  it('filtra a listagem pelos chips escolhidos', async () => {
+    await setup();
+    await click(page.querySelector('app-chip-bar app-chip .rotulo'));
+
+    const call = api.expectOne((r) => r.url === '/api/roles');
+    expect(call.request.params.getAll('roleTagId')).toEqual(['ti']);
+    call.flush({ items: [], page: 1, totalCount: 0, totalPages: 0 });
+    await settle();
+  });
+
+  it('cadastra um chip e exclui depois de confirmar', async () => {
+    await setup();
+    await click(page.querySelector('.gerenciar'));
+    page.querySelector<HTMLInputElement>('.novo input')!.value = 'Financeiro';
+    await click(page.querySelector('.novo button'));
+
+    const create = api.expectOne((r) => r.method === 'POST');
+    expect(create.request.body).toEqual({ name: 'Financeiro' });
+    create.flush({ id: 'financeiro' });
+    await settle();
+    await answerChips();
+
+    await click(page.querySelector('app-chip-bar .remover'));
+    await click(page.querySelector('.confirmar'));
+    api.expectOne((r) => r.method === 'DELETE' && r.url === '/api/role-tags/ti').flush(null);
+    await settle();
+    await answerList();
+    await answerChips();
+  });
+
+  it('vincula e retira um chip do perfil', async () => {
+    await setup();
+    await click(page.querySelector('.principal'));
+    await answerChips();
+    const linked = () => page.querySelector('.vinculados')!.textContent;
+
+    await click(page.querySelector('.disponiveis .rotulo'));
+    expect(linked()).toContain('TI');
+    await click(page.querySelector('.vinculados .remover'));
+    expect(linked()).toContain('Nenhum chip');
+    await click(page.querySelector('.disponiveis .rotulo'));
+
+    const name = page.querySelector<HTMLInputElement>('#name')!;
+    name.value = 'Compras';
+    name.dispatchEvent(new Event('input'));
+    await click(page.querySelector('.seta'));
+    await click(page.querySelector('.menu button'));
+
+    const call = api.expectOne((r) => r.method === 'POST');
+    expect(call.request.body.roleTagIds).toEqual(['ti']);
+    call.flush({ id: 'compras' });
+    await settle();
+    await answerChips();
+    await answerList();
   });
 });

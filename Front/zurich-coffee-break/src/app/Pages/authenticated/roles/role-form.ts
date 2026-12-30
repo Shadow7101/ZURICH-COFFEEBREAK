@@ -4,13 +4,15 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { finalize, Observable } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
+import { Chip } from '../chip/chip';
 import { Roles } from '../../../Services/roles';
+import { RoleTag, RoleTags } from '../../../Services/role-tags';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
 
 /** Cadastro e alteração. Os limites acompanham os do RoleRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [Chip, ReactiveFormsModule, SplitButton],
   selector: 'app-role-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './role-form.html',
@@ -18,6 +20,7 @@ import { SplitButton } from '../split-button/split-button';
 export class RoleForm implements OnInit {
   private readonly roles = inject(Roles);
   private readonly access = inject(Access);
+  private readonly tags = inject(RoleTags);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
   /** Vazio para um cadastro novo. */
@@ -39,8 +42,28 @@ export class RoleForm implements OnInit {
   protected readonly pending = signal(false);
   protected readonly notice = signal('');
   private version: string | undefined;
+  private readonly allChips = signal<RoleTag[]>([]);
+  /** Os chips do perfil; só vão para a API ao salvar. */
+  protected readonly linked = signal<RoleTag[]>([]);
+  protected readonly available = computed(() => {
+    const linked = new Set(this.linked().map((chip) => chip.id));
+    return this.allChips().filter((chip) => !linked.has(chip.id));
+  });
+
+  protected link(chip: RoleTag): void {
+    this.linked.update((chips) => [...chips, chip]);
+  }
+
+  protected unlink(chip: RoleTag): void {
+    this.linked.update((chips) => chips.filter((x) => x.id !== chip.id));
+  }
 
   ngOnInit(): void {
+    this.tags.list().subscribe({
+      next: (chips) => this.allChips.set(chips),
+      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+    });
+
     const id = this.roleId();
     if (!id) {
       this.ready.set(true);
@@ -50,6 +73,7 @@ export class RoleForm implements OnInit {
     this.roles.get(id).subscribe({
       next: (role) => {
         this.version = role.version;
+        this.linked.set(role.tags);
         this.form.patchValue({
           name: role.name,
           description: role.description ?? '',
@@ -76,7 +100,12 @@ export class RoleForm implements OnInit {
     }
 
     const value = this.form.getRawValue();
-    const data = { ...value, description: value.description || null, version: this.version };
+    const data = {
+      ...value,
+      description: value.description || null,
+      roleTagIds: this.linked().map((chip) => chip.id),
+      version: this.version,
+    };
     const id = this.roleId();
     const call: Observable<unknown> = id ? this.roles.update(id, data) : this.roles.create(data);
 

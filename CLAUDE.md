@@ -73,6 +73,7 @@ ng test --watch=false
 - Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
 - Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
 - `ReasonDialog` pede justificativa obrigatória; com `optional`, uma observação livre.
+- Chips (`app-chip`, `Pages/authenticated/chip`) classificam perfis por tema (`RoleTags`, `RoleRoleTags`; `/api/role-tags`), sem relação com módulos nem acesso. Usam as permissões do recurso `/roles` (gravar tag exige Tenant). Vínculo pelo `roleTagIds` do perfil (ausente mantém); filtro `?roleTagId=` repetível, qualquer um deles.
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração

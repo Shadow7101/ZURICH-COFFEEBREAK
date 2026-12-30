@@ -1,0 +1,43 @@
+<div class="linha" role="group" aria-label="Filtrar por chips">
+  @for (chip of items(); track chip.id) {
+    <app-chip
+      [label]="chip.name"
+      [selectable]="true"
+      [selected]="selected().includes(chip.id)"
+      [removable]="managing() && canDelete()"
+      removeLabel="Excluir o chip"
+      (toggled)="toggle(chip.id)"
+      (removed)="confirming.set(chip)"
+    />
+  } @empty {
+    <span class="suave">Nenhum chip cadastrado.</span>
+  }
+  @if (selected().length) {
+    <button type="button" class="limpar" (click)="selectedChange.emit([])">Limpar filtro</button>
+  }
+  @if (canCreate() || canDelete()) {
+    <button type="button" class="gerenciar" [attr.aria-expanded]="managing()" (click)="manage()">
+      {{ managing() ? 'Concluir' : 'Gerenciar chips' }}
+    </button>
+  }
+</div>
+
+@if (managing() && canCreate()) {
+  <form class="novo" (submit)="create($event, name)" novalidate>
+    <input #name type="text" aria-label="Nome do chip" placeholder="Novo chip" maxlength="30" />
+    <button type="submit" [disabled]="pending()">Adicionar</button>
+  </form>
+}
+
+<p class="falha" role="alert">{{ notice() }}</p>
+
+@if (confirming(); as chip) {
+  <app-confirm-dialog
+    heading="Excluir chip"
+    [message]="'Excluir o chip ' + chip.name + '? Ele é retirado de todos os perfis.'"
+    action="Excluir"
+    [danger]="true"
+    (confirmed)="remove(chip)"
+    (cancelled)="confirming.set(null)"
+  />
+}

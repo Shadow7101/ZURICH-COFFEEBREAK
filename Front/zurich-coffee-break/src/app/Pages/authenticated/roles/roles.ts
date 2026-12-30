@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
@@ -9,6 +9,8 @@ import { ADMINISTRATOR_ROLE_ID, RoleItem, RoleQuery, Roles } from '../../../Serv
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { RoleForm } from './role-form';
+import { Chip } from '../chip/chip';
+import { ChipBar } from './chip-bar';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 
@@ -18,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, DatePipe, RoleForm],
+  imports: [Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm],
   selector: 'app-roles',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './roles.html',
@@ -28,6 +30,7 @@ export class RolesPage {
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
   private readonly url = recordUrl();
+  private readonly chipBar = viewChild(ChipBar);
   /** Recria o formulário, que busca o registro de novo, com a versão atual. */
   protected readonly revision = signal(0);
 
@@ -36,6 +39,7 @@ export class RolesPage {
     search: '',
     sort: 'name',
     descending: false,
+    roleTagIds: [],
   });
   protected readonly result = signal<Page<RoleItem> | null>(null);
   protected readonly loading = signal(false);
@@ -102,6 +106,15 @@ export class RolesPage {
     this.change({ search: term, page: 1 }, 300);
   }
 
+  protected filterByChips(roleTagIds: string[]): void {
+    this.change({ roleTagIds, page: 1 });
+  }
+
+  /** O chip excluído deixa o filtro, e a listagem é relida sem ele. */
+  protected chipDeleted(id: string): void {
+    this.filterByChips((this.query().roleTagIds ?? []).filter((x) => x !== id));
+  }
+
   protected sortBy(sort: RoleQuery['sort']): void {
     const current = this.query();
     this.change({ sort, descending: current.sort === sort && !current.descending, page: 1 });
@@ -145,6 +158,7 @@ export class RolesPage {
   protected refresh(): void {
     this.notice.set('');
     this.load();
+    this.chipBar()?.load();
   }
 
   protected open(id: string): void {

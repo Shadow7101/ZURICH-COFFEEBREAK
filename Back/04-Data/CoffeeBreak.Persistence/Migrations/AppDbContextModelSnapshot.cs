@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230043345_PerfisDoCoffeeBreak";
+    public override string LastMigrationId => "20261230051815_TagsDePerfil";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2946,6 +2946,78 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleRoleTags", b =>
+            {
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("RoleTagId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("RoleId", "RoleTagId");
+
+                b.HasIndex("RoleTagId");
+
+                b.ToTable("RoleRoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("RoleTagId");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("UpdatedById");
+
+                b.ToTable("RoleTags");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>
             {
                 b.Property<Guid>("Id")
@@ -4032,6 +4104,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("UpdatedBy");
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleRoleTags", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.Role", "Role")
+                    .WithMany("RoleTags")
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", "RoleTags")
+                    .WithMany("Roles")
+                    .HasForeignKey("RoleTagId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Role");
+
+                b.Navigation("RoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
+                b.Navigation("UpdatedBy");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
@@ -4251,6 +4367,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Role", b =>
             {
                 b.Navigation("Privileges");
+
+                b.Navigation("RoleTags");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.RoleTags", b =>
+            {
+                b.Navigation("Roles");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Security.Team", b =>

@@ -1,4 +1,5 @@
 ﻿using CoffeeBreak.Domain.Interfaces.Repositories.Users;
+using CoffeeBreak.Domain.Model.DTO.Users.RoleTagsDTO;
 using CoffeeBreak.Domain.Model.DTO.Users.RolesDTO;
 using CoffeeBreak.Domain.Model.Entities.Security;
 using CoffeeBreak.Domain.Model.More;
@@ -26,6 +27,7 @@ public class RoleRepository : IRolesRepository
             CreatedById = createdById
         };
         Apply(entity, request);
+        await SetTags(entity, request.RoleTagIds, cancellationToken);
 
         _context.Roles.Add(entity);
         await _context.SaveChangesAsync(cancellationToken);
@@ -39,6 +41,7 @@ public class RoleRepository : IRolesRepository
         await Validate(Id, request, cancellationToken);
 
         Apply(entity, request);
+        await SetTags(entity, request.RoleTagIds, cancellationToken);
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedById = updatedById;
 
@@ -57,6 +60,8 @@ public class RoleRepository : IRolesRepository
         // Os privilégios só existem em função do perfil.
         _context.Privileges.RemoveRange(await _context.Privileges.Where(x => x.RoleId == Id).ToListAsync(cancellationToken));
 
+        _context.RoleRoleTags.RemoveRange(await _context.RoleRoleTags.Where(x => x.RoleId == Id).ToListAsync(cancellationToken));
+
         entity.IsDeleted = true;
         entity.DeletedAt = DateTime.UtcNow;
         entity.DeletedById = deletedById;
@@ -68,7 +73,10 @@ public class RoleRepository : IRolesRepository
     {
         var items = _context.VisibleRoles(query.RequireScope()).AsNoTracking();
         if (query.Term is { } term)
-            items = items.Where(x => x.Name.Contains(term) || x.Description.Contains(term));
+            items = items.Where(x => x.Name.Contains(term) || x.Description!.Contains(term));
+
+        if (query.RoleTagIds is { Count: > 0 } tagIds)
+            items = items.Where(x => x.RoleTags.Any(t => tagIds.Contains(t.RoleTagId)));
 
         return await items
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
@@ -76,7 +84,9 @@ public class RoleRepository : IRolesRepository
             {
                 Id = x.Id,
                 Name = x.Name,
-                Description = x.Description,
+                Description = x.Description!,
+                Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)
+                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name }).ToList(),
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName
             })
@@ -95,6 +105,8 @@ public class RoleRepository : IRolesRepository
                 Name = x.Name,
                 Description = x.Description,
                 IsSystem = x.IsSystem,
+                Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)
+                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name }).ToList(),
                 Privileges = x.Privileges.Where(p => !p.IsDeleted).Select(p => new RolePrivilegeDTO
                 {
                     Id = p.Id,
@@ -120,6 +132,22 @@ public class RoleRepository : IRolesRepository
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.IsSystem = request.IsSystem;
+    }
+
+    /// <summary>Deixa o perfil exatamente com as tags informadas; nulo mantém as atuais.</summary>
+    private async Task SetTags(Role role, List<Guid>? tagIds, CancellationToken cancellationToken)
+    {
+        if (tagIds == null)
+            return;
+
+        var wanted = tagIds.Distinct().ToList();
+        if (await _context.RoleTags.CountAsync(x => wanted.Contains(x.Id) && !x.IsDeleted, cancellationToken) != wanted.Count)
+            throw new BusinessException("Chip não encontrado.");
+
+        var current = await _context.RoleRoleTags.Where(x => x.RoleId == role.Id).ToListAsync(cancellationToken);
+        _context.RoleRoleTags.RemoveRange(current.Where(x => !wanted.Contains(x.RoleTagId)));
+        _context.RoleRoleTags.AddRange(wanted.Where(id => current.All(x => x.RoleTagId != id))
+            .Select(id => new RoleRoleTags { RoleId = role.Id, RoleTagId = id }));
     }
 
     private static void EnsureNotAdministrator(Guid Id)

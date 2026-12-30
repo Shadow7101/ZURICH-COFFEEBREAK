@@ -29,6 +29,14 @@
     (input)="search($any($event.target).value)"
   />
 
+  <app-chip-bar
+    [selected]="query().roleTagIds ?? []"
+    [canCreate]="canCreate()"
+    [canDelete]="canDelete()"
+    (selectedChange)="filterByChips($event)"
+    (deleted)="chipDeleted($event)"
+  />
+
   <p class="aviso" role="alert">{{ notice() }}</p>
 
   @if (result(); as page) {
@@ -54,6 +62,7 @@
                 </button>
               </th>
             }
+            <th>Chips</th>
             <th>Criado por</th>
             <th><span class="oculto">Ações</span></th>
           </tr>
@@ -64,6 +73,13 @@
               <td>{{ role.name }}</td>
               <td>{{ role.description }}</td>
               <td>{{ role.createdAt + 'Z' | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <div class="chips">
+                  @for (tag of role.tags; track tag.id) {
+                    <app-chip [label]="tag.name" />
+                  }
+                </div>
+              </td>
               <td>{{ role.createdByName }}</td>
               <td class="acoes">
                 @if (canEdit() && !isAdministratorRole(role)) {
@@ -83,7 +99,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="suave">Nenhum perfil encontrado.</td>
+              <td colspan="6" class="suave">Nenhum perfil encontrado.</td>
             </tr>
           }
         </tbody>

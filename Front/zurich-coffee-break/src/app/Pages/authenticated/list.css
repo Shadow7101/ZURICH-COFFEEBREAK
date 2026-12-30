@@ -174,3 +174,9 @@ td {
   margin-bottom: 0.25rem;
   margin-left: auto;
 }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

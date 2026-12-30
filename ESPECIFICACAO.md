@@ -438,11 +438,13 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 
 ### 8.2 Perfis: `/api/roles`
 
-**Entrada:** `name` (obrigatório, 3 a 80), `description` (255), `isSystem`, `version`.
+**Entrada:** `name` (obrigatório, 3 a 80), `description` (255), `isSystem`, `roleTagIds` (até 20; ausente mantém as tags atuais, lista vazia retira todas), `version`.
 
-**Item:** `id`, `name`, `description`, auditoria de criação. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
+**Item:** `id`, `name`, `description`, `tags` (`id`, `name`), auditoria de criação. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
 
-**Busca:** nome ou descrição. **Ordem:** nome.
+**Busca:** nome ou descrição. **Filtro:** `roleTagId`, repetível (perfis com qualquer uma delas). **Ordem:** nome.
+
+**Tags** (`/api/role-tags`, "chips" na tela): `name` (obrigatório, 2 a 30, único entre as não excluídas), `version`. São temas para classificar perfis, gravados em `RoleTags` e vinculados em `RoleRoleTags`; não concedem acesso. Usam as permissões do recurso `/roles`, e gravar exige escopo Todos. A exclusão é lógica e retira a tag dos perfis.
 
 | Regra | Mensagem |
 |---|---|

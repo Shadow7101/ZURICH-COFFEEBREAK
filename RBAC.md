@@ -1153,6 +1153,7 @@ Entre com `admin@br.zurich.com`. Se a senha for desconhecida, use a recuperaçã
 | `/api/user-tokens` | só listar, consultar e revogar |
 | `/api/countries`, `/api/states` | CRUD |
 | `/api/holidays` | CRUD |
+| `/api/role-tags` | CRUD das tags (temas) de perfis (permissões de `/roles`); não concedem acesso |
 | `/api/brands`, `/api/categories`, `/api/suppliers`, `/api/products`, `/api/event-locations` | CRUD |
 | `/api/supplier-units`, `/api/supplier-users` | listar, consultar, criar e excluir; chave `{supplierId}/{id}` |
 | `/api/orders` | pedidos, itens, envio, aprovação, rejeição, cancelamento, clonagem, histórico e listas de seleção |

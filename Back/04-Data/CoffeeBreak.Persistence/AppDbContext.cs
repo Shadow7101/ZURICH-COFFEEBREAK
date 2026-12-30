@@ -47,6 +47,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     #region [Security]
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RoleTags> RoleTags => Set<RoleTags>();
+    public DbSet<RoleRoleTags> RoleRoleTags => Set<RoleRoleTags>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();

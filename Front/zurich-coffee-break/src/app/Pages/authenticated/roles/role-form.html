@@ -32,6 +32,34 @@
       </small>
     </div>
 
+    <div class="campo" role="group" aria-labelledby="chips-rotulo">
+      <span id="chips-rotulo" class="rotulo">Chips</span>
+      <div class="chips vinculados">
+        @for (chip of linked(); track chip.id) {
+          <app-chip
+            [label]="chip.name"
+            [removable]="true"
+            removeLabel="Retirar o chip"
+            (removed)="unlink(chip)"
+          />
+        } @empty {
+          <small>Nenhum chip neste perfil.</small>
+        }
+      </div>
+      @if (available().length) {
+        <div class="chips disponiveis">
+          <small>Adicionar:</small>
+          @for (chip of available(); track chip.id) {
+            <app-chip
+              [label]="chip.name"
+              [selectable]="true"
+              (toggled)="link(chip)"
+            />
+          }
+        </div>
+      }
+    </div>
+
     @if (canSetSystem()) {
       <label class="opcao">
         <input type="checkbox" formControlName="isSystem" />
