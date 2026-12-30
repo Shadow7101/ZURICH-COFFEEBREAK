@@ -9,6 +9,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 - **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos e locais de evento.
 - **Administração:** usuários, unidades, equipes e feriados.
 - **Segurança:** perfis, permissões por recurso, ação e escopo, módulos e menu dinâmico.
+- **Chips de perfil:** temas coloridos para organizar e filtrar os perfis, criados na própria tela. Não concedem acesso.
 - **Localidades:** países e estados.
 
 ## Fluxo do pedido
@@ -106,7 +107,7 @@ O administrador é `admin@br.zurich.com`. Para definir a senha, use **recuperar 
 
 ### 5. Configurar o Coffee Break
 
-1. Os perfis `Facilities` e `CB Recebimento` já vêm prontos. Crie os de CECO e Fornecedor e suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões).
+1. Os perfis `Facilities`, `CB Recebimento`, `CECO` e `Fornecedor` já vêm prontos, com suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões).
 2. Crie os usuários e vincule perfis, unidades e equipes. O usuário de fornecedor não tem unidade nem equipe: ele é vinculado na tela de Fornecedores.
 3. Cadastre marcas, categorias, fornecedores, produtos, locais de evento e feriados.
 

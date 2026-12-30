@@ -32,9 +32,11 @@
   <app-chip-bar
     [selected]="query().roleTagIds ?? []"
     [canCreate]="canCreate()"
+    [canEdit]="canEdit()"
     [canDelete]="canDelete()"
     (selectedChange)="filterByChips($event)"
     (deleted)="chipDeleted($event)"
+    (recolored)="refresh()"
   />
 
   <p class="aviso" role="alert">{{ notice() }}</p>
@@ -76,7 +78,7 @@
               <td>
                 <div class="chips">
                   @for (tag of role.tags; track tag.id) {
-                    <app-chip [label]="tag.name" />
+                    <app-chip [label]="tag.name" [color]="tag.color" />
                   }
                 </div>
               </td>

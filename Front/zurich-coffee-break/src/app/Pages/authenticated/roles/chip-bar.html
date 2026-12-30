@@ -1,7 +1,9 @@
 <div class="linha" role="group" aria-label="Filtrar por chips">
   @for (chip of items(); track chip.id) {
+    <span class="item">
     <app-chip
       [label]="chip.name"
+      [color]="chip.color"
       [selectable]="true"
       [selected]="selected().includes(chip.id)"
       [removable]="managing() && canDelete()"
@@ -9,13 +11,29 @@
       (toggled)="toggle(chip.id)"
       (removed)="confirming.set(chip)"
     />
+    @if (managing() && canEdit()) {
+      <select
+        #cor
+        class="cor"
+        [attr.aria-label]="'Cor do chip ' + chip.name"
+        [disabled]="pending()"
+        (change)="recolor(chip, cor)"
+      >
+        @for (option of colors; track option.value) {
+          <option [value]="option.value" [selected]="option.value === chip.color">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    }
+    </span>
   } @empty {
     <span class="suave">Nenhum chip cadastrado.</span>
   }
   @if (selected().length) {
     <button type="button" class="limpar" (click)="selectedChange.emit([])">Limpar filtro</button>
   }
-  @if (canCreate() || canDelete()) {
+  @if (canCreate() || canEdit() || canDelete()) {
     <button type="button" class="gerenciar" [attr.aria-expanded]="managing()" (click)="manage()">
       {{ managing() ? 'Concluir' : 'Gerenciar chips' }}
     </button>
@@ -23,8 +41,13 @@
 </div>
 
 @if (managing() && canCreate()) {
-  <form class="novo" (submit)="create($event, name)" novalidate>
+  <form class="novo" (submit)="create($event, name, color.value)" novalidate>
     <input #name type="text" aria-label="Nome do chip" placeholder="Novo chip" maxlength="30" />
+    <select #color aria-label="Cor do chip">
+      @for (option of colors; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
     <button type="submit" [disabled]="pending()">Adicionar</button>
   </form>
 }

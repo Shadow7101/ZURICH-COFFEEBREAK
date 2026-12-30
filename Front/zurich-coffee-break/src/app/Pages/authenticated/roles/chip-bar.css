@@ -11,11 +11,19 @@
   gap: 0.5rem;
 }
 
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .novo {
   margin-top: 0.75rem;
 }
 
-.novo input {
+.cor,
+.novo input,
+.novo select {
   padding: 0.375rem 0.75rem;
   font: inherit;
   color: inherit;

@@ -8,7 +8,7 @@ namespace CoffeeBreak.Tests.Integration;
 
 public class RoleTagTests(ApiFactory factory) : ApiTest(factory)
 {
-    private Task<Guid> CreateTag(string name) => Admin.Create("api/role-tags", new { name });
+    private Task<Guid> CreateTag(string name) => Admin.Create("api/role-tags", new { name, color = "success" });
 
     private async Task<IEnumerable<Guid>> RolesWith(params Guid[] chips)
         => (await Admin.Get<PagedResult<RoleShort>>($"api/roles?pageSize=100&{string.Join('&', chips.Select(x => $"roleTagId={x}"))}"))
@@ -30,12 +30,17 @@ public class RoleTagTests(ApiFactory factory) : ApiTest(factory)
         var role = await Admin.Get<RoleResponse>($"api/roles/{roleId}");
         await Admin.Put($"api/roles/{roleId}", new { name, version = role.Version });
         role = await Admin.Get<RoleResponse>($"api/roles/{roleId}");
-        Assert.Equal(first, Assert.Single(role.Tags).Id);
+        var tag = Assert.Single(role.Tags);
+        Assert.Equal((first, "success"), (tag.Id, tag.Color));
 
         await Admin.Put($"api/roles/{roleId}", new { name, roleTagIds = Array.Empty<Guid>(), version = role.Version });
         Assert.Empty((await Admin.Get<RoleResponse>($"api/roles/{roleId}")).Tags);
         Assert.Empty(await RolesWith(first));
     }
+
+    [Fact]
+    public Task A_cor_da_tag_precisa_ser_uma_das_previstas()
+        => Admin.Post("api/role-tags", new { name = Unique("tema"), color = "rosa" }, HttpStatusCode.BadRequest);
 
     [Fact]
     public async Task Excluir_a_tag_a_retira_dos_perfis_e_libera_o_nome()

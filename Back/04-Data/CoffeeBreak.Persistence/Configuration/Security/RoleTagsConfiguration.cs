@@ -13,6 +13,7 @@ public sealed class RoleTagsConfiguration : IEntityTypeConfiguration<RoleTags>
         // O mesmo nome de coluna usado no vínculo.
         builder.Property(x => x.Id).HasColumnName("RoleTagId");
         builder.Property(x => x.Name).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Color).HasMaxLength(20).IsRequired().HasDefaultValue("primary");
         builder.HasIndex(x => x.Name).IsUnique().HasFilter("[IsDeleted] = 0");
     }
 }

@@ -86,7 +86,7 @@ public class RoleRepository : IRolesRepository
                 Name = x.Name,
                 Description = x.Description!,
                 Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)
-                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name }).ToList(),
+                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name, Color = t.RoleTags!.Color }).ToList(),
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName
             })
@@ -106,7 +106,7 @@ public class RoleRepository : IRolesRepository
                 Description = x.Description,
                 IsSystem = x.IsSystem,
                 Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)
-                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name }).ToList(),
+                    .Select(t => new RoleTagShort { Id = t.RoleTagId, Name = t.RoleTags!.Name, Color = t.RoleTags!.Color }).ToList(),
                 Privileges = x.Privileges.Where(p => !p.IsDeleted).Select(p => new RolePrivilegeDTO
                 {
                     Id = p.Id,

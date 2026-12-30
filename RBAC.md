@@ -264,6 +264,8 @@ A `Url` liga quatro coisas: o privilégio gravado, a classe de autorização, o 
 
 `UserRole`, `UserTeam` e `UserUnit` têm chave composta (`UserId` + o outro Id), guardam quem criou e quando, e são **apagados fisicamente**.
 
+Os perfis podem ser classificados por **tags** (`RoleTags`, vínculo `RoleRoleTags`), os "chips" da tela. Elas **não entram no cálculo de permissões**: servem só para organizar e filtrar.
+
 ### 3.7 UserToken
 
 Guarda sessões e códigos de recuperação.
@@ -435,6 +437,20 @@ CREATE TABLE [UserRoles] (
     [CreatedAt] datetime NOT NULL,
     [CreatedById] uniqueidentifier NOT NULL,
     PRIMARY KEY ([UserId], [RoleId])
+);
+
+CREATE TABLE [RoleTags] (              -- chips dos perfis
+    [RoleTagId] uniqueidentifier NOT NULL PRIMARY KEY,
+    [Name]      nvarchar(30) NOT NULL,
+    [Color]     nvarchar(20) NOT NULL DEFAULT N'primary'
+    -- auditoria
+);
+CREATE UNIQUE INDEX [IX_RoleTags_Name] ON [RoleTags] ([Name]) WHERE [IsDeleted] = 0;
+
+CREATE TABLE [RoleRoleTags] (
+    [RoleId]    uniqueidentifier NOT NULL REFERENCES [Roles],
+    [RoleTagId] uniqueidentifier NOT NULL REFERENCES [RoleTags],
+    PRIMARY KEY ([RoleId], [RoleTagId])
 );
 
 CREATE TABLE [UserTeams] (
@@ -725,6 +741,7 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/modules`, `/resources` | — | Itens do seed: só o Administrador altera. |
 | `/scopes`, `/security-actions` | — | Gravar é exclusivo do Administrador. |
 | `/countries`, `/states`, `/holidays` | Gravar: **Tenant** | — |
+| `/api/role-tags` (usa `/roles`) | Gravar: **Tenant** | Não há recurso próprio: criar, alterar e excluir tag pedem a ação correspondente em `/roles`. |
 | `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
 | `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. |
 | `/orders` | Criar: **Team** | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
@@ -735,7 +752,7 @@ Ficam nos repositórios e valem também para o Administrador:
 
 - O usuário Admin só é alterado por ele mesmo, não perde o perfil e não pode ser excluído ou bloqueado.
 - O perfil Administrador não pode ser alterado nem excluído, e o nome é reservado.
-- Perfil atribuído a usuários não é excluído; excluir um perfil apaga os privilégios dele.
+- Perfil atribuído a usuários não é excluído; excluir um perfil apaga os privilégios e os vínculos com tags dele.
 - Os perfis Facilities e CB Recebimento não são excluídos.
 - Excluir um usuário apaga os vínculos, revoga os tokens e o remove como responsável por unidades.
 - Recurso de sistema não é excluído e não muda de `Url`.
@@ -1222,6 +1239,7 @@ dotnet test CoffeeBreak.slnx --filter "FullyQualifiedName~Tests.Unit" # sem banc
 | `Integration/CsrfTests` | origem e token |
 | `Integration/AuthorizationTests` | negação por padrão, escopo, escalada de privilégios |
 | `Integration/CacheTests` | invalidação |
+| `Integration/RoleTagTests` | vínculo e filtro por tags, cor, exclusão |
 | `Unit/OrderRulesTests` | quantidades, dias úteis e feriados, CNPJ, número do pedido |
 | `Integration/CoffeeBreakTests` | fluxo do pedido, alcance do fornecedor, feriados, gestores, recebimento, cancelamento automático e perfis de fábrica |
 

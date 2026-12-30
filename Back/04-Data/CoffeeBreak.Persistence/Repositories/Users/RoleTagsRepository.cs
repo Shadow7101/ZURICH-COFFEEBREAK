@@ -50,14 +50,14 @@ public class RoleTagsRepository(AppDbContext context) : IRoleTagsRepository
 
         return await items
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
-            .Select(x => new RoleTagShort { Id = x.Id, Name = x.Name })
+            .Select(x => new RoleTagShort { Id = x.Id, Name = x.Name, Color = x.Color })
             .ToPage(query, cancellationToken);
     }
 
     public async Task<RoleTagResponse?> GetById(Guid Id, CancellationToken cancellationToken)
         => await context.RoleTags.AsNoTracking()
             .Where(x => x.Id == Id && !x.IsDeleted)
-            .Select(x => new RoleTagResponse { Id = x.Id, Name = x.Name, Version = x.RowVersion })
+            .Select(x => new RoleTagResponse { Id = x.Id, Name = x.Name, Color = x.Color, Version = x.RowVersion })
             .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<RoleTags> Find(Guid id, CancellationToken cancellationToken)
@@ -74,5 +74,6 @@ public class RoleTagsRepository(AppDbContext context) : IRoleTagsRepository
     private static void Apply(RoleTags entity, RoleTagRequest request)
     {
         entity.Name = request.Name.Trim();
+        entity.Color = request.Color;
     }
 }

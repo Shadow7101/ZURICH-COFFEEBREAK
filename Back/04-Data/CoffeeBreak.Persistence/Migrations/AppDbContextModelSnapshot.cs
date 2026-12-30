@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230051815_TagsDePerfil";
+    public override string LastMigrationId => "20261230054525_CorDasTags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2967,6 +2967,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("RoleTagId");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("primary");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime");

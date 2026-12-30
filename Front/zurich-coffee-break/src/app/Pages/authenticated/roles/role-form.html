@@ -38,6 +38,8 @@
         @for (chip of linked(); track chip.id) {
           <app-chip
             [label]="chip.name"
+
+            [color]="chip.color"
             [removable]="true"
             removeLabel="Retirar o chip"
             (removed)="unlink(chip)"
@@ -52,6 +54,8 @@
           @for (chip of available(); track chip.id) {
             <app-chip
               [label]="chip.name"
+
+              [color]="chip.color"
               [selectable]="true"
               (toggled)="link(chip)"
             />

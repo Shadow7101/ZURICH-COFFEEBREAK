@@ -12,6 +12,26 @@
   border-radius: 1rem;
 }
 
+.chip[data-cor='secondary'] {
+  --cor: #6b7280;
+}
+
+.chip[data-cor='success'] {
+  --cor: #389e0d;
+}
+
+.chip[data-cor='warning'] {
+  --cor: #d46b08;
+}
+
+.chip[data-cor='error'] {
+  --cor: #cf1322;
+}
+
+.chip[data-cor='info'] {
+  --cor: #08979c;
+}
+
 .chip.ligado {
   color: #fff;
   background: var(--cor);

@@ -1,4 +1,4 @@
-<span class="chip" [class.ligado]="selected()">
+<span class="chip" [attr.data-cor]="color()" [class.ligado]="selected()">
   @if (selectable()) {
     <button type="button" class="rotulo" [attr.aria-pressed]="selected()" (click)="toggled.emit()">
       {{ label() }}

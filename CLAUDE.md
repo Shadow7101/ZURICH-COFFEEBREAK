@@ -73,7 +73,7 @@ ng test --watch=false
 - Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
 - Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
 - `ReasonDialog` pede justificativa obrigatória; com `optional`, uma observação livre.
-- Chips (`app-chip`, `Pages/authenticated/chip`) classificam perfis por tema (`RoleTags`, `RoleRoleTags`; `/api/role-tags`), sem relação com módulos nem acesso. Usam as permissões do recurso `/roles` (gravar tag exige Tenant). Vínculo pelo `roleTagIds` do perfil (ausente mantém); filtro `?roleTagId=` repetível, qualquer um deles.
+- **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração
@@ -104,7 +104,7 @@ Swagger e `/openapi/v1.json` só existem em Development. HSTS e redirecionamento
 
 Dependências: API → Application → (Persistence, Domain); Persistence → Domain. A Application referencia a Persistence diretamente, pois registra o DI e usa o `PasswordHasher`.
 
-Entidades: `Entities/Security` (User, Role, Unit, Team, vínculos e UserToken), `Entities/Menu` (Module, Resource, SecurityAction, Scope, Privilege) e `Entities/Generic` (base).
+Entidades: `Entities/Security` (User, Role, Unit, Team, RoleTags, vínculos e UserToken), `Entities/Menu` (Module, Resource, SecurityAction, Scope, Privilege) e `Entities/Generic` (base).
 
 ### A cadeia de CRUD
 
@@ -152,10 +152,22 @@ Escopos mínimos além do padrão:
 | Criar equipe (e só em unidade ao alcance) | Unit |
 | Criar, alterar ou excluir vínculo usuário–equipe | Team |
 | Criar, alterar ou excluir vínculo usuário–unidade | Unit |
+| Criar, alterar ou excluir tag de perfil | Tenant |
 
 Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sistema ou usuário como administrador, e alterar módulos e recursos do seed.
 
 `GET /api/security/access` devolve o menu e as permissões do usuário, apenas para o frontend exibir ou esconder itens. Quem autoriza é sempre a API.
+
+## Tags de perfil (chips)
+
+Temas livres para classificar perfis (`RoleTags`), ligados a eles por `RoleRoleTags`. Não têm relação com módulos e **não concedem acesso**.
+
+- Campos: `Name` (2 a 30, único entre as não excluídas) e `Color` (`primary`, `secondary`, `success`, `warning`, `error`, `info`; padrão `primary`). A lista de cores está no `RoleTagRequest`, em `TAG_COLORS` e no `chip.css`: mude as três juntas.
+- A cadeia de CRUD usa o recurso `/roles` (`RoleTagsServiceAuthorization`): não há recurso nem privilégio próprio. Gravar tag exige Tenant.
+- O vínculo vai no `roleTagIds` do perfil (até 20): ausente mantém, lista vazia retira todas. Por isso valem as regras de alterar o perfil: o Administrador não recebe tags, e perfil de sistema só o Administrador altera.
+- Excluir a tag é exclusão lógica e apaga os vínculos; excluir o perfil também apaga os vínculos.
+- A listagem de perfis aceita `?roleTagId=` repetido e traz quem tem **qualquer uma** delas. O filtro entra na chave do cache (`CacheDecorator`).
+- Não há tags no seed.
 
 ## Módulo Coffee Break
 
@@ -189,7 +201,8 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 | `/api/security/csrf` | Token CSRF; sem sessão, cria uma anônima. |
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
-| `/api/roles`, `/api/units`, `/api/teams` | CRUD. |
+| `/api/roles`, `/api/units`, `/api/teams` | CRUD. A listagem de perfis aceita `roleTagId` repetido. |
+| `/api/role-tags` | CRUD das tags de perfil (chips), com as permissões de `/roles`. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
 | `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
@@ -217,7 +230,7 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - `BaseEntity` traz auditoria, `IsDeleted`, `IsActive` e `RowVersion`. As datas são gravadas em UTC.
 - A alteração precisa devolver o `Version` lido (base64 no JSON): sem ele, 400; desatualizado, 409. Escopos e ações não têm versão.
 - A exclusão lógica **não** é um filtro global do EF: cada consulta filtra `IsDeleted`. Índices únicos de nome, URL e e-mail usam `HasFilter("[IsDeleted] = 0")`.
-- Vínculos (`UserRole`, `UserTeam`, `UserUnit`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
+- Vínculos (`UserRole`, `UserTeam`, `UserUnit`, `RoleRoleTags`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
 - Exclusões bloqueadas: módulo com recursos, recurso com filhos ou privilégios, unidade com equipes ou usuários, equipe com usuários, perfil atribuído a usuários e recurso de sistema.
 - A chave primária no banco é `<Entidade>Id` (a propriedade continua `Id`). `Unit` usa a tabela `BusinessUnits`.
 - Configure os dois lados de cada relacionamento (`WithMany(x => x.Navegacao)`); do contrário o EF cria colunas duplicadas `...Id1`.

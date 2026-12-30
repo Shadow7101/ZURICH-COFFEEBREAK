@@ -48,7 +48,7 @@ O `UserSecretsId` da API é `coffeebreak-api`.
 
 ### 3.1 Campos comuns das entidades auditáveis
 
-`User`, `Role`, `Unit`, `Team`, `Module`, `Resource` e `Privilege` herdam `BaseEntity`:
+`User`, `Role`, `RoleTags`, `Unit`, `Team`, `Module`, `Resource` e `Privilege` herdam `BaseEntity`:
 
 | Campo | Coluna | Observação |
 |---|---|---|
@@ -88,6 +88,15 @@ Não persistidos: `FullName` (nome e sobrenome) e `IsLockedOut(agora)`.
 | `Team` | `Teams` | `UnitId` (obrigatório) | `UnitId` + `Name` |
 | `Module` | `Modules` | `Icon` (50, `NOT NULL`), `DisplayOrder` | nenhum (unicidade do nome só no código) |
 
+**RoleTags** (`RoleTags`, chave `RoleTagId`): tags de perfil, mostradas na tela como chips.
+
+| Campo | Regra |
+|---|---|
+| `Name` | 30, obrigatório; único entre não excluídos |
+| `Color` | 20, obrigatório; padrão `primary` |
+
+**RoleRoleTags** (`RoleRoleTags`, chave `RoleId` + `RoleTagId`): vínculo entre perfil e tag, sem outros campos; exclusão física. As duas tabelas vêm das migrations `TagsDePerfil` e `CorDasTags`.
+
 **Resource** (`Resources`)
 
 | Campo | Regra |
@@ -126,7 +135,7 @@ Não persistidos: `FullName` (nome e sobrenome) e `IsLockedOut(agora)`.
 
 Índices não únicos: `TokenHash` e (`UserId`, `Type`, `RevokedAt`). Um token é ativo quando não foi revogado e não expirou.
 
-Ao configurar o EF, declare os dois lados dos relacionamentos (`User.Roles`, `User.Teams`, `User.Units`, `User.Tokens`, `Role.Privileges`, `Module.Resources`, `Team.Users`, `Unit.Users`); do contrário surgem colunas duplicadas `...Id1`.
+Ao configurar o EF, declare os dois lados dos relacionamentos (`User.Roles`, `User.Teams`, `User.Units`, `User.Tokens`, `Role.Privileges`, `Role.RoleTags`, `RoleTags.Roles`, `Module.Resources`, `Team.Users`, `Unit.Users`); do contrário surgem colunas duplicadas `...Id1`.
 
 ## 4. Dados iniciais (seed)
 
@@ -440,11 +449,20 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 
 **Entrada:** `name` (obrigatório, 3 a 80), `description` (255), `isSystem`, `roleTagIds` (até 20; ausente mantém as tags atuais, lista vazia retira todas), `version`.
 
-**Item:** `id`, `name`, `description`, `tags` (`id`, `name`), auditoria de criação. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
+**Item:** `id`, `name`, `description`, `tags` (`id`, `name`, `color`), auditoria de criação. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
 
 **Busca:** nome ou descrição. **Filtro:** `roleTagId`, repetível (perfis com qualquer uma delas). **Ordem:** nome.
 
-**Tags** (`/api/role-tags`, "chips" na tela): `name` (obrigatório, 2 a 30, único entre as não excluídas), `version`. São temas para classificar perfis, gravados em `RoleTags` e vinculados em `RoleRoleTags`; não concedem acesso. Usam as permissões do recurso `/roles`, e gravar exige escopo Todos. A exclusão é lógica e retira a tag dos perfis.
+**Tags** (`/api/role-tags`, "chips" na tela): `name` (obrigatório, 2 a 30, único entre as não excluídas), `color` (`primary`, `secondary`, `success`, `warning`, `error`, `info`), `version`. São temas para classificar perfis, gravados em `RoleTags` e vinculados em `RoleRoleTags`; não concedem acesso. Usam as permissões do recurso `/roles`, e gravar exige escopo Todos. A exclusão é lógica e retira a tag dos perfis.
+
+| Regra das tags | Resposta |
+|---|---|
+| Nome único entre as não excluídas | 400, "Já existe um chip com este nome." |
+| Cor fora da lista | 400, "Cor inválida." |
+| `roleTagIds` com tag inexistente ou excluída | 400, "Chip não encontrado." |
+| Alterar ou excluir tag inexistente | 404, "Chip não encontrado." |
+| Perfil Administrador | não recebe tags, pois não pode ser alterado |
+| Perfil de sistema | só o Administrador vincula ou retira |
 
 | Regra | Mensagem |
 |---|---|
@@ -453,7 +471,7 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 | Nome único | Já existe um perfil com este nome. |
 | Não excluir perfil em uso | O perfil está atribuído a usuários. |
 
-A exclusão é lógica e apaga fisicamente os privilégios do perfil.
+A exclusão é lógica e apaga fisicamente os privilégios e os vínculos com tags do perfil.
 
 ### 8.3 Unidades: `/api/units`
 
@@ -558,7 +576,7 @@ Somente `GET` (lista e detalhe) e `DELETE`, que **revoga**, sem apagar. Criar ou
 Em memória, válido para uma única instância, com expiração deslizante de 30 minutos.
 
 - Guarda listagens e consultas por id dos cadastros, por usuário.
-- A chave de listagem inclui escopo, filtro de vínculo, página, tamanho, ordenação e direção. Buscas com `search` não são guardadas.
+- A chave de listagem inclui escopo, filtro de vínculo, tags escolhidas, página, tamanho, ordenação e direção. Buscas com `search` não são guardadas.
 - Qualquer gravação invalida **tudo**, inclusive o bloqueio de usuários.
 - Toda operação de autenticação, mesmo recusada, invalida os dados de usuários e tokens.
 
@@ -639,6 +657,13 @@ Os testes de integração sobem a API em memória contra um banco temporário (`
 - Com todas as ações em Team, não é possível tornar-se administrador, conceder o que não tem, entrar em outra unidade ou equipe, executar operação exclusiva do Administrador, nem alterar o Admin.
 - Não é possível tomar uma conta com mais direitos.
 - O detalhe do perfil devolve as permissões e a versão para alterar o escopo.
+
+**Tags de perfil**
+
+- O perfil recebe e perde tags; sem o campo `roleTagIds`, as atuais são mantidas.
+- O filtro por várias tags traz os perfis que têm qualquer uma delas.
+- Excluir a tag a retira dos perfis e libera o nome.
+- Cor fora da lista é recusada.
 
 **Cache e seed**
 

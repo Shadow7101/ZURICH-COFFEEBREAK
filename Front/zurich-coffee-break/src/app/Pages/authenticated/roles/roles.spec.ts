@@ -13,11 +13,11 @@ import { Snackbar } from '../../../Services/snackbar';
 const item = (id: string, name: string) => ({
   id,
   name,
-  tags: [] as { id: string; name: string }[],
+  tags: [] as { id: string; name: string; color: string }[],
   createdAt: '2026-12-27T12:00:00',
   createdByName: 'Administrador do Sistema',
 });
-const chips = [{ id: 'ti', name: 'TI' }];
+const chips = [{ id: 'ti', name: 'TI', color: 'success' }];
 const items = [item(ADMINISTRATOR_ROLE_ID, 'Administrador'), item('vendas', 'Vendas')];
 
 describe('Perfis', () => {
@@ -165,7 +165,7 @@ describe('Perfis', () => {
     await click(page.querySelector('.novo button'));
 
     const create = api.expectOne((r) => r.method === 'POST');
-    expect(create.request.body).toEqual({ name: 'Financeiro' });
+    expect(create.request.body).toEqual({ name: 'Financeiro', color: 'primary' });
     create.flush({ id: 'financeiro' });
     await settle();
     await answerChips();
@@ -174,6 +174,31 @@ describe('Perfis', () => {
     await click(page.querySelector('.confirmar'));
     api.expectOne((r) => r.method === 'DELETE' && r.url === '/api/role-tags/ti').flush(null);
     await settle();
+    await answerList();
+    await answerChips();
+  });
+
+  it('troca a cor de um chip', async () => {
+    await setup();
+    expect(page.querySelector('.cor')).toBeNull();
+    await click(page.querySelector('.gerenciar'));
+
+    const select = page.querySelector<HTMLSelectElement>('.cor')!;
+    expect(select.value).toBe('success');
+    select.value = 'error';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+
+    api
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/role-tags/ti')
+      .flush({ id: 'ti', name: 'TI', color: 'success', version: 'v1' });
+    const call = api.expectOne((r) => r.method === 'PUT' && r.url === '/api/role-tags/ti');
+    expect(call.request.body).toEqual({ name: 'TI', color: 'error', version: 'v1' });
+    call.flush(null);
+    await settle();
+
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Cor do chip TI');
+    // A listagem e os chips são relidos.
     await answerList();
     await answerChips();
   });
