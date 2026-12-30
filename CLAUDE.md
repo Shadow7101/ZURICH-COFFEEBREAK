@@ -72,7 +72,7 @@ ng test --watch=false
 - No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
 - Listagens ordenáveis usam o botão `.ordenar` no cabeçalho, com `aria-sort`; a ordenação é sempre feita pela API (`sort`, `descending`). Referências: `/users` e `/orders`.
 - Várias ações secundárias vão no menu `app-menu-button` (`Pages/authenticated/menu-button`), como o **Mais** do pedido.
-- `ReasonDialog` pede justificativa obrigatória (10 a 255 caracteres, os mesmos da API, com contador do que falta e depois do que ainda cabe); com `optional`, uma observação livre.
+- `ReasonDialog` pede justificativa obrigatória (10 a 255 caracteres, os mesmos da API, com contador do que falta e depois do que ainda cabe); com `optional`, um texto livre (justificativa na aprovação, observação no recebimento), com o rótulo em `optionalLabel`.
 - O menu lateral (`Pages/authenticated/shell`) abre e fecha pelo botão do cabeçalho; em tela estreita começa fechado.
 - As cores do status do pedido estão em `list.css` (`.selo.status-N`) e em `OrderPdfDocument`: mude as duas juntas.
 - **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.
@@ -188,6 +188,7 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Prazos: CECO até 24 horas antes (`OrderRules.CecoDeadline`); fornecedor até o início do evento (salvo gestor); recebimento a partir do dia do evento.
 - A tela mostra botões só conforme `allowedActions`; regra nova de quem pode agir muda `AllowedActions` e a verificação da operação juntas.
 - Pedido sem aprovação CECO a menos de 24 horas do evento é cancelado por `ExpiredOrdersCancellation`; no histórico, autor nulo aparece como "Sistema".
+- O usuário de fornecedor não grava fornecedor (nem o próprio), marcas nem categorias, qualquer que seja o privilégio (`InternalOnly` na API, `internalOnly` no `catalog-config.ts`): é atribuição do Facilities.
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
@@ -209,7 +210,8 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. A listagem de perfis aceita `roleTagId` repetido. |
 | `/api/role-tags` | CRUD das tags de perfil (chips), com as permissões de `/roles`. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
-| `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. `GET {id}/pdf` baixa o pedido fora do rascunho (`OrderPdfDocument`, PDFsharp/MigraDoc; usa a Consolas do Windows). |
+| `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. `GET {id}/pdf` baixa o pedido fora do rascunho, com o histórico de aprovação em outra página (`OrderPdfDocument`; os nomes das ações e dos status repetem os de `orders.ts`; PDFsharp/MigraDoc; usa a Consolas do Windows). |
+| `/api/products/options/*` | `suppliers`, `brands` e `categories` para a tela de produtos, só com Listar em `/products`, sem exigir privilégio nos cadastros. O usuário de fornecedor recebe só o próprio. A tela usa estas rotas, não `/api/suppliers`, `/api/brands` e `/api/categories`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |

@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ItemDialog } from './item-dialog';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -167,6 +168,18 @@ describe('botões do pedido', () => {
     expect(http.expectOne('/api/orders/1/pdf').request.responseType).toBe('blob');
   });
 
+  it('aprova com justificativa opcional', async () => {
+    const { harness, element, http } = await open(2, ['approve']);
+    element.querySelector<HTMLButtonElement>('.titulo button')!.click();
+    harness.detectChanges();
+    expect(element.querySelector('dialog label')!.textContent).toContain('Justificativa (opcional)');
+    expect(element.querySelector('dialog .contador')!.textContent).toContain('255');
+    element.querySelector<HTMLButtonElement>('dialog .confirmar')!.click();
+
+    const call = http.expectOne('/api/orders/1/approve');
+    expect(call.request.body).toEqual({ version: 'v', reason: '' });
+  });
+
   it('confirma o recebimento sem exigir observação', async () => {
     const { harness, element, http } = await open(5, ['receive']);
     element.querySelector<HTMLButtonElement>('.titulo button')!.click();
@@ -175,5 +188,19 @@ describe('botões do pedido', () => {
 
     const call = http.expectOne('/api/orders/1/receive');
     expect(call.request.body).toEqual({ version: 'v', reason: '' });
+  });
+});
+
+describe('quantidade sugerida no modal de item', () => {
+  it.each([
+    ['na inclusão, repete os participantes', null, '20'],
+    ['na alteração, mantém a quantidade do item', { quantity: 7 }, '7'],
+  ])('%s', async (_, item, expected) => {
+    const fixture = TestBed.createComponent(ItemDialog);
+    fixture.componentRef.setInput('participants', 20);
+    fixture.componentRef.setInput('item', item);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('#item-quantidade').value).toBe(expected);
   });
 });

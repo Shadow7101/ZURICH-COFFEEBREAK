@@ -31,7 +31,7 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `split-button` | **Salvar** com **Salvar e fechar** no menu |
 | `menu-button` | Menu de ações (o **Mais** do pedido) |
 | `confirm-dialog` | Confirmações |
-| `reason-dialog` | Justificativa obrigatória, com contador de caracteres, ou observação opcional |
+| `reason-dialog` | Justificativa obrigatória ou texto opcional (aprovação e recebimento), com contador de caracteres |
 | `shell` | Cabeçalho e menu lateral, que pode ser ocultado |
 | `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
 | `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |

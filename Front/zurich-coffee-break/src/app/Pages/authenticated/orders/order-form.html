@@ -373,11 +373,14 @@
         (cancelled)="asking.set(null)"
       />
     } @else {
-      <app-confirm-dialog
+      <app-reason-dialog
         heading="Aprovar pedido"
         message="Confirma a aprovação?"
         action="Aprovar"
-        (confirmed)="decide('approve')"
+        optionalLabel="Justificativa (opcional)"
+        [optional]="true"
+        [danger]="false"
+        (confirmed)="decide('approve', $event)"
         (cancelled)="asking.set(null)"
       />
     }

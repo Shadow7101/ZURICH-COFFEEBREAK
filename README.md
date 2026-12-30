@@ -4,8 +4,8 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 
 ## Funcionalidades
 
-- **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação, status coloridos e avisos por e-mail.
-- **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**.
+- **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação, status coloridos e avisos por e-mail. A rejeição e o cancelamento exigem justificativa; na aprovação ela é opcional.
+- **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**, com o histórico de aprovação em página própria.
 - **Prazos:** 3 dias úteis de antecedência; sem aprovação CECO a menos de 24 horas do evento, o sistema cancela o pedido.
 - **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos e locais de evento.
 - **Administração:** usuários, unidades, equipes e feriados.
@@ -36,7 +36,7 @@ stateDiagram-v2
 | Facilities | Cadastros e pedidos; decide as duas etapas e cancela até antes do recebimento | De fábrica |
 | CB Recebimento | Confirma a entrega, em qualquer unidade | De fábrica |
 | Aprovador CECO | Aprova os pedidos das suas equipes | Vem no seed |
-| Fornecedor | Mantém seus produtos e aprova os próprios pedidos | Vem no seed |
+| Fornecedor | Mantém seus produtos e aprova os próprios pedidos; não altera o próprio cadastro, marcas nem categorias | Vem no seed |
 | Administrador | Acesso total | De fábrica |
 
 ## Tecnologias

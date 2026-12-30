@@ -59,7 +59,10 @@ public class OrderService(
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
-        var content = OrderPdfDocument.Render(order, Local(order.CreatedAt), Local(time.GetUtcNow().UtcDateTime));
+        var history = await orders.History(id, cancellationToken);
+        foreach (var entry in history)
+            entry.OccurredAt = Local(entry.OccurredAt);
+        var content = OrderPdfDocument.Render(order, history, Local(order.CreatedAt), Local(time.GetUtcNow().UtcDateTime));
         return new OrderPdf($"{order.Number}.pdf", content);
     }
 

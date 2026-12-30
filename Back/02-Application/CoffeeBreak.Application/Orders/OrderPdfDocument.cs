@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CoffeeBreak.Domain.Model.DTO.CoffeeBreak;
 using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
 using MigraDoc.DocumentObjectModel;
@@ -8,7 +9,7 @@ using PdfSharp.Fonts;
 
 namespace CoffeeBreak.Application.Orders;
 
-/// <summary>Desenha o PDF de um pedido: cabeçalho com o logo, dados do evento, itens e total.</summary>
+/// <summary>Desenha o PDF de um pedido: cabeçalho com o logo, dados do evento, itens, total e, em outra página, o histórico.</summary>
 public static class OrderPdfDocument
 {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
@@ -19,9 +20,11 @@ public static class OrderPdfDocument
     // O PDFsharp só aceita definir o resolvedor de fontes antes do primeiro uso.
     static OrderPdfDocument() => GlobalFontSettings.FontResolver ??= new ConsolasFontResolver();
 
+    /// <param name="history">Em ordem cronológica, com as datas já no mesmo fuso.</param>
     /// <param name="issuedAt">Data e hora da emissão, já no fuso de quem lê.</param>
     /// <param name="createdAt">Data de criação do pedido, no mesmo fuso.</param>
-    public static byte[] Render(OrderResponse order, DateTime createdAt, DateTime issuedAt)
+    public static byte[] Render(OrderResponse order, IReadOnlyList<OrderHistoryItem> history, DateTime createdAt,
+        DateTime issuedAt)
     {
         var document = new Document();
         document.Info.Title = order.Number;
@@ -41,6 +44,7 @@ public static class OrderPdfDocument
         Summary(section, order, createdAt);
         section.AddParagraph().Format.SpaceAfter = Unit.FromCentimeter(0.4);
         Items(section, order);
+        History(section, history);
         Footer(section, order, issuedAt);
 
         var renderer = new PdfDocumentRenderer { Document = document };
@@ -74,12 +78,12 @@ public static class OrderPdfDocument
         var (background, text) = status switch
         {
             OrderStatus.PendingCECOApproval => ("#F59E0B", "#111827"),
-            OrderStatus.PendingSupplierApproval => ("#EAB308", "#111827"),
+            OrderStatus.PendingSupplierApproval => ("#9333EA", "#FFFFFF"),
             OrderStatus.Approved => ("#16A34A", "#111827"),
             OrderStatus.Rejected => ("#DC2626", "#FFFFFF"),
             OrderStatus.Received => ("#2563EB", "#FFFFFF"),
             OrderStatus.Cancelled => ("#374151", "#FFFFFF"),
-            _ => ("#6B7280", "#FFFFFF")
+            _ => ("#D1D5DB", "#111827")
         };
         var badge = cell.AddParagraph(StatusName(status));
         badge.Format.Alignment = ParagraphAlignment.Center;
@@ -158,6 +162,66 @@ public static class OrderPdfDocument
         total.Cells[0].AddParagraph("Total");
         total.Cells[4].AddParagraph(order.TotalAmount.ToString("C", Culture));
     }
+
+    private static void History(Section section, IReadOnlyList<OrderHistoryItem> history)
+    {
+        section.AddPageBreak();
+        var title = section.AddParagraph("Histórico de aprovação");
+        title.Format.Font.Size = 14;
+        title.Format.Font.Bold = true;
+        title.Format.SpaceAfter = Unit.FromCentimeter(0.3);
+
+        if (history.Count == 0)
+        {
+            section.AddParagraph("Nenhuma decisão registrada.");
+            return;
+        }
+
+        var table = section.AddTable();
+        table.Borders.Width = 0.75;
+        table.AddColumn(Unit.FromCentimeter(3.2));
+        table.AddColumn(Unit.FromCentimeter(4));
+        table.AddColumn(Unit.FromCentimeter(4));
+        table.AddColumn(Unit.FromCentimeter(6.8));
+
+        var heading = table.AddRow();
+        heading.HeadingFormat = true;
+        heading.Format.Font.Bold = true;
+        heading.Shading.Color = HeadingColor;
+        string[] titles = ["Data e hora", "Ação", "Responsável", "Justificativa"];
+        for (var column = 0; column < titles.Length; column++)
+            heading.Cells[column].AddParagraph(titles[column]);
+
+        for (var index = 0; index < history.Count; index++)
+        {
+            var entry = history[index];
+            var row = table.AddRow();
+            if (index % 2 == 1)
+                row.Shading.Color = StripeColor;
+            row.Cells[0].AddParagraph(entry.OccurredAt.ToString("dd/MM/yyyy HH:mm", Culture));
+            row.Cells[1].AddParagraph(ActionName(entry.Action));
+            if (entry.OnBehalfOfSupplier)
+                row.Cells[1].AddParagraph("(em nome do fornecedor)");
+            row.Cells[2].AddParagraph(entry.ActorName);
+            row.Cells[3].AddParagraph(Breakable(entry.Reason));
+        }
+    }
+
+    /// <summary>O MigraDoc não quebra uma palavra maior que a coluna: ela é partida para não sair da página.</summary>
+    private static string Breakable(string? text)
+        => Regex.Replace(text ?? string.Empty, @"\S{30}(?=\S)", "$0 ");
+
+    /// <summary>Os mesmos nomes da tela (orders.ts).</summary>
+    private static string ActionName(ApprovalAction action) => action switch
+    {
+        ApprovalAction.Submit => "Submissão",
+        ApprovalAction.ApproveCeco => "Aprovação CECO",
+        ApprovalAction.ApproveSupplier => "Aprovação do fornecedor",
+        ApprovalAction.Reject => "Rejeição",
+        ApprovalAction.Cancel => "Cancelamento",
+        ApprovalAction.Receive => "Recebimento",
+        _ => action.ToString()
+    };
 
     private static void Footer(Section section, OrderResponse order, DateTime issuedAt)
     {

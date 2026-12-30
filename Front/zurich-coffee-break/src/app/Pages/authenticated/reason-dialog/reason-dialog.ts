@@ -44,39 +44,37 @@ const MAXIMUM = 255;
         <p>{{ message() }}</p>
       }
       <label for="justificativa">
-        {{ optional() ? 'Observação (opcional)' : 'Justificativa (ao menos ' + minimum + ' caracteres)' }}
+        {{ optional() ? optionalLabel() : 'Justificativa (ao menos ' + minimum + ' caracteres)' }}
       </label>
       <textarea
         id="justificativa"
         rows="4"
         [attr.maxlength]="maximum"
         autofocus
-        [attr.aria-describedby]="optional() ? null : 'justificativa-contador'"
+        aria-describedby="justificativa-contador"
         [value]="reason()"
         (input)="reason.set($any($event.target).value)"
       ></textarea>
-      @if (!optional()) {
-        <small
-          id="justificativa-contador"
-          class="contador"
-          aria-live="polite"
-          [class.insuficiente]="length() < minimum"
-        >
-          @if (length() < minimum) {
-            {{ length() }} / {{ minimum }} caracteres
-          } @else {
-            {{ available() }}
-            {{ available() === 1 ? 'caractere disponível' : 'caracteres disponíveis' }}
-          }
-        </small>
-      }
+      <small
+        id="justificativa-contador"
+        class="contador"
+        aria-live="polite"
+        [class.insuficiente]="missing()"
+      >
+        @if (missing()) {
+          {{ length() }} / {{ minimum }} caracteres
+        } @else {
+          {{ available() }}
+          {{ available() === 1 ? 'caractere disponível' : 'caracteres disponíveis' }}
+        }
+      </small>
       <div class="botoes">
         <button type="button" class="cancelar" (click)="cancelled.emit()">Voltar</button>
         <button
           type="button"
           class="confirmar"
           [class.perigo]="danger()"
-          [disabled]="!optional() && length() < minimum"
+          [disabled]="missing()"
           (click)="confirmed.emit(reason().trim())"
         >
           {{ action() }}
@@ -90,6 +88,7 @@ export class ReasonDialog {
   readonly action = input.required<string>();
   readonly message = input('');
   readonly optional = input(false);
+  readonly optionalLabel = input('Observação (opcional)');
   readonly danger = input(true);
   readonly confirmed = output<string>();
   readonly cancelled = output<void>();
@@ -98,6 +97,7 @@ export class ReasonDialog {
   /** Espaços nas pontas não contam, como na API. */
   protected readonly length = computed(() => this.reason().trim().length);
   protected readonly maximum = MAXIMUM;
+  protected readonly missing = computed(() => !this.optional() && this.length() < MINIMUM);
   /** Conta tudo o que foi digitado, como o `maxlength`: chega a zero quando o campo trava. */
   protected readonly available = computed(() => Math.max(MAXIMUM - this.reason().length, 0));
 

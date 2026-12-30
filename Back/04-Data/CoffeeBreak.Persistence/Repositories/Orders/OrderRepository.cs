@@ -285,7 +285,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 throw new BusinessException("A data do evento já passou. Rejeite ou cancele o pedido.");
             Move(order, ceco ? OrderStatus.PendingSupplierApproval : OrderStatus.Approved,
                 ceco ? ApprovalAction.ApproveCeco : ApprovalAction.ApproveSupplier,
-                onBehalf ? Reason(reason) : null, userId, onBehalf);
+                onBehalf ? Reason(reason) : Text.Clean(reason), userId, onBehalf);
         }
         else
             Move(order, OrderStatus.Rejected, ApprovalAction.Reject, Reason(reason), userId, onBehalf);

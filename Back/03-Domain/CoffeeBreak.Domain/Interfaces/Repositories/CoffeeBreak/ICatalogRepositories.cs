@@ -8,7 +8,12 @@ public interface IBrandsRepository : IGenericRepository<BrandRequest, BrandRespo
 public interface ICategoriesRepository : IGenericRepository<CategoryRequest, CategoryResponse, CategoryShort>;
 public interface ISuppliersRepository : IGenericRepository<SupplierRequest, SupplierResponse, SupplierShort>;
 public interface IEventLocationsRepository : IGenericRepository<EventLocationRequest, EventLocationResponse, EventLocationShort>;
-public interface IProductsRepository : IGenericRepository<ProductRequest, ProductResponse, ProductShort>;
+public interface IProductsRepository : IGenericRepository<ProductRequest, ProductResponse, ProductShort>
+{
+    Task<IReadOnlyList<OrderOption>> SupplierOptions(ScopeFilter filter, CancellationToken cancellationToken);
+    Task<IReadOnlyList<OrderOption>> BrandOptions(CancellationToken cancellationToken);
+    Task<IReadOnlyList<OrderOption>> CategoryOptions(CancellationToken cancellationToken);
+}
 public interface ISupplierUnitsRepository : IGenericRepository<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey>;
 public interface ISupplierUsersRepository : IGenericRepository<SupplierUserRequest, SupplierUserResponse, SupplierUserShort, SupplierUserKey>
 {

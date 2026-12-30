@@ -123,7 +123,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 
         var waiting = await s.Ceco.Api.Get<PagedResult<OrderShort>>("api/orders?pendingMyApproval=true");
         Assert.Equal(id, Assert.Single(waiting.Items).Id);
-        await Act(s.Ceco.Api, id, "approve");
+        await Act(s.Ceco.Api, id, "approve", reason: "  De acordo.  ");
         Assert.True(Factory.Emails.CountFor(s.Vendor.Email) == 1);
         await Act(s.Vendor.Api, id, "approve");
 
@@ -131,6 +131,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(OrderStatus.Approved, approved.Status);
         var history = await s.Facilities.Api.Get<List<OrderHistoryItem>>($"api/orders/{id}/history");
         Assert.Equal([ApprovalAction.Submit, ApprovalAction.ApproveCeco, ApprovalAction.ApproveSupplier], history.Select(x => x.Action));
+        Assert.Equal([null, "De acordo.", null], history.Select(x => x.Reason));
 
         // O preço foi copiado na submissão.
         var product = await s.Facilities.Api.Get<ProductResponse>($"api/products/{s.Product}");
@@ -385,6 +386,36 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await s.Vendor.Api.Post("api/products",
             new { supplierId = other, brandId = s.Brand, categoryId = s.Category, name = Unique("x"), unitPrice = 1 }, HttpStatusCode.Forbidden);
         await s.Vendor.Api.Get("api/orders/options/units", HttpStatusCode.Forbidden);
+
+        // Fornecedor, marcas e categorias são de usuários internos, mesmo que o perfil dê o privilégio.
+        var greedy = await CreateRole();
+        foreach (var url in new[] { "/suppliers", "/brands", "/categories" })
+            await Grant(greedy, url, ScopeIds.Tenant, List, Read, Create, Update, Delete);
+        await Admin.Post("api/user-roles", new { userId = s.Vendor.Id, roleId = greedy }, HttpStatusCode.Created);
+        var own = await s.Vendor.Api.Get<SupplierResponse>($"api/suppliers/{s.Supplier}");
+        await s.Vendor.Api.Put($"api/suppliers/{s.Supplier}", new
+        {
+            name = "outro", legalName = own.LegalName, cnpj = own.Cnpj, email = own.Email, version = own.Version
+        }, HttpStatusCode.Forbidden);
+        foreach (var (route, id) in new[] { ("brands", s.Brand), ("categories", s.Category) })
+        {
+            await s.Vendor.Api.Post($"api/{route}", new { name = Unique("novo") }, HttpStatusCode.Forbidden);
+            await s.Vendor.Api.Put($"api/{route}/{id}", new { name = Unique("novo"), version = new byte[8] }, HttpStatusCode.Forbidden);
+            await s.Vendor.Api.Delete($"api/{route}/{id}", HttpStatusCode.Forbidden);
+        }
+
+        // O formulário de produto funciona só com privilégio em produtos, e traz apenas o próprio fornecedor.
+        var productsRole = await CreateRole();
+        await Grant(productsRole, "/products", ScopeIds.Own, List, Read, Create, Update);
+        var seller = await CreateUser(roleId: productsRole);
+        await s.Facilities.Api.Create<object>("api/supplier-users", new { supplierId = s.Supplier, userId = seller.Id });
+        await seller.Api.Get("api/suppliers", HttpStatusCode.Forbidden);
+        var suppliers = await seller.Api.Get<List<OrderOption>>("api/products/options/suppliers");
+        Assert.Equal(s.Supplier, Assert.Single(suppliers).Id);
+        Assert.Contains(await seller.Api.Get<List<OrderOption>>("api/products/options/brands"), x => x.Id == s.Brand);
+        Assert.Contains(await seller.Api.Get<List<OrderOption>>("api/products/options/categories"), x => x.Id == s.Category);
+        Assert.Contains(await s.Facilities.Api.Get<List<OrderOption>>("api/products/options/suppliers"), x => x.Id == other);
+        await s.Ceco.Api.Get("api/products/options/suppliers", HttpStatusCode.Forbidden);
 
         // Facilities com escopo Unidade vê o que o fornecedor cadastrou.
         var all = await s.Facilities.Api.Get<PagedResult<ProductShort>>($"api/products?supplierId={s.Supplier}");

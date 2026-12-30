@@ -743,7 +743,8 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/countries`, `/states`, `/holidays` | Gravar: **Tenant** | — |
 | `/api/role-tags` (usa `/roles`) | Gravar: **Tenant** | Não há recurso próprio: criar, alterar e excluir tag pedem a ação correspondente em `/roles`. |
 | `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
-| `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. |
+| `/suppliers`, `/brands`, `/categories` | — | O usuário de fornecedor não cria, altera nem exclui, qualquer que seja o privilégio. |
+| `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. As listas do formulário (`/api/products/options/*`) pedem só Listar em `/products`. |
 | `/orders` | Criar: qualquer (Próprio vale como **Team**) | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
 
 ### 8.6 Regras de integridade ligadas à segurança

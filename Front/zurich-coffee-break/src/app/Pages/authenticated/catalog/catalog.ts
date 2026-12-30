@@ -84,11 +84,14 @@ export class CatalogPage implements OnInit {
           .map((p) => p.securityActionId),
       ),
   );
-  protected readonly canCreate = computed(() => this.actions().has(CREATE));
-  protected readonly canEdit = computed(
-    () => this.actions().has(READ) && this.actions().has(UPDATE),
+  private readonly locked = computed(
+    () => !!this.config.internalOnly && !!this.access.data()?.isSupplier,
   );
-  protected readonly canDelete = computed(() => this.actions().has(DELETE));
+  protected readonly canCreate = computed(() => !this.locked() && this.actions().has(CREATE));
+  protected readonly canEdit = computed(
+    () => !this.locked() && this.actions().has(READ) && this.actions().has(UPDATE),
+  );
+  protected readonly canDelete = computed(() => !this.locked() && this.actions().has(DELETE));
 
   ngOnInit(): void {
     this.config = this.embedded() ?? (this.route.snapshot.data['config'] as CatalogConfig);

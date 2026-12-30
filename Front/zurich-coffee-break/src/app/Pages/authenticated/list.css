@@ -190,7 +190,8 @@ td {
 }
 
 .selo.status-1 {
-  --cor-status: #6b7280; /* Rascunho */
+  --cor-status: #d1d5db; /* Rascunho */
+  color: #111827;
 }
 
 .selo.status-2 {
@@ -199,8 +200,7 @@ td {
 }
 
 .selo.status-3 {
-  --cor-status: #eab308; /* Aguardando fornecedor */
-  color: #111827;
+  --cor-status: #9333ea; /* Aguardando fornecedor */
 }
 
 .selo.status-5 {

@@ -138,7 +138,10 @@ export class ItemDialog {
 
   protected readonly money = money;
   protected readonly productId = signal('');
-  protected readonly quantity = linkedSignal(() => String(this.item()?.quantity ?? ''));
+  /** Na inclusão, sugere um por participante; o usuário pode alterar. */
+  protected readonly quantity = linkedSignal(() =>
+    String(this.item()?.quantity ?? this.participants() ?? ''),
+  );
   /** O produto escolhido ou, na alteração, o do item. */
   protected readonly product = computed(() => {
     const id = this.item()?.productId ?? this.productId();
