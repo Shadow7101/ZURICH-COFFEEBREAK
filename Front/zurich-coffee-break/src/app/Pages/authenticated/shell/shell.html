@@ -4,9 +4,13 @@
     class="abrir-menu"
     aria-controls="menu"
     [attr.aria-expanded]="menuOpen()"
+    [attr.aria-label]="menuOpen() ? 'Ocultar menu' : 'Exibir menu'"
+    [title]="menuOpen() ? 'Ocultar menu' : 'Exibir menu'"
     (click)="menuOpen.set(!menuOpen())"
   >
-    Menu
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" />
+    </svg>
   </button>
   <a class="marca" routerLink="/home">Zurich Coffee Break</a>
   <span class="usuario">{{ auth.user()?.fullName }}</span>
@@ -16,7 +20,7 @@
 
 <div class="corpo">
   <nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
-    <a routerLink="/home" routerLinkActive="ativo" (click)="menuOpen.set(false)">Início</a>
+    <a routerLink="/home" routerLinkActive="ativo" (click)="closeOnNarrow()">Início</a>
     @for (module of modules(); track module.name) {
       <h2>{{ module.name }}</h2>
       @for (item of module.items; track item.id) {
@@ -24,7 +28,7 @@
           [routerLink]="item.url"
           routerLinkActive="ativo"
           [class.filho]="item.parentId"
-          (click)="menuOpen.set(false)"
+          (click)="closeOnNarrow()"
         >
           {{ item.resource }}
         </a>
