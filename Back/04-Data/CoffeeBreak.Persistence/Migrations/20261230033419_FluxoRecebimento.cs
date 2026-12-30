@@ -35,7 +35,7 @@ public partial class _20261230033419_FluxoRecebimento : Migration
                              ELSE CAST('7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04' AS uniqueidentifier) END AS NewId
             INTO #ReplacedRoles
             FROM Roles
-            WHERE IsDeleted = 0 AND Name IN (N'Facilities', N'Coffee Break Recebimento');
+            WHERE IsDeleted = 0 AND Name IN (N'Facilities', N'CB Recebimento');
 
             UPDATE r SET IsDeleted = 1, IsActive = 0, DeletedAt = GETUTCDATE()
             FROM Roles r JOIN #ReplacedRoles x ON x.OldId = r.RoleId;
@@ -47,7 +47,7 @@ public partial class _20261230033419_FluxoRecebimento : Migration
             values: new object[,]
             {
                 { new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03"), new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"), null, null, "Administra o módulo Coffee Break.", true, false, true, "Facilities", null, null },
-                { new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"), new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"), null, null, "Confirma a entrega dos pedidos.", true, false, true, "Coffee Break Recebimento", null, null }
+                { new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04"), new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"), null, null, "Confirma a entrega dos pedidos.", true, false, true, "CB Recebimento", null, null }
             });
 
         migrationBuilder.InsertData(

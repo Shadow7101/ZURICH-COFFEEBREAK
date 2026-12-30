@@ -64,6 +64,7 @@ export class RolesPage {
 
   protected readonly columns = [
     { key: 'name', label: 'Nome' },
+    { key: 'description', label: 'Descrição' },
     { key: 'createdAt', label: 'Criado em' },
   ] as const;
 

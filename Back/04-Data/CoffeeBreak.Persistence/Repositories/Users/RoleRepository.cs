@@ -68,7 +68,7 @@ public class RoleRepository : IRolesRepository
     {
         var items = _context.VisibleRoles(query.RequireScope()).AsNoTracking();
         if (query.Term is { } term)
-            items = items.Where(x => x.Name.Contains(term));
+            items = items.Where(x => x.Name.Contains(term) || x.Description.Contains(term));
 
         return await items
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
@@ -76,6 +76,7 @@ public class RoleRepository : IRolesRepository
             {
                 Id = x.Id,
                 Name = x.Name,
+                Description = x.Description,
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName
             })

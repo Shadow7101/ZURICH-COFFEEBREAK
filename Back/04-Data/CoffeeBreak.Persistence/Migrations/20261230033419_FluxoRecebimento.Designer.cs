@@ -2538,7 +2538,7 @@ partial class _20261230033419_FluxoRecebimento
                         IsActive = true,
                         IsDeleted = false,
                         IsSystem = true,
-                        Name = "Coffee Break Recebimento",
+                        Name = "CB Recebimento",
                         RowVersion = new byte[0]
                     });
             });

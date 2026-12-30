@@ -96,6 +96,29 @@ describe('Perfis', () => {
     expect(TestBed.inject(Snackbar).current()?.text).toContain('Perfil cadastrado');
   });
 
+  it('conta os caracteres da descrição e limita a 255', async () => {
+    await setup();
+    await click(page.querySelector('.principal'));
+    const description = page.querySelector<HTMLTextAreaElement>('#description')!;
+    const counter = () => page.querySelector('.contador')!;
+    const type = async (text: string) => {
+      description.value = text;
+      description.dispatchEvent(new Event('input'));
+      await settle();
+    };
+
+    expect(description.maxLength).toBe(255);
+    expect(counter().textContent).toContain('0/255');
+
+    await type('Compras');
+    expect(counter().textContent).toContain('7/255');
+    expect(counter().classList).not.toContain('erro');
+
+    await type('a'.repeat(255));
+    expect(counter().textContent).toContain('limite atingido');
+    expect(counter().classList).toContain('erro');
+  });
+
   it('mostra o motivo quando a API recusa a exclusão', async () => {
     await setup();
     await click(rows()[1].querySelector('.excluir'));

@@ -82,13 +82,13 @@ Pagamento, notas fiscais, estoque, acompanhamento de entrega em tempo real, inte
 | Ator | Perfil | O que faz | Interno |
 |---|---|---|---|
 | Facilities | `Facilities` (de fábrica) | Mantém os cadastros, cria, submete, clona e recebe pedidos; decide as duas etapas, inclusive nos próprios; cancela até antes do recebimento. | Sim |
-| Aprovador CECO | Criado pelas telas (ex.: `CECO`) | Consulta, aprova ou rejeita pedidos das suas equipes. | Sim |
-| Fornecedor | Criado pelas telas (ex.: `Fornecedor`) | Mantém seus produtos; consulta, aprova ou rejeita pedidos do seu fornecedor. | Não |
-| Recebimento | `Coffee Break Recebimento` (de fábrica) | Vê os pedidos aprovados e recebidos de todas as unidades e confirma a entrega. | Sim |
+| Aprovador CECO | `CECO` (seed) | Consulta, aprova ou rejeita pedidos das suas equipes. | Sim |
+| Fornecedor | `Fornecedor` (seed) | Mantém seus produtos; consulta, aprova ou rejeita pedidos do seu fornecedor. | Não |
+| Recebimento | `CB Recebimento` (de fábrica) | Vê os pedidos aprovados e recebidos de todas as unidades e confirma a entrega. | Sim |
 | Administrador | `Administrador` | Cria usuários, perfis e permissões; acesso total ao sistema, inclusive tudo o que o Facilities faz. | Sim |
 | Sistema | — | Cancela os pedidos sem aprovação CECO a menos de 24 horas do evento. | — |
 
-Um usuário interno pode acumular perfis, e os direitos se somam. Um usuário de fornecedor não pode ter os perfis Administrador, Usuário, Facilities ou Coffee Break Recebimento.
+Um usuário interno pode acumular perfis, e os direitos se somam. Um usuário de fornecedor não pode ter os perfis Administrador, Usuário, Facilities ou CB Recebimento.
 
 ## 4. Regras de negócio
 
@@ -138,7 +138,7 @@ Um usuário interno pode acumular perfis, e os direitos se somam. Um usuário de
 
 | ID | Regra |
 |---|---|
-| RN-35 | O **recebimento** confirma a entrega física de um pedido aprovado, que passa a **Recebido**, estado final. Exige o direito de **Receber** pedidos, que o Administrador, o Facilities e o perfil Coffee Break Recebimento têm, em qualquer unidade ou equipe. |
+| RN-35 | O **recebimento** confirma a entrega física de um pedido aprovado, que passa a **Recebido**, estado final. Exige o direito de **Receber** pedidos, que o Administrador, o Facilities e o perfil CB Recebimento têm, em qualquer unidade ou equipe. |
 | RN-36 | O recebimento só é confirmado a partir da data do evento, com observação opcional, e quem criou o pedido é avisado por e-mail. Usuário de fornecedor não recebe. |
 | RN-37 | Quem tem o direito de Receber enxerga os pedidos aprovados e recebidos de todas as unidades. |
 | RN-38 | Pedido **aguardando CECO** a menos de 24 horas (corridas) do evento é cancelado pelo sistema, com a justificativa no histórico e o autor "Sistema". Quem criou e os aprovadores CECO são avisados. A verificação roda ao subir a API e a cada 15 minutos, e a aprovação CECO é recusada dentro desse prazo. |
@@ -157,14 +157,14 @@ Um usuário interno pode acumular perfis, e os direitos se somam. Um usuário de
 
 ## 5. Perfis, permissões e alcance
 
-Um **perfil** recebe **privilégios** (recurso × ação × escopo), e o Administrador tem acesso total sem consultá-los. Os perfis de CECO e de Fornecedor são criados na tela de perfis, e suas permissões, na tela de permissões.
+Um **perfil** recebe **privilégios** (recurso × ação × escopo), e o Administrador tem acesso total sem consultá-los. Os perfis `CECO` e `Fornecedor` vêm no seed com suas permissões, mas são perfis comuns: podem ser alterados nas telas de perfis e de permissões, e nenhuma regra depende do nome ou do Id deles.
 
 Dois perfis são **de fábrica**, identificados pelo Id (nunca pelo nome), porque as regras dependem deles:
 
 | Perfil | Id | Privilégios do seed |
 |---|---|---|
 | `Facilities` | `7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a03` | Todo o módulo com escopo **Todos** (ver 5.3) |
-| `Coffee Break Recebimento` | `7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04` | Pedidos: Listar, Consultar e Receber, com escopo Próprio |
+| `CB Recebimento` | `7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a04` | Pedidos: Listar, Consultar e Receber, com escopo Próprio |
 
 - Os dois podem ser renomeados, mas **não excluídos** ("Este perfil é usado pelas regras do Coffee Break e não pode ser excluído.").
 - São de sistema (`IsSystem`): só o Administrador os altera.
@@ -201,9 +201,9 @@ Cada URL entra também em `ResourceKeys`.
 
 ### 5.3 Matriz de permissões
 
-L = Listar, R = Consultar, C = Criar, U = Alterar, D = Excluir, A = Aprovar, Rc = Receber. Entre parênteses, o escopo. Facilities e Recebimento vêm prontos do seed; CECO e Fornecedor são a sugestão (**DA**).
+L = Listar, R = Consultar, C = Criar, U = Alterar, D = Excluir, A = Aprovar, Rc = Receber. Entre parênteses, o escopo. Os quatro perfis vêm do seed com estas permissões; as de CECO e Fornecedor podem ser ajustadas nas telas.
 
-| Recurso | Facilities (seed) | Recebimento (seed) | Aprovador CECO | Fornecedor |
+| Recurso | Facilities | Recebimento | Aprovador CECO | Fornecedor |
 |---|---|---|---|---|
 | Pedidos | L R C U D A Rc (Todos) | L R Rc (Próprio) | L R A (Equipe) | L R A (Próprio) |
 | Produtos | L R C U D (Todos) | — | L R | L R C U (Próprio) |
@@ -213,10 +213,11 @@ L = Listar, R = Consultar, C = Criar, U = Alterar, D = Excluir, A = Aprovar, Rc 
 | Categorias | L R C U D (Todos) | — | L R | L R |
 | Vínculos fornecedor–unidade | L R C U D (Todos) | — | — | — |
 | Usuários do fornecedor | L R C D (Todos) | — | — | — |
+| Feriados (Administração) | L R C U D (Todos) | — | — | — |
 
 - O CECO precisa de escopo **Equipe** ou maior em Aprovar: com escopo Próprio não alcança pedidos de outras pessoas, e não conta como aprovador na submissão.
 - Para o usuário de fornecedor, o escopo gravado não amplia o alcance: o vínculo em `Approver` sempre limita (RN-29).
-- Facilities **não precisa** de permissão em Unidades, Equipes ou Usuários: as listas de seleção vêm de rotas próprias do módulo ([seção 12.4](#124-listas-de-seleção)). O seed também não lhe dá Feriados nem vínculos de perfil: isso continua com o Administrador.
+- Facilities **não precisa** de permissão em Unidades, Equipes ou Usuários: as listas de seleção vêm de rotas próprias do módulo ([seção 12.4](#124-listas-de-seleção)). O seed também lhe dá os Feriados (ações 1 a 5, escopo Todos), mas não os vínculos de perfil, que continuam com o Administrador.
 - **DA.** Inicialmente só Facilities cria pedidos. Para liberar outras pessoas, basta dar o privilégio ao perfil delas.
 - O Administrador cria os usuários (inclusive os de fornecedores) e atribui os perfis; Facilities vincula os usuários ao fornecedor.
 
@@ -278,7 +279,7 @@ Um usuário é de fornecedor quando existe ao menos um registro dele em `Approve
 
 | Onde | Regra |
 |---|---|
-| Vincular ao fornecedor | Recusar usuário com unidade, equipe ou um dos perfis internos (`ProtectedAccounts.InternalRoleIds`: Administrador, Usuário, Facilities e Coffee Break Recebimento). |
+| Vincular ao fornecedor | Recusar usuário com unidade, equipe ou um dos perfis internos (`ProtectedAccounts.InternalRoleIds`: Administrador, Usuário, Facilities e CB Recebimento). |
 | `UserUnitRepository`, `UserTeamRepository` | Recusar vínculo para usuário de fornecedor. |
 | `UserRoleRepository` | Recusar os mesmos quatro perfis para usuário de fornecedor. |
 | `UserRepository` | Recusar marcar como administrador; ao excluir o usuário, remover os vínculos em `Approver`. |
@@ -633,7 +634,7 @@ Falhas de gravação podem deixar lacunas na numeração; isso é aceito.
 
 Não há dados a migrar: nenhuma tabela do módulo existe hoje. A migration apenas inclui as 10 tabelas, a sequência, a ação Aprovar, o módulo e os recursos no seed. Marcas, categorias e perfis são cadastrados pelas telas.
 
-A migration `FluxoRecebimento` (`20261230033419`) torna `ActorUserId` opcional, inclui `OnBehalfOfSupplier`, a ação Receber, os dois perfis de fábrica e seus 44 privilégios. Se já existir um perfil criado à mão chamado `Facilities` ou `Coffee Break Recebimento`, ele é excluído logicamente e seus usuários, e os privilégios que o novo perfil não tiver, passam para o de fábrica.
+A migration `FluxoRecebimento` (`20261230033419`) torna `ActorUserId` opcional, inclui `OnBehalfOfSupplier`, a ação Receber, os dois perfis de fábrica e seus 44 privilégios. Se já existir um perfil criado à mão chamado `Facilities` ou `CB Recebimento`, ele é excluído logicamente e seus usuários, e os privilégios que o novo perfil não tiver, passam para o de fábrica.
 
 A migration `Feriados`, anterior, inclui a tabela `Holidays` e o recurso `/holidays` (`524500000026`, módulo Administração). Nenhum feriado vem no seed.
 
@@ -1297,7 +1298,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 4.0 | Regras de negócio, validações, fluxos e critérios de aceite. |
 | 5.0 | Alinhamento ao sistema: perfis e privilégios, endereço no local de evento, fornecedor no sistema, sem migração de dados, contradições resolvidas. |
 | 5.1 | Detalhamento: glossário, diagramas, classes, tabelas, alcance por operação, API e DTOs, listas de seleção, mensagens, e-mails, telas, cálculos com exemplos e testes. |
-| 6.0 | Status Recebido e ação Receber; perfis de fábrica Facilities e Coffee Break Recebimento; gestores decidem as duas etapas e cancelam; aprovação em nome do fornecedor; cancelamento automático a 24 horas; menu Mais; rotas próprias, Salvar e fechar, Snackbar e ordenação dos pedidos. |
+| 6.0 | Status Recebido e ação Receber; perfis de fábrica Facilities e CB Recebimento; gestores decidem as duas etapas e cancelam; aprovação em nome do fornecedor; cancelamento automático a 24 horas; menu Mais; rotas próprias, Salvar e fechar, Snackbar e ordenação dos pedidos. |
 | 5.2 | Cadastro de feriados no cálculo da antecedência; botão Atualizar nas listagens; formulário do pedido com totais, máscara de data e hora, modais de item e botões reunidos; script de dados de exemplo. |
 
 ## 22. Guia rápido: quem pode fazer o quê
@@ -1310,7 +1311,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 
 **Sou do Facilities.** Você decide qualquer etapa, inclusive dos seus pedidos, e cancela qualquer pedido ainda não recebido. Ao aprovar pelo fornecedor, explique o motivo.
 
-**Recebi a entrega.** Com o perfil Coffee Break Recebimento, abra o pedido aprovado, no dia do evento ou depois, e use **Confirmar recebimento**.
+**Recebi a entrega.** Com o perfil CB Recebimento, abra o pedido aprovado, no dia do evento ou depois, e use **Confirmar recebimento**.
 
 **Preciso corrigir um pedido enviado.** Cancele-o e use **Clonar**: o novo rascunho vem com os dados e os preços atuais.
 
@@ -1329,7 +1330,7 @@ FROM Orders
 WHERE IsDeleted = 0 AND Status = 2 AND EventDate <= DATEADD(day, 1, CAST(GETDATE() AS date));
 ```
 
-5. Atribua o perfil **Coffee Break Recebimento** a quem confirma as entregas.
+5. Atribua o perfil **CB Recebimento** a quem confirma as entregas.
 6. Revise quem tem o perfil **Facilities**: ele passa a valer para todas as unidades.
 
 Desfazer a migration não devolve o perfil Facilities anterior e falha se o histórico já tiver ações automáticas. Para voltar atrás, restaure o backup.

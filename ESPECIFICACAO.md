@@ -2,7 +2,7 @@
 
 Descreve o que o sistema faz, com detalhe suficiente para reconstruí-lo sem o código. Retrata o comportamento **implementado**; o que parece falha ou pendência está reunido na seção 13. Para trabalhar no código existente, use o [CLAUDE.md](CLAUDE.md).
 
-> **Abrangência.** Este documento cobre a base de usuários, estrutura organizacional e permissões. Ficam fora dele o módulo Localidades, o módulo Coffee Break (que acrescenta as ações 6, Aprovar, e 7, Receber, e os perfis de fábrica Facilities e Coffee Break Recebimento) e o cadastro de feriados: veja o [CoffeeBreak.md](CoffeeBreak.md), o [RBAC.md](RBAC.md) e o [CLAUDE.md](CLAUDE.md).
+> **Abrangência.** Este documento cobre a base de usuários, estrutura organizacional e permissões. Ficam fora dele o módulo Localidades, o módulo Coffee Break (que acrescenta as ações 6, Aprovar, e 7, Receber, e os perfis de fábrica Facilities e CB Recebimento) e o cadastro de feriados: veja o [CoffeeBreak.md](CoffeeBreak.md), o [RBAC.md](RBAC.md) e o [CLAUDE.md](CLAUDE.md).
 
 ## Sumário
 
@@ -440,9 +440,9 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 
 **Entrada:** `name` (obrigatório, 3 a 80), `description` (255), `isSystem`, `version`.
 
-**Item:** `id`, `name`. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
+**Item:** `id`, `name`, `description`, auditoria de criação. **Detalhe:** `id`, `name`, `description`, `isSystem`, `privileges` (`id`, `resourceId`, `securityActionId`, `scopeId`, `version`), auditoria.
 
-**Busca:** nome. **Ordem:** nome.
+**Busca:** nome ou descrição. **Ordem:** nome.
 
 | Regra | Mensagem |
 |---|---|

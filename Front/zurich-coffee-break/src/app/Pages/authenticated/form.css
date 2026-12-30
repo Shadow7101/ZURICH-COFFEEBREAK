@@ -9,6 +9,11 @@ form {
   box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
 }
 
+/* Um campo sobre o outro, em qualquer largura. */
+form.uma-coluna {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .campo {
   display: grid;
   align-content: start;
@@ -93,6 +98,10 @@ button:disabled {
   color: #fff;
   background: var(--cor-primaria);
   border-color: var(--cor-primaria);
+}
+
+.contador {
+  justify-self: end;
 }
 
 .erro,

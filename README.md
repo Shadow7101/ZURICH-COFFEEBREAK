@@ -31,9 +31,9 @@ stateDiagram-v2
 | Perfil | O que faz | Origem |
 |---|---|---|
 | Facilities | Cadastros e pedidos; decide as duas etapas e cancela até antes do recebimento | De fábrica |
-| Coffee Break Recebimento | Confirma a entrega, em qualquer unidade | De fábrica |
-| Aprovador CECO | Aprova os pedidos das suas equipes | Criado pelas telas |
-| Fornecedor | Mantém seus produtos e aprova os próprios pedidos | Criado pelas telas |
+| CB Recebimento | Confirma a entrega, em qualquer unidade | De fábrica |
+| Aprovador CECO | Aprova os pedidos das suas equipes | Vem no seed |
+| Fornecedor | Mantém seus produtos e aprova os próprios pedidos | Vem no seed |
 | Administrador | Acesso total | De fábrica |
 
 ## Tecnologias
@@ -106,13 +106,13 @@ O administrador é `admin@br.zurich.com`. Para definir a senha, use **recuperar 
 
 ### 5. Configurar o Coffee Break
 
-1. Os perfis `Facilities` e `Coffee Break Recebimento` já vêm prontos. Crie os de CECO e Fornecedor e suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões).
+1. Os perfis `Facilities` e `CB Recebimento` já vêm prontos. Crie os de CECO e Fornecedor e suas permissões, conforme a matriz do [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões).
 2. Crie os usuários e vincule perfis, unidades e equipes. O usuário de fornecedor não tem unidade nem equipe: ele é vinculado na tela de Fornecedores.
 3. Cadastre marcas, categorias, fornecedores, produtos, locais de evento e feriados.
 
 Para popular um ambiente de desenvolvimento, há o script [seed-exemplo.sql](Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql). Os pré-requisitos estão no cabeçalho dele.
 
-4. Atribua `Coffee Break Recebimento` a quem confirma as entregas.
+4. Atribua `CB Recebimento` a quem confirma as entregas.
 
 ## Testes
 

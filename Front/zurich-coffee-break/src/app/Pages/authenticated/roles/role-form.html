@@ -3,7 +3,7 @@
 <p class="aviso" role="alert">{{ notice() }}</p>
 
 @if (ready()) {
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form class="uma-coluna" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="campo">
       <label for="name">Nome</label>
       <input id="name" formControlName="name" maxlength="80" />
@@ -14,7 +14,22 @@
 
     <div class="campo">
       <label for="description">Descrição</label>
-      <input id="description" formControlName="description" maxlength="255" />
+      <textarea
+        id="description"
+        formControlName="description"
+        maxlength="255"
+        rows="4"
+        aria-describedby="description-contador"
+      ></textarea>
+      @let total = form.controls.description.value.length;
+      <small
+        id="description-contador"
+        class="contador"
+        [class.erro]="total >= 255"
+        aria-live="polite"
+      >
+        {{ total }}/255 caracteres{{ total >= 255 ? ' (limite atingido)' : '' }}
+      </small>
     </div>
 
     @if (canSetSystem()) {

@@ -6,6 +6,7 @@ import { Page } from './users';
 export interface RoleItem {
   id: string;
   name: string;
+  description: string | null;
   createdAt: string;
   createdByName: string;
 }
@@ -35,7 +36,7 @@ export interface RoleDetail extends RoleData {
 export interface RoleQuery {
   page: number;
   search: string;
-  sort: 'name' | 'createdAt';
+  sort: 'name' | 'description' | 'createdAt';
   descending: boolean;
   /** Sem valor, a API usa 20; o máximo é 100. */
   pageSize?: number;

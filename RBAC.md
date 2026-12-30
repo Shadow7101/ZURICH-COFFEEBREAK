@@ -736,7 +736,7 @@ Ficam nos repositórios e valem também para o Administrador:
 - O usuário Admin só é alterado por ele mesmo, não perde o perfil e não pode ser excluído ou bloqueado.
 - O perfil Administrador não pode ser alterado nem excluído, e o nome é reservado.
 - Perfil atribuído a usuários não é excluído; excluir um perfil apaga os privilégios dele.
-- Os perfis Facilities e Coffee Break Recebimento não são excluídos.
+- Os perfis Facilities e CB Recebimento não são excluídos.
 - Excluir um usuário apaga os vínculos, revoga os tokens e o remove como responsável por unidades.
 - Recurso de sistema não é excluído e não muda de `Url`.
 - Recurso com filhos ou privilégios, e módulo com recursos, não são excluídos.
@@ -813,10 +813,10 @@ O alcance do módulo está em `CoffeeBreakScopes.cs`, não na regra de autoria:
 - Marcas, categorias, fornecedores e produtos são catálogos globais para usuários internos.
 - Locais de evento e vínculos fornecedor–unidade seguem as unidades do usuário.
 - Pedidos seguem a unidade e a equipe do pedido.
-- O **usuário de fornecedor** (com vínculo em `Approver`) é externo: só alcança o que é do próprio fornecedor, qualquer que seja o escopo gravado, e só vê pedidos já aprovados na etapa CECO. Não pode ter unidade, equipe nem os perfis Administrador, Usuário, Facilities e Coffee Break Recebimento.
+- O **usuário de fornecedor** (com vínculo em `Approver`) é externo: só alcança o que é do próprio fornecedor, qualquer que seja o escopo gravado, e só vê pedidos já aprovados na etapa CECO. Não pode ter unidade, equipe nem os perfis Administrador, Usuário, Facilities e CB Recebimento.
 - Quem tem a ação Receber enxerga os pedidos aprovados e recebidos de todas as unidades.
 
-A matriz de permissões está no [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões). Os perfis **Facilities** e **Coffee Break Recebimento** vêm no seed, identificados por Id, porque há regras que dependem deles; os de CECO e Fornecedor são criados pelas telas.
+A matriz de permissões está no [CoffeeBreak.md](CoffeeBreak.md#53-matriz-de-permissões). Os perfis **Facilities** e **CB Recebimento** vêm no seed, identificados por Id, porque há regras que dependem deles; os de CECO e Fornecedor também vêm no seed, com suas permissões, mas nenhuma regra depende deles e podem ser alterados pelas telas.
 
 ---
 
@@ -1092,7 +1092,7 @@ Os dados iniciais ficam em `Domain/Model/Seed` e são aplicados com `HasData`. U
 | Perfil Administrador | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A01` |
 | Perfil Usuário | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A02` |
 | Perfil Facilities | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A03` |
-| Perfil Coffee Break Recebimento | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A04` |
+| Perfil CB Recebimento | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1A04` |
 | Unidade Administrativa | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1B01` |
 | Equipe Administrativa | `7A1F0C52-3B9D-4E6A-8C41-2D5E9B7F1C01` |
 | Módulo Administração | `7a1f0c52-3b9d-4e6a-8c41-4d4f44550001` |
@@ -1117,7 +1117,7 @@ O Administrador **não precisa de privilégios**. O perfil Usuário só consulta
 | Facilities | `/orders` | List, Read, Create, Update, Delete, Approve, Receive | Tenant |
 | Facilities | `/products`, `/suppliers`, `/event-locations`, `/brands`, `/categories`, `/supplier-units` | List, Read, Create, Update, Delete | Tenant |
 | Facilities | `/supplier-users` | List, Read, Create, Delete | Tenant |
-| Coffee Break Recebimento | `/orders` | List, Read, Receive | Own |
+| CB Recebimento | `/orders` | List, Read, Receive | Own |
 
 ### 13.4 Primeiro acesso
 

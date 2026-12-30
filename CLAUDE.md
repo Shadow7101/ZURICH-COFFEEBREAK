@@ -164,7 +164,8 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Os cadastros usam a cadeia de CRUD, com alcance em `CoffeeBreakScopes.cs` (catálogos globais, **não** `CreatedInScope`).
 - Pedidos não são CRUD: `OrderService` autoriza cada operação e `OrderRepository` concentra as regras. Não há exclusão, só cancelamento.
 - Fluxo: rascunho → CECO → fornecedor → aprovado → recebido. Finais: recebido, rejeitado e cancelado. O Administrador e o perfil Facilities administram o módulo: decidem as duas etapas (até no próprio pedido) e cancelam até antes do recebimento.
-- `Facilities` e `Coffee Break Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`), não são excluídos nem dados a usuário de fornecedor (`InternalRoleIds`).
+- `Facilities` e `CB Recebimento` são perfis do seed, identificados por Id (`ProtectedAccounts`), não são excluídos nem dados a usuário de fornecedor (`InternalRoleIds`).
+- `CECO` e `Fornecedor` também vêm no seed, com privilégios, mas são perfis comuns: nenhuma regra depende deles.
 - "Gestor" (`OrderService.IsManager`) é o Administrador ou o Facilities. Ele não conta como aprovador possível na submissão.
 - Receber é uma ação própria (7): quem a tem enxerga os aprovados e recebidos de todas as unidades (`VisibleOrders`).
 - Prazos: CECO até 24 horas antes (`OrderRules.CecoDeadline`); fornecedor até o início do evento (salvo gestor); recebimento a partir do dia do evento.
