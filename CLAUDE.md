@@ -238,6 +238,7 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - A alteração precisa devolver o `Version` lido (base64 no JSON): sem ele, 400; desatualizado, 409. Escopos e ações não têm versão.
 - A exclusão lógica **não** é um filtro global do EF: cada consulta filtra `IsDeleted`. Índices únicos de nome, URL e e-mail usam `HasFilter("[IsDeleted] = 0")`.
 - Vínculos (`UserRole`, `UserTeam`, `UserUnit`, `RoleRoleTags`) e privilégios são apagados fisicamente. Tokens não são apagados, só revogados (exceto as sessões anônimas).
+- Os itens do pedido (`OrderItem`) têm a auditoria do `BaseEntity`, mas também são apagados fisicamente: `IsDeleted` e `DeletedAt` não são usados.
 - Exclusões bloqueadas: módulo com recursos, recurso com filhos ou privilégios, unidade com equipes ou usuários, equipe com usuários, perfil atribuído a usuários e recurso de sistema.
 - A chave primária no banco é `<Entidade>Id` (a propriedade continua `Id`). `Unit` usa a tabela `BusinessUnits`.
 - Configure os dois lados de cada relacionamento (`WithMany(x => x.Navegacao)`); do contrário o EF cria colunas duplicadas `...Id1`.

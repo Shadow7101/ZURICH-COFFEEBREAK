@@ -287,6 +287,33 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         Assert.Empty((await Order(s.Facilities.Api, clone)).Items);
     }
 
+    [Fact]
+    public async Task Item_do_pedido_registra_quem_criou_e_quem_alterou()
+    {
+        var s = await Arrange();
+        var id = await Draft(s, quantity: 10);
+
+        var created = await Item(id);
+        Assert.NotEqual(Guid.Empty, created.CreatedById);
+        Assert.NotEqual(default, created.CreatedAt);
+        Assert.Null(created.UpdatedById);
+
+        var order = await Order(s.Facilities.Api, id);
+        await s.Facilities.Api.Post($"api/orders/{id}/items", new { productId = s.Product, quantity = 5, version = order.Version }, HttpStatusCode.OK);
+
+        var updated = await Item(id);
+        Assert.Equal((created.CreatedById, created.CreatedAt, (Guid?)created.CreatedById),
+            (updated.CreatedById, updated.CreatedAt, updated.UpdatedById));
+        Assert.NotNull(updated.UpdatedAt);
+    }
+
+    private async Task<OrderItem> Item(Guid orderId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().OrderItems.AsNoTracking()
+            .SingleAsync(x => x.OrderId == orderId);
+    }
+
     private async Task SetEventDate(Guid id, DateOnly date)
     {
         using var scope = Factory.Services.CreateScope();

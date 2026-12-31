@@ -135,9 +135,11 @@ begin
 
         -- Uma unidade por participante, ou uma a cada 10 para o que é servido em bandeja ou litro.
         -- Nome e medida só são copiados para o item quando o pedido é enviado.
-        insert into OrderItems (OrderItemId, OrderId, ProductId, Quantity, UnitPrice, TotalPrice, ProductName, UnitOfMeasure)
+        insert into OrderItems (OrderItemId, OrderId, ProductId, Quantity, UnitPrice, TotalPrice, ProductName, UnitOfMeasure,
+                                CreatedAt, CreatedById, IsDeleted, IsActive)
         select newid(), o.OrderId, p.ProductId, q.Quantity, p.UnitPrice, q.Quantity * p.UnitPrice,
-               iif(o.Status = 1, null, p.Name), iif(o.Status = 1, null, p.UnitOfMeasure)
+               iif(o.Status = 1, null, p.Name), iif(o.Status = 1, null, p.UnitOfMeasure),
+               dateadd(hour, -6, @now), @facilities, 0, 1
         from @orders o
         join Products p on p.SupplierId = @supplier and p.IsDeleted = 0 and p.IsActive = 1
              and p.Name in (N'Café coado', N'Pão de queijo', N'Suco de laranja')

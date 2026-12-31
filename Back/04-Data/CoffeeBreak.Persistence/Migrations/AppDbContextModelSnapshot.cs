@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230054525_CorDasTags";
+    public override string LastMigrationId => "20261230212919_AuditoriaDosItens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -497,6 +497,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("OrderItemId");
 
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("BIT");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("BIT");
+
                 b.Property<Guid>("OrderId")
                     .HasColumnType("uniqueidentifier");
 
@@ -510,6 +528,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Quantity")
                     .HasColumnType("int");
 
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
                 b.Property<decimal>("TotalPrice")
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
@@ -521,9 +545,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("DeletedById");
+
                 b.HasIndex("ProductId");
+
+                b.HasIndex("UpdatedById");
 
                 b.HasIndex("OrderId", "ProductId")
                     .IsUnique();
@@ -3835,6 +3871,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.OrderItem", b =>
             {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "DeletedBy")
+                    .WithMany()
+                    .HasForeignKey("DeletedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Order", "Order")
                     .WithMany("Items")
                     .HasForeignKey("OrderId")
@@ -3847,9 +3894,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "UpdatedBy")
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("DeletedBy");
+
                 b.Navigation("Order");
 
                 b.Navigation("Product");
+
+                b.Navigation("UpdatedBy");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", b =>

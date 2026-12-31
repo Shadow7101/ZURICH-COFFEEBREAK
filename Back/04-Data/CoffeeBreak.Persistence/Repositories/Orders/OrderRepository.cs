@@ -220,7 +220,15 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
         if (item == null)
         {
-            item = new OrderItem { Id = Guid.NewGuid(), OrderId = order.Id, ProductId = product.Id, Product = product };
+            item = new OrderItem
+            {
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                ProductId = product.Id,
+                Product = product,
+                CreatedAt = Now,
+                CreatedById = userId
+            };
             context.OrderItems.Add(item);
         }
         item.Quantity = (int)quantity;
@@ -378,7 +386,9 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                     ProductId = item.ProductId,
                     Quantity = item.Quantity,
                     UnitPrice = item.Product!.UnitPrice,
-                    TotalPrice = item.Product.UnitPrice * item.Quantity
+                    TotalPrice = item.Product.UnitPrice * item.Quantity,
+                    CreatedAt = order.CreatedAt,
+                    CreatedById = order.CreatedById
                 });
         order.TotalAmount = order.SupplierId == null ? 0 : source.Items.Sum(x => x.Product!.UnitPrice * x.Quantity);
 
@@ -518,6 +528,12 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         }
         order.UpdatedAt = Now;
         order.UpdatedById = userId;
+        // Só os itens que de fato mudaram (quantidade, preço ou dados copiados na submissão).
+        foreach (var entry in context.ChangeTracker.Entries<OrderItem>().Where(x => x.State == EntityState.Modified))
+        {
+            entry.Entity.UpdatedAt = order.UpdatedAt;
+            entry.Entity.UpdatedById = userId;
+        }
         await context.SaveChangesAsync(cancellationToken);
     }
 

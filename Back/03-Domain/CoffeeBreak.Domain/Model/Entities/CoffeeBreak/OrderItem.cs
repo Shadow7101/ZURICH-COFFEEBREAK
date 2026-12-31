@@ -5,9 +5,8 @@ using CoffeeBreak.Domain.Model.Entities.Security;
 namespace CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
 
 /// <summary>Item do pedido. Nome e unidade de medida são copiados na submissão.</summary>
-public class OrderItem
+public class OrderItem : BaseEntity, IAuditableEntity
 {
-    public Guid Id { get; set; }
     public Guid OrderId { get; set; }
     public Order? Order { get; set; }
     public Guid ProductId { get; set; }
