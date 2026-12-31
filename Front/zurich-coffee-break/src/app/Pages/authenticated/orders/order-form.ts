@@ -23,6 +23,7 @@ import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
 import { Snackbar } from '../../../Services/snackbar';
+import { FormSkeleton, Skeleton, TableSkeleton } from '../skeleton/skeleton';
 
 type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 'clone' | null;
 
@@ -37,6 +38,9 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 
     MaskedField,
     SplitButton,
     MenuButton,
+    FormSkeleton,
+    Skeleton,
+    TableSkeleton,
   ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
@@ -183,6 +187,7 @@ export class OrderForm implements OnInit {
 
   protected readonly order = signal<Order | null>(null);
   protected readonly history = signal<OrderHistory[]>([]);
+  protected readonly historyLoaded = signal(false);
   protected readonly units = signal<OrderOption[]>([]);
   protected readonly teams = signal<OrderOption[]>([]);
   protected readonly locations = signal<OrderOption[]>([]);
@@ -472,7 +477,10 @@ export class OrderForm implements OnInit {
     this.orders
       .history(id)
       .pipe(catchError(() => of<OrderHistory[]>([])))
-      .subscribe((history) => this.history.set(history));
+      .subscribe((history) => {
+        this.history.set(history);
+        this.historyLoaded.set(true);
+      });
   }
 
   private loadUnitLists(unitId: string): void {

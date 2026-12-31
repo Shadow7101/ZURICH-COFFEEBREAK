@@ -41,5 +41,8 @@
     </div>
   </form>
 } @else {
+  @if (!notice()) {
+    <app-form-skeleton fields="3" />
+  }
   <button type="button" (click)="cancelled.emit()">Voltar</button>
 }

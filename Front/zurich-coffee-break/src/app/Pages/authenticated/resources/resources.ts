@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ResourceForm } from './resource-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const READ = 2;
 const CREATE = 3;
@@ -18,7 +19,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, ResourceForm],
+  imports: [ConfirmDialog, ResourceForm, TableSkeleton],
   selector: 'app-resources',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './resources.html',

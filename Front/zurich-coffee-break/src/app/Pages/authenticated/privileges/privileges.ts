@@ -9,6 +9,7 @@ import { ResourceItem, Resources } from '../../../Services/resources';
 import { ADMINISTRATOR_ROLE_ID, RoleItem, RolePrivilege, Roles } from '../../../Services/roles';
 import { SplitButton } from '../split-button/split-button';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const CREATE = 3;
 const UPDATE = 4;
@@ -18,7 +19,7 @@ const RECEIVE = 7;
 
 /** Permissões de um perfil: recursos nas linhas, ações nas colunas e o escopo em cada célula. */
 @Component({
-  imports: [SplitButton],
+  imports: [SplitButton, TableSkeleton],
   selector: 'app-privileges',
   styleUrls: ['../content.css', '../list.css', './privileges.css'],
   templateUrl: './privileges.html',

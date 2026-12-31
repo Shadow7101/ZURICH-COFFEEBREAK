@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal, WritableSignal } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Catalog } from '../../../Services/catalog';
@@ -7,6 +7,7 @@ import { errorMessage } from '../../../Services/error-message';
 import { Page } from '../../../Services/users';
 import { Option } from './catalog-config';
 import { Snackbar } from '../../../Services/snackbar';
+import { Skeleton } from '../skeleton/skeleton';
 
 interface Link {
   id: string;
@@ -15,6 +16,7 @@ interface Link {
 
 /** Unidades atendidas e usuários de um fornecedor, gravados um vínculo por vez. */
 @Component({
+  imports: [Skeleton],
   selector: 'app-supplier-links',
   styleUrls: ['../content.css', '../list.css'],
   styles: '.filtros { margin-top: 1rem; } h2 { margin-top: 1.5rem; }',
@@ -28,8 +30,9 @@ export class SupplierLinks implements OnInit {
 
   readonly supplierId = input.required<string>();
 
-  protected readonly units = signal<Link[]>([]);
-  protected readonly users = signal<Link[]>([]);
+  /** `null` enquanto a API não responde. */
+  protected readonly units = signal<Link[] | null>(null);
+  protected readonly users = signal<Link[] | null>(null);
   protected readonly unitOptions = signal<Option[]>([]);
   protected readonly userOptions = signal<Option[]>([]);
   protected readonly notice = signal('');
@@ -89,14 +92,21 @@ export class SupplierLinks implements OnInit {
     });
   }
 
+  private failed(links: WritableSignal<Link[] | null>, error: HttpErrorResponse): void {
+    this.notice.set(errorMessage(error));
+    links.update((current) => current ?? []);
+  }
+
   private load(): void {
     const query = `?supplierId=${this.supplierId()}&pageSize=100`;
     if (this.can('/supplier-units', 1)) {
       this.http
         .get<Page<{ unitId: string; unitName: string }>>(`/api/supplier-units${query}`)
-        .subscribe((page) =>
-          this.units.set(page.items.map((x) => ({ id: x.unitId, name: x.unitName }))),
-        );
+        .subscribe({
+          next: (page) =>
+            this.units.set(page.items.map((x) => ({ id: x.unitId, name: x.unitName }))),
+          error: (error: HttpErrorResponse) => this.failed(this.units, error),
+        });
       this.catalog
         .options('/api/orders/options/units')
         .pipe(catchError(() => of<Option[]>([])))
@@ -105,9 +115,11 @@ export class SupplierLinks implements OnInit {
     if (this.can('/supplier-users', 1)) {
       this.http
         .get<Page<{ userId: string; userName: string }>>(`/api/supplier-users${query}`)
-        .subscribe((page) =>
-          this.users.set(page.items.map((x) => ({ id: x.userId, name: x.userName }))),
-        );
+        .subscribe({
+          next: (page) =>
+            this.users.set(page.items.map((x) => ({ id: x.userId, name: x.userName }))),
+          error: (error: HttpErrorResponse) => this.failed(this.users, error),
+        });
     }
     if (this.can('/supplier-users', 3)) {
       this.http

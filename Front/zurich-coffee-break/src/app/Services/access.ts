@@ -27,16 +27,22 @@ export class Access {
   private readonly current = signal<UserAccess | null>(null);
   private pending: Observable<UserAccess> | null = null;
 
+  private readonly error = signal(false);
+
   readonly data = this.current.asReadonly();
+  /** A última carga falhou: não há o que esperar. */
+  readonly failed = this.error.asReadonly();
 
   load(): Observable<UserAccess> {
     const loaded = this.current();
     if (loaded) {
       return of(loaded);
     }
+    this.error.set(false);
     return (this.pending ??= this.http.get<UserAccess>('/api/security/access').pipe(
       tap({
         next: (access) => this.current.set(access),
+        error: () => this.error.set(true),
         finalize: () => (this.pending = null),
       }),
       shareReplay(1),

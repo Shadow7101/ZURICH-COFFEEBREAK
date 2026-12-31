@@ -83,6 +83,12 @@ nav a.ativo {
   background: color-mix(in srgb, var(--cor-primaria) 12%, transparent);
 }
 
+.carregando {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 0.75rem;
+}
+
 nav.aberto {
   display: flex;
 }

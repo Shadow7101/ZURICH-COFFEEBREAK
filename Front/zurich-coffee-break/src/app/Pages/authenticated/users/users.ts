@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { UserForm } from './user-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const READ = 2;
 const CREATE = 3;
@@ -28,7 +29,7 @@ interface Confirmation {
 }
 
 @Component({
-  imports: [ConfirmDialog, UserForm],
+  imports: [ConfirmDialog, UserForm, TableSkeleton],
   selector: 'app-users',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './users.html',

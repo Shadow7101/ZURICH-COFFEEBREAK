@@ -15,6 +15,7 @@ import {
 import { Page } from '../../../Services/users';
 import { OrderForm } from './order-form';
 import { recordUrl } from '../record-url';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const CREATE = 3;
 
@@ -23,7 +24,7 @@ const CREATE = 3;
  * novo e `/orders/:id` um pedido (também é o link dos e-mails).
  */
 @Component({
-  imports: [OrderForm],
+  imports: [OrderForm, TableSkeleton],
   selector: 'app-orders',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './orders.html',

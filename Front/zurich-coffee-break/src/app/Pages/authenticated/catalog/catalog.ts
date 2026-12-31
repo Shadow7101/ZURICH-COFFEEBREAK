@@ -12,6 +12,7 @@ import { CatalogConfig, Column, Option, PRODUCTS } from './catalog-config';
 import { CatalogForm } from './catalog-form';
 import { recordUrl } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const LIST = 1;
 const READ = 2;
@@ -31,7 +32,7 @@ const SUPPLIER_PRODUCTS: CatalogConfig = {
  * na aba de produtos do fornecedor.
  */
 @Component({
-  imports: [ConfirmDialog, CatalogForm],
+  imports: [ConfirmDialog, CatalogForm, TableSkeleton],
   selector: 'app-catalog',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './catalog.html',

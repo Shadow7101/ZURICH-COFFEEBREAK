@@ -6,7 +6,7 @@
     <div class="tabela">
       <table>
         <tbody>
-          @for (link of group.links; track link.id) {
+          @for (link of group.links ?? []; track link.id) {
             <tr>
               <td>{{ link.name }}</td>
               <td class="acoes">
@@ -19,7 +19,13 @@
             </tr>
           } @empty {
             <tr>
-              <td class="suave">Nenhum vínculo.</td>
+              <td class="suave">
+                @if (group.links) {
+                  Nenhum vínculo.
+                } @else {
+                  <app-skeleton width="40%" />
+                }
+              </td>
             </tr>
           }
         </tbody>

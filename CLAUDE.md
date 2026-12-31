@@ -76,6 +76,7 @@ ng test --watch=false
 - O menu lateral (`Pages/authenticated/shell`) abre e fecha pelo botão do cabeçalho; em tela estreita começa fechado.
 - As cores do status do pedido estão em `list.css` (`.selo.status-N`) e em `OrderPdfDocument`: mude as duas juntas.
 - **Chips** são as tags de perfil (ver [Tags de perfil](#tags-de-perfil-chips)). O componente é `app-chip` (`Pages/authenticated/chip`), com `color`, `selectable` (liga e desliga) e `removable` (×). Em `/roles`, `ChipBar` (`Pages/authenticated/roles/chip-bar.ts`) filtra a listagem e, em **Gerenciar chips**, cria, troca a cor e exclui; o formulário do perfil vincula e retira, gravando só ao salvar. Dados em `Services/role-tags.ts`.
+- Enquanto a API não responde, use os componentes de `Pages/authenticated/skeleton` (`app-skeleton`, com as propriedades do Skeleton do Mantine, `app-table-skeleton` e `app-form-skeleton`), não o texto "Carregando…". Vale para a primeira carga: ao buscar, ordenar ou paginar, os dados anteriores continuam na tela. Não mostre "Nenhum…" antes da resposta, e tire o skeleton quando houver erro. Botões de envio seguem com "Salvando…".
 - Confirmações usam `ConfirmDialog` (`Pages/authenticated/confirm-dialog`), nunca o `confirm()` do navegador.
 
 ## Configuração

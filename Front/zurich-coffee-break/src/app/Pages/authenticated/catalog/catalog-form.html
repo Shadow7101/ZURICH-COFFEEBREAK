@@ -91,5 +91,8 @@
     <app-supplier-links [supplierId]="recordId()" />
   }
 } @else {
+  @if (!notice()) {
+    <app-form-skeleton [fields]="config().fields.length" />
+  }
   <button type="button" (click)="cancelled.emit()">Voltar</button>
 }

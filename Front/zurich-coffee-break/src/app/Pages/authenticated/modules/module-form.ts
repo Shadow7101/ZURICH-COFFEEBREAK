@@ -6,12 +6,13 @@ import { errorMessage } from '../../../Services/error-message';
 import { Modules } from '../../../Services/modules';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 type Field = 'name' | 'displayOrder';
 
 /** Cadastro e alteração. Os limites acompanham os do ModuleRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-module-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './module-form.html',

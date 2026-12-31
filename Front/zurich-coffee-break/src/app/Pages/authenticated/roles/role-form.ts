@@ -9,10 +9,11 @@ import { Roles } from '../../../Services/roles';
 import { RoleTag, RoleTags } from '../../../Services/role-tags';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 /** Cadastro e alteração. Os limites acompanham os do RoleRequest da API. */
 @Component({
-  imports: [Chip, ReactiveFormsModule, SplitButton],
+  imports: [Chip, ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-role-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './role-form.html',

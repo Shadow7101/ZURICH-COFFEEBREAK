@@ -7,12 +7,13 @@ import { Country, Locations } from '../../../Services/locations';
 import { States } from '../../../Services/states';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 type Field = 'id' | 'name' | 'code' | 'countryId';
 
 /** Cadastro e alteração. Os limites acompanham os do StateRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-state-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './state-form.html',

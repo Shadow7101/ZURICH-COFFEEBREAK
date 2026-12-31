@@ -4,20 +4,21 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { Access, MenuItem } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
+import { Skeleton } from '../skeleton/skeleton';
 
 /** Mesmo ponto de quebra do shell.css. */
 const NARROW_SCREEN = '(max-width: 45rem)';
 
 /** Moldura da área interna: cabeçalho, menu por módulo e a tela atual. */
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Skeleton],
   selector: 'app-shell',
   styleUrl: './shell.css',
   templateUrl: './shell.html',
 })
 export class Shell {
   protected readonly auth = inject(Auth);
-  private readonly access = inject(Access);
+  protected readonly access = inject(Access);
   private readonly router = inject(Router);
 
   private readonly narrow = window.matchMedia?.(NARROW_SCREEN);

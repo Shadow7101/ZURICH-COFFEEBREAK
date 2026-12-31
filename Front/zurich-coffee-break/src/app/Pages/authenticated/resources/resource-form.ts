@@ -8,6 +8,7 @@ import { Modules } from '../../../Services/modules';
 import { ResourceDetail, ResourceItem, Resources } from '../../../Services/resources';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 interface Option {
   id: string;
@@ -18,7 +19,7 @@ type Field = 'name' | 'url' | 'moduleId' | 'displayOrder';
 
 /** Cadastro e alteração. Os limites acompanham os do ResourceRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-resource-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './resource-form.html',

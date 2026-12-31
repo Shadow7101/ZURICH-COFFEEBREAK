@@ -13,6 +13,7 @@ import { Chip } from '../chip/chip';
 import { ChipBar } from './chip-bar';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const READ = 2;
 const CREATE = 3;
@@ -20,7 +21,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm],
+  imports: [Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm, TableSkeleton],
   selector: 'app-roles',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './roles.html',

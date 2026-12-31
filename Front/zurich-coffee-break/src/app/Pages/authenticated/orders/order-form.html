@@ -2,8 +2,10 @@
   <h1>
     @if (order(); as current) {
       {{ current.number }} <span class="selo status-{{ current.status }}">{{ statusName(current.status) }}</span>
-    } @else {
+    } @else if (!orderId()) {
       Novo pedido
+    } @else if (!notice()) {
+      <app-skeleton width="14rem" height="1.75rem" />
     }
   </h1>
   <div class="comandos">
@@ -63,7 +65,11 @@
         }
       </li>
     } @empty {
-      <li class="suave">Nenhuma decisão registrada.</li>
+      @if (historyLoaded()) {
+        <li class="suave">Nenhuma decisão registrada.</li>
+      } @else {
+        <li><app-skeleton height="2.5rem" /></li>
+      }
     }
   </ol>
 </ng-template>
@@ -304,6 +310,9 @@
       <ng-container [ngTemplateOutlet]="timeline" />
     }
   }
+} @else if (!notice()) {
+  <app-form-skeleton fields="8" />
+  <app-table-skeleton columns="6" rows="3" />
 }
 
 @if (itemDialog(); as dialog) {

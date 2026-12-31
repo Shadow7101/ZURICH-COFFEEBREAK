@@ -21,6 +21,13 @@
 <div class="corpo">
   <nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
     <a routerLink="/home" routerLinkActive="ativo" (click)="closeOnNarrow()">Início</a>
+    @if (!access.data() && !access.failed()) {
+      <div class="carregando" role="status" aria-label="Carregando o menu">
+        @for (width of ['50%', '80%', '70%', '85%', '65%']; track $index) {
+          <app-skeleton height="1.25rem" [width]="width" />
+        }
+      </div>
+    }
     @for (module of modules(); track module.name) {
       <h2>{{ module.name }}</h2>
       @for (item of module.items; track item.id) {

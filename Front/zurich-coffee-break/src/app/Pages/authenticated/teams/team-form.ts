@@ -7,6 +7,7 @@ import { TeamDetail, Teams } from '../../../Services/teams';
 import { Units } from '../../../Services/units';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 interface Option {
   id: string;
@@ -17,7 +18,7 @@ type Field = 'name' | 'unitId';
 
 /** Cadastro e alteração. Os limites acompanham os do TeamRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-team-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './team-form.html',
