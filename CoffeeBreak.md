@@ -1,6 +1,6 @@
 # Coffee Break | Especificação funcional e técnica
 
-**Versão:** 6.1 (PDF do pedido, ajustes das telas, clonagem com escopo Próprio e produtos de exemplo) · 30/12/2026  
+**Versão:** 6.2 (novo menu lateral e etapas na tela do pedido) · 31/12/2026  
 **Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações), o pedido de mudanças de 29/12/2026 (`20261229-02.md`) e o código do repositório.
 
@@ -1114,6 +1114,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 
 ### 15.1 Comportamentos comuns
 
+- **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, **Trocar senha** e **Sair**. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
 - **Endereço próprio.** `/x` é a listagem, `/x/new` o cadastro novo e `/x/:id` a edição. Vale para os pedidos (`/orders/:id` é o link dos e-mails). Exceção: os produtos dentro do fornecedor não mudam o endereço.
 - **Salvar** mantém na tela; **Salvar e fechar**, no menu ao lado (▼), volta à listagem.
 - Confirmações de sucesso aparecem em um **Snackbar** no canto superior direito, por 4 segundos; erros ficam na tela.
@@ -1124,9 +1125,11 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 
 **Listagem.** Busca por número ou título, filtro por status, "Aguardando minha aprovação" e ordenação clicando no título das oito colunas (▲▼). Sem ordenação escolhida: pedidos sem data primeiro, depois do evento mais distante para o mais antigo.
 
+**Etapas.** Todo pedido já salvo mostra, abaixo do número, o caminho **Rascunho → CECO → Fornecedor → Aprovado → Recebido**, cada etapa como concluída, atual ou pendente. A etapa atual é a do status; no pedido recebido, todas estão concluídas. No rejeitado ou cancelado, a etapa em que parou aparece como "Rejeitado aqui" ou "Cancelado aqui", deduzida do histórico (submissão e aprovações já registradas); sem o histórico, o indicador não aparece. Em tela muito estreita, as legendas sob os nomes são ocultadas.
+
 **Rascunho.**
 
-1. Cabeçalho com número e status.
+1. Cabeçalho com número e status, seguido das etapas.
 2. Problemas a corrigir, quando houver.
 3. Título, descrição, unidade, equipe, local (com o endereço), fornecedor, data e hora.
 4. Na mesma linha, participantes e, somente leitura, valor total, quantidade de itens e data de criação.
@@ -1197,7 +1200,8 @@ Usam a cadeia existente (`...ServiceAuthorization` → `CacheDecorator` → `Gen
 | Arquivo | Conteúdo |
 |---|---|
 | `Services/orders.ts` | Status, ações do histórico e chamadas à API |
-| `Pages/authenticated/orders/` | Listagem, formulário, modal de item e campo com máscara |
+| `Pages/authenticated/orders/` | Listagem, formulário, etapas (`order-steps.ts`), modal de item e campo com máscara |
+| `Pages/authenticated/shell/` | Menu lateral e ícones (`menu-icon.ts`) |
 | `Pages/authenticated/menu-button/` | Menu **Mais** |
 | `Pages/authenticated/split-button/` | **Salvar ▼** |
 | `Pages/authenticated/reason-dialog/` | Justificativa obrigatória ou texto opcional, com contador de caracteres |
@@ -1259,6 +1263,7 @@ Testes de unidade para cálculos (quantidade, dias úteis, CNPJ, número). Teste
 - Não são excluídos nem dados a usuário de fornecedor.
 
 **Tela**
+- As etapas do pedido acompanham o status; no rejeitado ou cancelado, marcam onde parou.
 - No rascunho, os botões ficam em uma linha, com o restante no menu **Mais**.
 - Aprovar em nome do fornecedor pede justificativa; confirmar recebimento não exige observação.
 - A aprovação aceita justificativa opcional, que fica no histórico (tela e PDF); o campo opcional mostra os caracteres disponíveis.
@@ -1345,6 +1350,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 5.1 | Detalhamento: glossário, diagramas, classes, tabelas, alcance por operação, API e DTOs, listas de seleção, mensagens, e-mails, telas, cálculos com exemplos e testes. |
 | 6.0 | Status Recebido e ação Receber; perfis de fábrica Facilities e CB Recebimento; gestores decidem as duas etapas e cancelam; aprovação em nome do fornecedor; cancelamento automático a 24 horas; menu Mais; rotas próprias, Salvar e fechar, Snackbar e ordenação dos pedidos. |
 | 6.1 | PDF do pedido; coluna de quantidade de itens e numeração dos itens; cores do status; contador da justificativa e máximo de 255 caracteres; quantidade sugerida no item; histórico de aprovação no PDF; justificativa opcional na aprovação; Criar com escopo Próprio vale como Equipe; migration com fornecedores e produtos de exemplo; listas da tela de produtos independentes dos privilégios nos cadastros; fornecedor, marcas e categorias só podem ser gravados por usuários internos. |
+| 6.2 | Menu lateral com ícones, módulos que abrem um por vez, opção de recolher pelo logo e conta no rodapé, sem barra superior; indicador das etapas na tela do pedido. |
 | 5.2 | Cadastro de feriados no cálculo da antecedência; botão Atualizar nas listagens; formulário do pedido com totais, máscara de data e hora, modais de item e botões reunidos; script de dados de exemplo. |
 
 ## 22. Guia rápido: quem pode fazer o quê

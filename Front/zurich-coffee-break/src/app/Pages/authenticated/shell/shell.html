@@ -1,28 +1,16 @@
-<header class="topo">
+<nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
   <button
     type="button"
-    class="abrir-menu"
+    class="logo"
     aria-controls="menu"
     [attr.aria-expanded]="menuOpen()"
-    [attr.aria-label]="menuOpen() ? 'Ocultar menu' : 'Exibir menu'"
-    [title]="menuOpen() ? 'Ocultar menu' : 'Exibir menu'"
+    [attr.aria-label]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
+    [title]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
     (click)="menuOpen.set(!menuOpen())"
   >
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" />
-    </svg>
-  </button>
-  <a class="marca" routerLink="/home">Zurich Coffee Break</a>
-  <span class="usuario">{{ auth.user()?.fullName }}</span>
-  <a routerLink="/change-password">Trocar senha</a>
-  <button type="button" class="sair" (click)="logout()">Sair</button>
-</header>
-
-<nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
-  <a class="logo" routerLink="/home" title="Zurich Coffee Break" (click)="closeOnNarrow()">
     <span class="selo"><app-menu-icon name="logo" /></span>
     <span class="rotulo">Zurich Coffee Break</span>
-  </a>
+  </button>
 
   <div class="itens">
     <h2>Menu</h2>
@@ -75,15 +63,23 @@
     }
   </div>
 
-  <button
-    type="button"
-    class="item recolher"
-    [title]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
-    (click)="menuOpen.set(!menuOpen())"
-  >
-    <app-menu-icon name="recolher" />
-    <span class="rotulo">{{ menuOpen() ? 'Recolher' : 'Expandir' }}</span>
-  </button>
+  <div class="conta">
+    <span class="rotulo usuario">{{ auth.user()?.fullName }}</span>
+    <a
+      class="item"
+      routerLink="/change-password"
+      routerLinkActive="ativo"
+      title="Trocar senha"
+      (click)="closeOnNarrow()"
+    >
+      <app-menu-icon name="senha" />
+      <span class="rotulo">Trocar senha</span>
+    </a>
+    <button type="button" class="item sair" title="Sair" (click)="logout()">
+      <app-menu-icon name="sair" />
+      <span class="rotulo">Sair</span>
+    </button>
+  </div>
 </nav>
 
 <main>

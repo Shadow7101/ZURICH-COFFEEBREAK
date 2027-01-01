@@ -12,7 +12,7 @@ import { MenuIcon } from './menu-icon';
 /** Mesmo ponto de quebra do shell.css. */
 const NARROW_SCREEN = '(max-width: 45rem)';
 
-/** Moldura da área interna: cabeçalho, menu por módulo e a tela atual. */
+/** Moldura da área interna: menu lateral por módulo e a tela atual. */
 @Component({
   imports: [MenuIcon, RouterLink, RouterLinkActive, RouterOutlet, Skeleton],
   selector: 'app-shell',
@@ -84,7 +84,7 @@ export class Shell {
     this.chosenModule.set(!collapsed && this.openModule() === name ? '' : name);
   }
 
-  /** Em tela estreita o menu ocupa o topo do conteúdo: escolher um item o fecha. */
+  /** Em tela estreita o menu aberto cobre o conteúdo: escolher um item o recolhe. */
   protected closeOnNarrow(): void {
     if (this.narrow?.matches) {
       this.menuOpen.set(false);

@@ -4,7 +4,8 @@ import { Component, computed, input } from '@angular/core';
 const ICONS: Record<string, string> = {
   logo: 'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M12 3v2M4 21h13',
   seta: 'M9 6l6 6-6 6',
-  recolher: 'M9 6l6 6-6 6',
+  senha: 'M9 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 12l8-8M16 8l3 3',
+  sair: 'M10 4H4v16h6M9 12h11M16 8l4 4-4 4',
   '/home': 'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
 
   'Coffee Break':

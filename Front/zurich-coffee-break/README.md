@@ -32,11 +32,12 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `menu-button` | Menu de ações (o **Mais** do pedido) |
 | `confirm-dialog` | Confirmações |
 | `reason-dialog` | Justificativa obrigatória ou texto opcional (aprovação e recebimento), com contador de caracteres |
-| `shell` | Cabeçalho e menu lateral, que pode ser ocultado |
+| `shell` | Menu lateral (com a conta no rodapé), que recolhe para só ícones; os ícones ficam em `shell/menu-icon.ts` |
 | `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
 | `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |
 | `catalog/decimal-field` | Valor decimal com vírgula |
 | `orders/masked-field` | Data e hora com máscara |
+| `orders/order-steps` | Etapas do fluxo na tela do pedido |
 | `Services/snackbar.ts` | Confirmação de ação concluída |
 
 ## Regras para telas novas
