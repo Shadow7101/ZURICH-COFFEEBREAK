@@ -114,13 +114,16 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("submit", draft.AllowedActions);
 
         await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound);
+        await s.Facilities.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.BadRequest); // rascunho não tem PDF
         await Act(s.Facilities.Api, id, "submit");
+        await s.Facilities.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.OK);
+        await s.Vendor.Api.Get($"api/orders/{id}/pdf", HttpStatusCode.NotFound);
         await s.Vendor.Api.Get($"api/orders/{id}", HttpStatusCode.NotFound); // antes da CECO o fornecedor não vê
         Assert.True(Factory.Emails.CountFor(s.Ceco.Email) == 1);
 
         var waiting = await s.Ceco.Api.Get<PagedResult<OrderShort>>("api/orders?pendingMyApproval=true");
         Assert.Equal(id, Assert.Single(waiting.Items).Id);
-        await Act(s.Ceco.Api, id, "approve");
+        await Act(s.Ceco.Api, id, "approve", reason: "  De acordo.  ");
         Assert.True(Factory.Emails.CountFor(s.Vendor.Email) == 1);
         await Act(s.Vendor.Api, id, "approve");
 
@@ -128,6 +131,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(OrderStatus.Approved, approved.Status);
         var history = await s.Facilities.Api.Get<List<OrderHistoryItem>>($"api/orders/{id}/history");
         Assert.Equal([ApprovalAction.Submit, ApprovalAction.ApproveCeco, ApprovalAction.ApproveSupplier], history.Select(x => x.Action));
+        Assert.Equal([null, "De acordo.", null], history.Select(x => x.Reason));
 
         // O preço foi copiado na submissão.
         var product = await s.Facilities.Api.Get<ProductResponse>($"api/products/{s.Product}");
@@ -142,10 +146,31 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
 
         var sorted = await s.Facilities.Api.Get<PagedResult<OrderShort>>("api/orders?sort=title&descending=true");
         Assert.Equal(1, sorted.TotalCount);
+        Assert.Equal(1, sorted.Items.Single().ItemCount);
+        // Enviado o pedido, a data da listagem é a do envio.
+        Assert.Equal(approved.SubmittedAt, sorted.Items.Single().RequestedAt);
+        Assert.NotEqual(sorted.Items.Single().CreatedAt, sorted.Items.Single().RequestedAt);
 
         // Todas as colunas da tela de pedidos, inclusive as que vêm de outra tabela ou são calculadas.
-        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "totalAmount", "status" })
+        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "itemCount", "totalAmount", "status", "createdByName", "requestedAt" })
             Assert.Equal(1, (await s.Facilities.Api.Get<PagedResult<OrderShort>>($"api/orders?sort={column}")).TotalCount);
+    }
+
+    [Fact]
+    public async Task Listagem_informa_as_acoes_de_cada_pedido()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        async Task<OrderShort> Listed(ApiClient api)
+            => (await api.Get<PagedResult<OrderShort>>("api/orders")).Items.Single(x => x.Id == id);
+
+        var draft = await Listed(s.Facilities.Api);
+        Assert.Equal(["edit", "submit", "cancel"], draft.AllowedActions);
+
+        // A versão da listagem serve para enviar sem abrir o pedido.
+        await s.Facilities.Api.Post($"api/orders/{id}/submit", new { version = draft.Version }, HttpStatusCode.NoContent);
+        Assert.Equal(["cancel"], (await Listed(s.Facilities.Api)).AllowedActions);
+        Assert.Empty((await Listed(s.Ceco.Api)).AllowedActions);
     }
 
     [Fact]
@@ -196,6 +221,7 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await s.Facilities.Api.Post($"api/orders/{id}/approve", new { version = (await Order(s.Facilities.Api, id)).Version }, HttpStatusCode.Forbidden);
 
         await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest); // sem justificativa
+        await Act(s.Ceco.Api, id, "reject", HttpStatusCode.BadRequest, new string('x', 256)); // longa demais
         await Act(Admin, id, "approve"); // o Administrador age na CECO
         await Act(Admin, id, "approve", HttpStatusCode.BadRequest); // no lugar do fornecedor, só com justificativa
 
@@ -207,6 +233,30 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await Act(s.Vendor.Api, id, "reject", reason: "Sem disponibilidade na data.");
         Assert.Equal(OrderStatus.Rejected, (await Order(s.Facilities.Api, id)).Status);
         await Act(s.Facilities.Api, id, "cancel", HttpStatusCode.BadRequest, "Já foi rejeitado.");
+    }
+
+    [Fact]
+    public async Task Quem_cria_com_escopo_proprio_clona_nas_suas_equipes()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        await Act(s.Facilities.Api, id, "submit");
+
+        var role = await CreateRole();
+        await Grant(role, "/orders", ScopeIds.Team, List, Read);
+        await Grant(role, "/orders", ScopeIds.Own, Create);
+        var member = await CreateUser(s.Unit, s.Team, role);
+
+        Assert.Contains("clone", (await Order(member.Api, id)).AllowedActions);
+        await member.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Created, new { });
+
+        // Sem equipe na unidade do pedido, o botão não aparece e a API recusa.
+        var unitRole = await CreateRole();
+        await Grant(unitRole, "/orders", ScopeIds.Unit, List, Read);
+        await Grant(unitRole, "/orders", ScopeIds.Own, Create);
+        var outsider = await CreateUser(unitId: s.Unit, roleId: unitRole);
+        Assert.DoesNotContain("clone", (await Order(outsider.Api, id)).AllowedActions);
+        await outsider.Api.Send(HttpMethod.Post, $"api/orders/{id}/clone", HttpStatusCode.Forbidden, new { });
     }
 
     [Fact]
@@ -255,6 +305,33 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         var item = copy.Items.Single().Id;
         await s.Facilities.Api.Send(HttpMethod.Delete, $"api/orders/{clone}/items/{item}", HttpStatusCode.OK, new { version = copy.Version });
         Assert.Empty((await Order(s.Facilities.Api, clone)).Items);
+    }
+
+    [Fact]
+    public async Task Item_do_pedido_registra_quem_criou_e_quem_alterou()
+    {
+        var s = await Arrange();
+        var id = await Draft(s, quantity: 10);
+
+        var created = await Item(id);
+        Assert.NotEqual(Guid.Empty, created.CreatedById);
+        Assert.NotEqual(default, created.CreatedAt);
+        Assert.Null(created.UpdatedById);
+
+        var order = await Order(s.Facilities.Api, id);
+        await s.Facilities.Api.Post($"api/orders/{id}/items", new { productId = s.Product, quantity = 5, version = order.Version }, HttpStatusCode.OK);
+
+        var updated = await Item(id);
+        Assert.Equal((created.CreatedById, created.CreatedAt, (Guid?)created.CreatedById),
+            (updated.CreatedById, updated.CreatedAt, updated.UpdatedById));
+        Assert.NotNull(updated.UpdatedAt);
+    }
+
+    private async Task<OrderItem> Item(Guid orderId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().OrderItems.AsNoTracking()
+            .SingleAsync(x => x.OrderId == orderId);
     }
 
     private async Task SetEventDate(Guid id, DateOnly date)
@@ -356,6 +433,36 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         await s.Vendor.Api.Post("api/products",
             new { supplierId = other, brandId = s.Brand, categoryId = s.Category, name = Unique("x"), unitPrice = 1 }, HttpStatusCode.Forbidden);
         await s.Vendor.Api.Get("api/orders/options/units", HttpStatusCode.Forbidden);
+
+        // Fornecedor, marcas e categorias são de usuários internos, mesmo que o perfil dê o privilégio.
+        var greedy = await CreateRole();
+        foreach (var url in new[] { "/suppliers", "/brands", "/categories" })
+            await Grant(greedy, url, ScopeIds.Tenant, List, Read, Create, Update, Delete);
+        await Admin.Post("api/user-roles", new { userId = s.Vendor.Id, roleId = greedy }, HttpStatusCode.Created);
+        var own = await s.Vendor.Api.Get<SupplierResponse>($"api/suppliers/{s.Supplier}");
+        await s.Vendor.Api.Put($"api/suppliers/{s.Supplier}", new
+        {
+            name = "outro", legalName = own.LegalName, cnpj = own.Cnpj, email = own.Email, version = own.Version
+        }, HttpStatusCode.Forbidden);
+        foreach (var (route, id) in new[] { ("brands", s.Brand), ("categories", s.Category) })
+        {
+            await s.Vendor.Api.Post($"api/{route}", new { name = Unique("novo") }, HttpStatusCode.Forbidden);
+            await s.Vendor.Api.Put($"api/{route}/{id}", new { name = Unique("novo"), version = new byte[8] }, HttpStatusCode.Forbidden);
+            await s.Vendor.Api.Delete($"api/{route}/{id}", HttpStatusCode.Forbidden);
+        }
+
+        // O formulário de produto funciona só com privilégio em produtos, e traz apenas o próprio fornecedor.
+        var productsRole = await CreateRole();
+        await Grant(productsRole, "/products", ScopeIds.Own, List, Read, Create, Update);
+        var seller = await CreateUser(roleId: productsRole);
+        await s.Facilities.Api.Create<object>("api/supplier-users", new { supplierId = s.Supplier, userId = seller.Id });
+        await seller.Api.Get("api/suppliers", HttpStatusCode.Forbidden);
+        var suppliers = await seller.Api.Get<List<OrderOption>>("api/products/options/suppliers");
+        Assert.Equal(s.Supplier, Assert.Single(suppliers).Id);
+        Assert.Contains(await seller.Api.Get<List<OrderOption>>("api/products/options/brands"), x => x.Id == s.Brand);
+        Assert.Contains(await seller.Api.Get<List<OrderOption>>("api/products/options/categories"), x => x.Id == s.Category);
+        Assert.Contains(await s.Facilities.Api.Get<List<OrderOption>>("api/products/options/suppliers"), x => x.Id == other);
+        await s.Ceco.Api.Get("api/products/options/suppliers", HttpStatusCode.Forbidden);
 
         // Facilities com escopo Unidade vê o que o fornecedor cadastrou.
         var all = await s.Facilities.Api.Get<PagedResult<ProductShort>>($"api/products?supplierId={s.Supplier}");

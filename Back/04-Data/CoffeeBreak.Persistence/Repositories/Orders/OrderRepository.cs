@@ -27,6 +27,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     public Task<bool> InScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken)
         => context.VisibleOrders(filter).AnyAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> IdsInScope(ScopeFilter filter, IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken)
+        => await context.VisibleOrders(filter).Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
+
     public Task<bool> IsTeamMember(Guid userId, Guid teamId, CancellationToken cancellationToken)
         => context.UserTeams.AnyAsync(x => x.UserId == userId && x.TeamId == teamId, cancellationToken);
 
@@ -80,10 +84,14 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 UnitName = x.Unit!.Name,
                 TeamName = x.Team!.Name,
                 SupplierName = x.Supplier!.Name,
+                ItemCount = x.Items.Count,
                 // O rascunho acompanha o preço vigente do catálogo.
                 TotalAmount = x.Status == OrderStatus.Draft ? x.Items.Sum(i => i.Quantity * i.Product!.UnitPrice) : x.TotalAmount,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName,
-                CreatedAt = x.CreatedAt
+                CreatedAt = x.CreatedAt,
+                RequestedAt = x.Status == OrderStatus.Draft ? x.CreatedAt : x.SubmittedAt ?? x.CreatedAt,
+                Version = x.RowVersion,
+                CreatedById = x.CreatedById
             })
             .ToPage(query, cancellationToken);
     }
@@ -219,7 +227,15 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
         if (item == null)
         {
-            item = new OrderItem { Id = Guid.NewGuid(), OrderId = order.Id, ProductId = product.Id, Product = product };
+            item = new OrderItem
+            {
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                ProductId = product.Id,
+                Product = product,
+                CreatedAt = Now,
+                CreatedById = userId
+            };
             context.OrderItems.Add(item);
         }
         item.Quantity = (int)quantity;
@@ -284,7 +300,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 throw new BusinessException("A data do evento já passou. Rejeite ou cancele o pedido.");
             Move(order, ceco ? OrderStatus.PendingSupplierApproval : OrderStatus.Approved,
                 ceco ? ApprovalAction.ApproveCeco : ApprovalAction.ApproveSupplier,
-                onBehalf ? Reason(reason) : null, userId, onBehalf);
+                onBehalf ? Reason(reason) : Text.Clean(reason), userId, onBehalf);
         }
         else
             Move(order, OrderStatus.Rejected, ApprovalAction.Reject, Reason(reason), userId, onBehalf);
@@ -377,7 +393,9 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                     ProductId = item.ProductId,
                     Quantity = item.Quantity,
                     UnitPrice = item.Product!.UnitPrice,
-                    TotalPrice = item.Product.UnitPrice * item.Quantity
+                    TotalPrice = item.Product.UnitPrice * item.Quantity,
+                    CreatedAt = order.CreatedAt,
+                    CreatedById = order.CreatedById
                 });
         order.TotalAmount = order.SupplierId == null ? 0 : source.Items.Sum(x => x.Product!.UnitPrice * x.Quantity);
 
@@ -517,6 +535,12 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         }
         order.UpdatedAt = Now;
         order.UpdatedById = userId;
+        // Só os itens que de fato mudaram (quantidade, preço ou dados copiados na submissão).
+        foreach (var entry in context.ChangeTracker.Entries<OrderItem>().Where(x => x.State == EntityState.Modified))
+        {
+            entry.Entity.UpdatedAt = order.UpdatedAt;
+            entry.Entity.UpdatedById = userId;
+        }
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -717,7 +741,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     private static string Reason(string? value)
     {
         var reason = value?.Trim() ?? string.Empty;
-        return reason.Length is >= 10 and <= 2000 ? reason : throw new BusinessException("Informe a justificativa (10 a 2000 caracteres).");
+        return reason.Length is >= 10 and <= 255 ? reason : throw new BusinessException("Informe a justificativa (10 a 255 caracteres).");
     }
 
     private static BusinessException InvalidStatus() => new("O pedido não permite esta operação no status atual.");

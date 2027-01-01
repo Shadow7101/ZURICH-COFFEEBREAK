@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { ItemDialog } from './item-dialog';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -77,6 +78,60 @@ describe('ordenação da listagem de pedidos', () => {
   });
 });
 
+describe('ações na listagem de pedidos', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  it('mostra só o que o status e a permissão deixam', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const all = ['edit', 'submit', 'cancel'];
+    const rows: [number, string[]][] = [
+      [1, all],
+      [1, []],
+      [2, ['cancel']],
+      [3, []],
+      [5, ['cancel']],
+    ];
+    http
+      .expectOne((r) => r.url === '/api/orders')
+      .flush({
+        items: rows.map(([status, allowedActions], index) => ({
+          id: String(index),
+          status,
+          allowedActions,
+          totalAmount: 0,
+        })),
+        page: 1,
+        pageSize: 20,
+        totalCount: rows.length,
+        totalPages: 1,
+      });
+    harness.detectChanges();
+
+    const actions = [...harness.routeNativeElement!.querySelectorAll('tbody tr')].map((row) =>
+      [...row.querySelectorAll('button')].map((button) => button.title),
+    );
+    expect(actions).toEqual([
+      ['Editar', 'Enviar para aprovação', 'Cancelar'],
+      ['Abrir'],
+      ['Abrir', 'Cancelar'],
+      ['Abrir'],
+      ['Abrir'],
+    ]);
+  });
+});
+
 describe('botões do pedido', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
@@ -118,7 +173,7 @@ describe('botões do pedido', () => {
 
   it('no rascunho fica tudo numa linha, com o restante no menu Mais', async () => {
     const { harness, element, labels } = await open(1, ['edit', 'submit', 'cancel', 'clone']);
-    expect(labels('.titulo button')).toEqual([]);
+    expect(labels('.titulo button')).toEqual(['Voltar']);
     expect(labels('.botoes button')).toEqual(['Salvar', '▼', 'Mais ▼', 'Voltar']);
 
     element.querySelector<HTMLButtonElement>('app-menu-button button')!.click();
@@ -132,12 +187,51 @@ describe('botões do pedido', () => {
 
   it('pede justificativa a quem aprova no lugar do fornecedor', async () => {
     const { harness, element, labels } = await open(3, ['approve', 'reject', 'onBehalf']);
-    expect(labels('.titulo button')).toEqual(['Aprovar', 'Rejeitar', 'Voltar']);
+    expect(labels('.titulo button')).toEqual(['Aprovar', 'Rejeitar', 'Baixar PDF', 'Voltar']);
 
     element.querySelector<HTMLButtonElement>('.titulo button')!.click();
     harness.detectChanges();
     expect(element.querySelector('app-reason-dialog')).toBeTruthy();
-    expect(element.querySelector<HTMLButtonElement>('dialog .confirmar')!.disabled).toBe(true);
+    const confirm = element.querySelector<HTMLButtonElement>('dialog .confirmar')!;
+    const counter = element.querySelector('dialog .contador')!;
+    expect(confirm.disabled).toBe(true);
+
+    const textarea = element.querySelector('textarea')!;
+    expect(textarea.getAttribute('maxlength')).toBe('255');
+    for (const [text, total, short] of [
+      ['  cinco  ', '5 / 10 caracteres', true],
+      ['dez letras', '245 caracteres disponíveis', false],
+      ['x'.repeat(254), '1 caractere disponível', false],
+      ['x'.repeat(255), '0 caracteres disponíveis', false],
+    ] as const) {
+      textarea.value = text;
+      textarea.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      expect(counter.textContent!.trim().replace(/\s+/g, ' ')).toBe(total);
+      expect(counter.classList.contains('insuficiente')).toBe(short);
+      expect(confirm.disabled).toBe(short);
+    }
+  });
+
+  it('baixa o PDF pelo id do pedido fora do rascunho', async () => {
+    const { element, http } = await open(5, []);
+    [...element.querySelectorAll<HTMLButtonElement>('.titulo button')]
+      .find((button) => button.textContent!.includes('Baixar PDF'))!
+      .click();
+
+    expect(http.expectOne('/api/orders/1/pdf').request.responseType).toBe('blob');
+  });
+
+  it('aprova com justificativa opcional', async () => {
+    const { harness, element, http } = await open(2, ['approve']);
+    element.querySelector<HTMLButtonElement>('.titulo button')!.click();
+    harness.detectChanges();
+    expect(element.querySelector('dialog label')!.textContent).toContain('Justificativa (opcional)');
+    expect(element.querySelector('dialog .contador')!.textContent).toContain('255');
+    element.querySelector<HTMLButtonElement>('dialog .confirmar')!.click();
+
+    const call = http.expectOne('/api/orders/1/approve');
+    expect(call.request.body).toEqual({ version: 'v', reason: '' });
   });
 
   it('confirma o recebimento sem exigir observação', async () => {
@@ -148,5 +242,19 @@ describe('botões do pedido', () => {
 
     const call = http.expectOne('/api/orders/1/receive');
     expect(call.request.body).toEqual({ version: 'v', reason: '' });
+  });
+});
+
+describe('quantidade sugerida no modal de item', () => {
+  it.each([
+    ['na inclusão, repete os participantes', null, '20'],
+    ['na alteração, mantém a quantidade do item', { quantity: 7 }, '7'],
+  ])('%s', async (_, item, expected) => {
+    const fixture = TestBed.createComponent(ItemDialog);
+    fixture.componentRef.setInput('participants', 20);
+    fixture.componentRef.setInput('item', item);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('#item-quantidade').value).toBe(expected);
   });
 });

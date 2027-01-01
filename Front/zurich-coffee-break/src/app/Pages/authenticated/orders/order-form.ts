@@ -22,7 +22,9 @@ import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
+import { OrderSteps } from './order-steps';
 import { Snackbar } from '../../../Services/snackbar';
+import { FormSkeleton, Skeleton, TableSkeleton } from '../skeleton/skeleton';
 
 type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 'clone' | null;
 
@@ -37,6 +39,10 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 
     MaskedField,
     SplitButton,
     MenuButton,
+    OrderSteps,
+    FormSkeleton,
+    Skeleton,
+    TableSkeleton,
   ],
   selector: 'app-order-form',
   styleUrls: ['../content.css', '../list.css', '../form.css'],
@@ -67,8 +73,8 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 
     .cartao {
       padding: 1.5rem;
       background: var(--cor-cartao);
-      border-radius: 0.375rem;
-      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio-controle);
     }
     .cartao h2 {
       margin: 0 0 0.25rem;
@@ -183,6 +189,7 @@ export class OrderForm implements OnInit {
 
   protected readonly order = signal<Order | null>(null);
   protected readonly history = signal<OrderHistory[]>([]);
+  protected readonly historyLoaded = signal(false);
   protected readonly units = signal<OrderOption[]>([]);
   protected readonly teams = signal<OrderOption[]>([]);
   protected readonly locations = signal<OrderOption[]>([]);
@@ -190,6 +197,7 @@ export class OrderForm implements OnInit {
   protected readonly products = signal<OrderOption[]>([]);
   protected readonly ready = signal(false);
   protected readonly pending = signal(false);
+  protected readonly downloading = signal(false);
   protected readonly asking = signal<Ask>(null);
   /** Modal de item aberto: `item` nulo para incluir um novo. */
   protected readonly itemDialog = signal<{ item: OrderItemView | null } | null>(null);
@@ -339,6 +347,28 @@ export class OrderForm implements OnInit {
     });
   }
 
+  protected downloadPdf(): void {
+    const { id, number } = this.order()!;
+    this.notice.set('');
+    this.downloading.set(true);
+    this.orders
+      .pdf(id)
+      .pipe(finalize(() => this.downloading.set(false)))
+      .subscribe({
+        next: (file) => {
+          const url = URL.createObjectURL(file);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${number}.pdf`;
+          link.click();
+          // Revogar no mesmo instante pode cancelar o download em alguns navegadores.
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        // Com resposta em blob o corpo do erro não é legível: mensagem própria.
+        error: () => this.notice.set('Não foi possível gerar o PDF. Tente novamente.'),
+      });
+  }
+
   protected clone(): void {
     this.asking.set(null);
     this.run(this.orders.clone(this.orderId()), (result) => {
@@ -449,7 +479,10 @@ export class OrderForm implements OnInit {
     this.orders
       .history(id)
       .pipe(catchError(() => of<OrderHistory[]>([])))
-      .subscribe((history) => this.history.set(history));
+      .subscribe((history) => {
+        this.history.set(history);
+        this.historyLoaded.set(true);
+      });
   }
 
   private loadUnitLists(unitId: string): void {

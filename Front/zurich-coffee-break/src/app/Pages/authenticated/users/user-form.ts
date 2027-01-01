@@ -11,6 +11,7 @@ import { Link, LinkOption, LINKS, UserLinks } from '../../../Services/user-links
 import { PROTECTED_USER_ID, UserDetail, Users } from '../../../Services/users';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 const CREATE = 3;
 const DELETE = 5;
@@ -27,7 +28,7 @@ const MOBILE_PHONE = /^(?=(\D*\d){10,13}\D*$)[\d\s()+-]+$/;
 
 /** Cadastro e alteração. Os limites acompanham os do UserRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton],
+  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-user-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './user-form.html',

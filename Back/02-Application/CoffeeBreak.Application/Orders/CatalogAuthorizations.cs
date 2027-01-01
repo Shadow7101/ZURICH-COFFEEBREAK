@@ -7,18 +7,45 @@ using CoffeeBreak.Domain.Model.More;
 
 namespace CoffeeBreak.Application.Orders;
 
+/// <summary>Recusa o usuário de fornecedor, qualquer que seja o privilégio do perfil.</summary>
+internal static class InternalOnly
+{
+    public static async Task EnsureInternal(this ICoffeeBreakAccess access, Permission permission, CancellationToken cancellationToken)
+        => Authorizer.Ensure(!await access.IsSupplierUser(permission.Access.UserId, cancellationToken));
+}
+
 public class BrandsServiceAuthorization(
-    IGenericService<BrandRequest, BrandResponse, BrandShort, Guid> inner, Authorizer authorizer)
+    IGenericService<BrandRequest, BrandResponse, BrandShort, Guid> inner, Authorizer authorizer, ICoffeeBreakAccess access)
     : AuthorizationDecorator<BrandRequest, BrandResponse, BrandShort, Guid>(inner, authorizer)
 {
     protected override string Resource => ResourceKeys.Brands;
+
+    // Cadastro compartilhado entre os fornecedores: só usuário interno grava.
+    protected override Task CheckCreate(Permission permission, BrandRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
+
+    protected override Task CheckUpdate(Permission permission, Guid Id, BrandRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
+
+    protected override Task CheckDelete(Permission permission, Guid Id, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
 }
 
 public class CategoriesServiceAuthorization(
-    IGenericService<CategoryRequest, CategoryResponse, CategoryShort, Guid> inner, Authorizer authorizer)
+    IGenericService<CategoryRequest, CategoryResponse, CategoryShort, Guid> inner, Authorizer authorizer, ICoffeeBreakAccess access)
     : AuthorizationDecorator<CategoryRequest, CategoryResponse, CategoryShort, Guid>(inner, authorizer)
 {
     protected override string Resource => ResourceKeys.Categories;
+
+    // Cadastro compartilhado entre os fornecedores: só usuário interno grava.
+    protected override Task CheckCreate(Permission permission, CategoryRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
+
+    protected override Task CheckUpdate(Permission permission, Guid Id, CategoryRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
+
+    protected override Task CheckDelete(Permission permission, Guid Id, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
 }
 
 public class SuppliersServiceAuthorization(
@@ -30,11 +57,15 @@ public class SuppliersServiceAuthorization(
     protected override Task<bool> IsInScope(ScopeFilter filter, Guid Id, CancellationToken cancellationToken)
         => access.SupplierInScope(filter, Id, cancellationToken);
 
-    protected override async Task CheckCreate(Permission permission, SupplierRequest request, CancellationToken cancellationToken)
-        => Authorizer.Ensure(!await access.IsSupplierUser(permission.Access.UserId, cancellationToken));
+    // O cadastro do fornecedor é mantido por usuário interno, inclusive o do próprio.
+    protected override Task CheckCreate(Permission permission, SupplierRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
 
-    protected override async Task CheckDelete(Permission permission, Guid Id, CancellationToken cancellationToken)
-        => Authorizer.Ensure(!await access.IsSupplierUser(permission.Access.UserId, cancellationToken));
+    protected override Task CheckUpdate(Permission permission, Guid Id, SupplierRequest request, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
+
+    protected override Task CheckDelete(Permission permission, Guid Id, CancellationToken cancellationToken)
+        => access.EnsureInternal(permission, cancellationToken);
 }
 
 public class ProductsServiceAuthorization(

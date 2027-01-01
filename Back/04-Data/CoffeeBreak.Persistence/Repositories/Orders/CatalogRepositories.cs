@@ -351,6 +351,21 @@ public class EventLocationRepository(AppDbContext context) : IEventLocationsRepo
 
 public class ProductRepository(AppDbContext context) : IProductsRepository
 {
+    public async Task<IReadOnlyList<OrderOption>> SupplierOptions(ScopeFilter filter, CancellationToken cancellationToken)
+        => await context.VisibleSuppliers(filter).AsNoTracking().OrderBy(x => x.Name)
+            .Select(x => new OrderOption { Id = x.Id, Name = x.Name })
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrderOption>> BrandOptions(CancellationToken cancellationToken)
+        => await context.Brands.AsNoTracking().Where(x => !x.IsDeleted).OrderBy(x => x.Name)
+            .Select(x => new OrderOption { Id = x.Id, Name = x.Name })
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrderOption>> CategoryOptions(CancellationToken cancellationToken)
+        => await context.Categories.AsNoTracking().Where(x => !x.IsDeleted).OrderBy(x => x.Name)
+            .Select(x => new OrderOption { Id = x.Id, Name = x.Name })
+            .ToListAsync(cancellationToken);
+
     public async Task<Guid> Create(ProductRequest request, Guid createdById, CancellationToken cancellationToken)
     {
         await Validate(null, null, request, cancellationToken);

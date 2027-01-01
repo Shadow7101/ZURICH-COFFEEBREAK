@@ -1,16 +1,22 @@
 <div class="titulo">
   <h1>
     @if (order(); as current) {
-      {{ current.number }} <span class="selo">{{ statusName(current.status) }}</span>
-    } @else {
+      {{ current.number }} <span class="selo status-{{ current.status }}">{{ statusName(current.status) }}</span>
+    } @else if (!orderId()) {
       Novo pedido
+    } @else if (!notice()) {
+      <app-skeleton width="14rem" height="1.75rem" />
     }
   </h1>
   <div class="comandos">
     @if (!editable()) {
       <ng-container [ngTemplateOutlet]="actions" />
-      <button type="button" (click)="closed.emit()">Voltar</button>
+      <!-- O rascunho ainda pode mudar e não tem PDF. -->
+      @if (order() && order()!.status !== 1) {
+        <button type="button" [disabled]="downloading()" (click)="downloadPdf()">Baixar PDF</button>
+      }
     }
+    <button type="button" (click)="closed.emit()">Voltar</button>
   </div>
 </div>
 
@@ -59,12 +65,20 @@
         }
       </li>
     } @empty {
-      <li class="suave">Nenhuma decisão registrada.</li>
+      @if (historyLoaded()) {
+        <li class="suave">Nenhuma decisão registrada.</li>
+      } @else {
+        <li><app-skeleton height="2.5rem" /></li>
+      }
     }
   </ol>
 </ng-template>
 
 @if (ready()) {
+  @if (order(); as current) {
+    <app-order-steps [status]="current.status" [history]="history()" />
+  }
+
   @if (order()?.issues?.length) {
     <ul class="aviso" aria-label="Problemas a corrigir">
       @for (issue of order()!.issues; track issue) {
@@ -244,6 +258,8 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
+            <th>Item</th>
             <th>Produto</th>
             <th>Quantidade</th>
             @if (editable()) {
@@ -251,12 +267,18 @@
             }
             <th>{{ current.status === 1 ? 'Preço estimado' : 'Preço' }}</th>
             <th>Total</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (item of current.items; track item.id) {
             <tr>
+              <td class="acoes">
+                @if (can('edit') && itemsReady()) {
+                  <button type="button" class="editar" title="Editar" (click)="openItem(item)">Editar</button>
+                  <button type="button" title="Remover" class="excluir" (click)="askRemove(item)">Remover</button>
+                }
+              </td>
+              <td>{{ ('' + ($index + 1)).padStart(2, '0') }}</td>
               <td>
                 {{ item.productName }}
                 @if (item.issue) {
@@ -269,25 +291,19 @@
               }
               <td>{{ money(item.unitPrice) }}</td>
               <td>{{ money(item.totalPrice) }}</td>
-              <td class="acoes">
-                @if (can('edit') && itemsReady()) {
-                  <button type="button" (click)="openItem(item)">Editar</button>
-                  <button type="button" class="excluir" (click)="askRemove(item)">Remover</button>
-                }
-              </td>
             </tr>
           } @empty {
             <tr>
-              <td [attr.colspan]="editable() ? 6 : 5" class="suave">Nenhum item.</td>
+              <td [attr.colspan]="editable() ? 7 : 6" class="suave">Nenhum item.</td>
             </tr>
           }
         </tbody>
         <tfoot>
           <tr>
-            <th [attr.colspan]="editable() ? 4 : 3">
+            <th [attr.colspan]="editable() ? 6 : 5">
               {{ current.status === 1 ? 'Total estimado' : 'Total' }}
             </th>
-            <th colspan="2">{{ money(current.totalAmount) }}</th>
+            <th>{{ money(current.totalAmount) }}</th>
           </tr>
         </tfoot>
       </table>
@@ -298,6 +314,9 @@
       <ng-container [ngTemplateOutlet]="timeline" />
     }
   }
+} @else if (!notice()) {
+  <app-form-skeleton fields="8" />
+  <app-table-skeleton columns="6" rows="3" />
 }
 
 @if (itemDialog(); as dialog) {
@@ -367,11 +386,14 @@
         (cancelled)="asking.set(null)"
       />
     } @else {
-      <app-confirm-dialog
+      <app-reason-dialog
         heading="Aprovar pedido"
         message="Confirma a aprovação?"
         action="Aprovar"
-        (confirmed)="decide('approve')"
+        optionalLabel="Justificativa (opcional)"
+        [optional]="true"
+        [danger]="false"
+        (confirmed)="decide('approve', $event)"
         (cancelled)="asking.set(null)"
       />
     }

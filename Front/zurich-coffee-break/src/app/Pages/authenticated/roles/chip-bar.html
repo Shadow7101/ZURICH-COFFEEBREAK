@@ -28,7 +28,12 @@
     }
     </span>
   } @empty {
-    <span class="suave">Nenhum chip cadastrado.</span>
+    @if (loaded()) {
+      <span class="suave">Nenhum chip cadastrado.</span>
+    } @else {
+      <app-skeleton width="5rem" height="1.5rem" radius="1rem" />
+      <app-skeleton width="7rem" height="1.5rem" radius="1rem" />
+    }
   }
   @if (selected().length) {
     <button type="button" class="limpar" (click)="selectedChange.emit([])">Limpar filtro</button>

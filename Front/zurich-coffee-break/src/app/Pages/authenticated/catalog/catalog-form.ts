@@ -10,10 +10,11 @@ import { DecimalField } from './decimal-field';
 import { MaskedField } from '../orders/masked-field';
 import { SplitButton } from '../split-button/split-button';
 import { SupplierLinks } from './supplier-links';
+import { FormSkeleton } from '../skeleton/skeleton';
 
 /** Cadastro e alteração. Os limites acompanham os dos Request da API. */
 @Component({
-  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton],
+  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton, FormSkeleton],
   selector: 'app-catalog-form',
   styleUrls: ['../content.css', '../form.css'],
   // Excluir fica afastado dos botões de salvar.
@@ -34,6 +35,8 @@ export class CatalogForm implements OnInit {
   /** `close`: voltar à listagem. Sem ele, o cadastro continua aberto. */
   readonly saved = output<{ id: string; close: boolean }>();
   readonly cancelled = output<void>();
+  /** Falso quando a tela de fora já tem o seu botão de voltar no topo. */
+  readonly backOnTitle = input(true);
   /** Mostra o botão Excluir; quem confirma e exclui é a tela de fora. */
   readonly removable = input(false);
   readonly removing = input(false);

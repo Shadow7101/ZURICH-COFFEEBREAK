@@ -50,6 +50,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -68,22 +69,18 @@
                 </button>
               </th>
             }
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (state of page.items; track state.id) {
             <tr>
-              <td>{{ state.countryName }}</td>
-              <td>{{ state.name }}</td>
-              <td>{{ state.code }}</td>
               <td class="acoes">
                 @if (canEdit()) {
-                  <button type="button" class="editar" (click)="open(state.id)">Editar</button>
+                  <button type="button" title="Editar" class="editar" (click)="open(state.id)">Editar</button>
                 }
                 @if (canDelete()) {
                   <button
-                    type="button"
+                    type="button" title="Excluir"
                     class="excluir"
                     [disabled]="pending() === state.id"
                     (click)="ask(state)"
@@ -92,6 +89,9 @@
                   </button>
                 }
               </td>
+              <td>{{ state.countryName }}</td>
+              <td>{{ state.name }}</td>
+              <td>{{ state.code }}</td>
             </tr>
           } @empty {
             <tr>
@@ -113,7 +113,7 @@
       </button>
     </div>
   } @else if (loading()) {
-    <p class="suave">Carregando…</p>
+    <app-table-skeleton columns="4" />
   }
 }
 

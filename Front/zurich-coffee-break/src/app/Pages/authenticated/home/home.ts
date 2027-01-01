@@ -3,11 +3,12 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
+import { Skeleton } from '../skeleton/skeleton';
 
 const APPROVE = 6;
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, Skeleton],
   selector: 'app-home',
   styleUrls: ['../content.css'],
   template: `
@@ -33,6 +34,12 @@ const APPROVE = 6;
       } @else {
         <p class="suave">Seu usuário ainda não tem acesso a nenhuma tela.</p>
       }
+    } @else if (!access.failed()) {
+      <ul class="atalhos" role="status" aria-label="Carregando">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <li><app-skeleton height="5rem" radius="0.375rem" /></li>
+        }
+      </ul>
     }
   `,
 })

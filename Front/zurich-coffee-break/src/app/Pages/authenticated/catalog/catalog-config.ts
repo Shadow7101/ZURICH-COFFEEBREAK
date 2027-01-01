@@ -50,6 +50,8 @@ export interface CatalogConfig {
   sort?: string;
   /** A tela do fornecedor tem também as unidades atendidas e os usuários. */
   supplierLinks?: boolean;
+  /** O usuário de fornecedor não grava nem exclui, qualquer que seja o privilégio. */
+  internalOnly?: boolean;
 }
 
 const active: Field = { key: 'isActive', label: 'Ativo', type: 'checkbox', initial: true };
@@ -57,6 +59,7 @@ const status: Column = { key: 'isActive', label: 'Situação', format: 'active' 
 
 const named = (url: string, title: string, newLabel: string): CatalogConfig => ({
   url,
+  internalOnly: true,
   title,
   newLabel,
   columns: [
@@ -93,6 +96,7 @@ export const HOLIDAYS: CatalogConfig = {
 
 export const SUPPLIERS: CatalogConfig = {
   url: '/suppliers',
+  internalOnly: true,
   title: 'Fornecedores',
   newLabel: 'Novo fornecedor',
   columns: [
@@ -162,7 +166,7 @@ export const PRODUCTS: CatalogConfig = {
   url: '/products',
   title: 'Produtos',
   newLabel: 'Novo produto',
-  filters: [{ param: 'supplierId', label: 'Fornecedor', options: '/api/suppliers' }],
+  filters: [{ param: 'supplierId', label: 'Fornecedor', options: '/api/products/options/suppliers' }],
   columns: [
     { key: 'name', label: 'Nome', sortable: true },
     { key: 'supplierName', label: 'Fornecedor', sortable: true },
@@ -178,16 +182,16 @@ export const PRODUCTS: CatalogConfig = {
       type: 'select',
       required: true,
       fixed: true,
-      options: '/api/suppliers',
+      options: '/api/products/options/suppliers',
     },
     { key: 'name', label: 'Nome', type: 'text', required: true, maxLength: 150 },
-    { key: 'brandId', label: 'Marca', type: 'select', required: true, options: '/api/brands' },
+    { key: 'brandId', label: 'Marca', type: 'select', required: true, options: '/api/products/options/brands' },
     {
       key: 'categoryId',
       label: 'Categoria',
       type: 'select',
       required: true,
-      options: '/api/categories',
+      options: '/api/products/options/categories',
     },
     { key: 'unitPrice', label: 'Preço (R$)', type: 'decimal', required: true, min: 0 },
     {

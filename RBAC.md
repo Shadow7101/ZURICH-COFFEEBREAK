@@ -743,8 +743,9 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/countries`, `/states`, `/holidays` | Gravar: **Tenant** | — |
 | `/api/role-tags` (usa `/roles`) | Gravar: **Tenant** | Não há recurso próprio: criar, alterar e excluir tag pedem a ação correspondente em `/roles`. |
 | `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
-| `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. |
-| `/orders` | Criar: **Team** | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
+| `/suppliers`, `/brands`, `/categories` | — | O usuário de fornecedor não cria, altera nem exclui, qualquer que seja o privilégio. |
+| `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. As listas do formulário (`/api/products/options/*`) pedem só Listar em `/products`. |
+| `/orders` | Criar: qualquer (Próprio vale como **Team**) | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
 
 ### 8.6 Regras de integridade ligadas à segurança
 
@@ -1002,7 +1003,7 @@ Recursos fora do menu (`IsMenu = false`), usados só para autorização:
 | `Services/auth.ts` | Login, logout, restauração da sessão, senhas |
 | `Services/access.ts` | Menu e permissões |
 | `Services/guards.ts` | Proteção das rotas |
-| `Pages/authenticated/shell/` | Cabeçalho e menu |
+| `Pages/authenticated/shell/` | Menu lateral (com tema, **Trocar senha** e **Sair** no rodapé) e ícones; não há barra superior |
 
 ### 12.2 Inicialização e interceptors
 
@@ -1055,7 +1056,9 @@ protected readonly modules = computed(() => {
 });
 ```
 
-Itens com `parentId` recebem a classe `filho` (recuo). Os ícones vêm na resposta, mas **o frontend ainda não os desenha**.
+Cada módulo é um grupo que abre e fecha, um por vez (o da tela atual ou, sem ele, o primeiro). Itens com `parentId` recebem a classe `filho` (recuo). O menu recolhe para só ícones pelo logo.
+
+Os ícones da resposta (`icon` e `moduleIcon`) **não são usados**: o frontend desenha os próprios, em `shell/menu-icon.ts`, escolhidos pela URL do recurso e pelo nome do módulo. Recurso ou módulo sem desenho aparece com um círculo; renomear um módulo exige atualizar o arquivo.
 
 Um recurso do menu sem tela cai na rota `**`, que mostra "Esta tela ainda não foi construída".
 

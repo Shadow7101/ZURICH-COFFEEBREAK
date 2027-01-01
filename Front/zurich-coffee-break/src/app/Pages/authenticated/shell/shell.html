@@ -1,41 +1,95 @@
-<header class="topo">
+<nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
   <button
     type="button"
-    class="abrir-menu"
+    class="logo"
     aria-controls="menu"
     [attr.aria-expanded]="menuOpen()"
+    [attr.aria-label]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
+    [title]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
     (click)="menuOpen.set(!menuOpen())"
   >
-    Menu
+    <span class="marca-icone"><app-menu-icon name="logo" /></span>
+    <span class="rotulo">Zurich Coffee Break</span>
   </button>
-  <a class="marca" routerLink="/home">Zurich Coffee Break</a>
-  <span class="usuario">{{ auth.user()?.fullName }}</span>
-  <a routerLink="/change-password">Trocar senha</a>
-  <button type="button" class="sair" (click)="logout()">Sair</button>
-</header>
 
-<div class="corpo">
-  <nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
-    <a routerLink="/home" routerLinkActive="ativo" (click)="menuOpen.set(false)">Início</a>
+  <div class="itens">
+    <h2>Menu</h2>
+    <a
+      class="item"
+      routerLink="/home"
+      routerLinkActive="ativo"
+      title="Início"
+      (click)="closeOnNarrow()"
+    >
+      <app-menu-icon name="/home" />
+      <span class="rotulo">Início</span>
+    </a>
+    @if (!access.data() && !access.failed()) {
+      <div class="carregando" role="status" aria-label="Carregando o menu">
+        @for (width of ['50%', '80%', '70%', '85%', '65%']; track $index) {
+          <app-skeleton height="1.25rem" [width]="width" />
+        }
+      </div>
+    }
     @for (module of modules(); track module.name) {
-      <h2>{{ module.name }}</h2>
-      @for (item of module.items; track item.id) {
-        <a
-          [routerLink]="item.url"
-          routerLinkActive="ativo"
-          [class.filho]="item.parentId"
-          (click)="menuOpen.set(false)"
-        >
-          {{ item.resource }}
-        </a>
+      <button
+        type="button"
+        class="item modulo"
+        [class.ativo]="currentModule() === module.name"
+        [attr.aria-expanded]="menuOpen() && openModule() === module.name"
+        [title]="module.name"
+        (click)="toggleModule(module.name)"
+      >
+        <app-menu-icon [name]="module.name" />
+        <span class="rotulo">{{ module.name }}</span>
+        <app-menu-icon class="seta" name="seta" />
+      </button>
+      @if (openModule() === module.name) {
+        <div class="submenu">
+          @for (item of module.items; track item.id) {
+            <a
+              class="item"
+              [routerLink]="item.url"
+              routerLinkActive="ativo"
+              [class.filho]="item.parentId"
+              (click)="closeOnNarrow()"
+            >
+              <app-menu-icon [name]="item.url" />
+              <span class="rotulo">{{ item.resource }}</span>
+            </a>
+          }
+        </div>
       }
     }
-  </nav>
+  </div>
 
-  <main>
-    @if (notice()) {
-      <p class="aviso" role="alert">{{ notice() }}</p>
-    }
-    <router-outlet />
-  </main>
-</div>
+  <div class="conta">
+    <span class="rotulo usuario">{{ auth.user()?.fullName }}</span>
+    @let other = theme.current() === 'dark' ? 'Tema claro' : 'Tema escuro';
+    <button type="button" class="item tema" [title]="other" (click)="theme.toggle()">
+      <app-menu-icon [name]="theme.current() === 'dark' ? 'claro' : 'escuro'" />
+      <span class="rotulo">{{ other }}</span>
+    </button>
+    <a
+      class="item"
+      routerLink="/change-password"
+      routerLinkActive="ativo"
+      title="Trocar senha"
+      (click)="closeOnNarrow()"
+    >
+      <app-menu-icon name="senha" />
+      <span class="rotulo">Trocar senha</span>
+    </a>
+    <button type="button" class="item sair" title="Sair" (click)="logout()">
+      <app-menu-icon name="sair" />
+      <span class="rotulo">Sair</span>
+    </button>
+  </div>
+</nav>
+
+<main>
+  @if (notice()) {
+    <p class="aviso" role="alert">{{ notice() }}</p>
+  }
+  <router-outlet />
+</main>

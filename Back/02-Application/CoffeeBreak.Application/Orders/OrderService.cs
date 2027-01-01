@@ -11,12 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace CoffeeBreak.Application.Orders;
 
+public record OrderPdf(string FileName, byte[] Content);
+
 /// <summary>
 /// Pedidos não seguem a cadeia de CRUD: cada operação tem a própria regra de autorização. A autorização não é cacheada.
 /// </summary>
 public class OrderService(
     IOrdersRepository orders, ICoffeeBreakAccess access, Authorizer authorizer, DataCache cache,
-    IEmailSender email, CoffeeBreakSettings settings, ILogger<OrderService> logger)
+    IEmailSender email, CoffeeBreakSettings settings, TimeProvider time, ILogger<OrderService> logger)
 {
     private const string OwnOrder = "Você não pode aprovar ou rejeitar um pedido que criou.";
     private const string Expired = "Cancelado automaticamente: faltavam menos de 24 horas para o evento "
@@ -29,8 +31,10 @@ public class OrderService(
         var permission = await Require(userId, SecurityActionIds.List, cancellationToken);
         var query = new ListQuery(request.Page, request.PageSize, request.Search)
         { Sort = request.Sort, Descending = request.Descending, Scope = permission.ToFilter() };
-        return await orders.GetAll(query, request, await IsManager(userId, permission.IsAdministrator, cancellationToken),
-            cancellationToken);
+        var manager = await IsManager(userId, permission.IsAdministrator, cancellationToken);
+        var page = await orders.GetAll(query, request, manager, cancellationToken);
+        await FillListActions(page.Items, userId, manager, cancellationToken);
+        return page;
     }
 
     public async Task<OrderResponse> Get(Guid id, Guid userId, CancellationToken cancellationToken)
@@ -47,11 +51,28 @@ public class OrderService(
         return await orders.History(id, cancellationToken);
     }
 
+    /// <summary>PDF do pedido, para quem pode consultá-lo. O rascunho ainda pode mudar e não é emitido.</summary>
+    public async Task<OrderPdf> Pdf(Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        await EnsureReadable(id, userId, cancellationToken);
+        var order = await orders.Get(id, cancellationToken) ?? throw NotFound();
+        if (order.Status == OrderStatus.Draft)
+            throw new BusinessException("Envie o pedido para aprovação antes de gerar o PDF.");
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+        var history = await orders.History(id, cancellationToken);
+        foreach (var entry in history)
+            entry.OccurredAt = Local(entry.OccurredAt);
+        var content = OrderPdfDocument.Render(order, history, Local(order.CreatedAt), Local(time.GetUtcNow().UtcDateTime));
+        return new OrderPdf($"{order.Number}.pdf", content);
+    }
+
     // ---------- Rascunho ----------
 
     public async Task<Guid> Create(OrderRequest request, Guid userId, CancellationToken cancellationToken)
     {
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
         await EnsurePlacement(permission, request.UnitId!.Value, request.TeamId, cancellationToken);
         return await cache.Write(() => orders.Create(request, userId, cancellationToken));
@@ -89,11 +110,11 @@ public class OrderService(
     public async Task<Guid> Clone(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         await EnsureReadable(id, userId, cancellationToken);
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
         var info = await orders.GetInfo(id, cancellationToken) ?? throw NotFound();
         await EnsurePlacement(permission, info.UnitId, null, cancellationToken);
-        return await cache.Write(() => orders.Clone(id, permission.ToFilter(), cancellationToken));
+        return await cache.Write(() => orders.Clone(id, PlacementFilter(permission.ToFilter()), cancellationToken));
     }
 
     // ---------- Transições ----------
@@ -196,15 +217,22 @@ public class OrderService(
 
     // ---------- Autorização ----------
 
-    private Task<Permission> Require(Guid userId, int action, CancellationToken cancellationToken, int minimumScope = ScopeIds.Own)
-        => authorizer.Require(userId, ResourceKeys.Orders, action, cancellationToken, minimumScope);
+    private Task<Permission> Require(Guid userId, int action, CancellationToken cancellationToken)
+        => authorizer.Require(userId, ResourceKeys.Orders, action, cancellationToken);
 
     private async Task<ScopeFilter> Placement(Guid userId, CancellationToken cancellationToken)
     {
-        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken, ScopeIds.Team);
+        var permission = await Require(userId, SecurityActionIds.Create, cancellationToken);
         await EnsureInternal(userId, cancellationToken);
-        return permission.ToFilter();
+        return PlacementFilter(permission.ToFilter());
     }
+
+    /// <summary>
+    /// Onde o pedido pode ser colocado. O escopo Próprio não aponta unidade nenhuma, por isso vale como Equipe:
+    /// quem tem o direito de criar cria (e clona) ao menos nas próprias equipes.
+    /// </summary>
+    private static ScopeFilter PlacementFilter(ScopeFilter filter)
+        => filter with { Scope = Math.Max(filter.Scope, ScopeIds.Team) };
 
     private async Task EnsureInternal(Guid userId, CancellationToken cancellationToken)
         => Authorizer.Ensure(!await access.IsSupplierUser(userId, cancellationToken));
@@ -229,9 +257,9 @@ public class OrderService(
     {
         if (permission.IsAdministrator)
             return;
-        Authorizer.Ensure(await access.UnitAllowed(permission.ToFilter(), unitId, cancellationToken));
+        Authorizer.Ensure(await access.UnitAllowed(PlacementFilter(permission.ToFilter()), unitId, cancellationToken));
         if (teamId is { } team)
-            Authorizer.Ensure(await orders.TeamAllowed(permission.ToFilter(), team, cancellationToken));
+            Authorizer.Ensure(await orders.TeamAllowed(PlacementFilter(permission.ToFilter()), team, cancellationToken));
     }
 
     /// <summary>O Administrador e o Facilities administram o módulo Coffee Break.</summary>
@@ -262,10 +290,10 @@ public class OrderService(
         if (rights == null)
             return actions;
 
-        async Task<bool> Can(int action, int minimum = ScopeIds.Own)
+        async Task<bool> Can(int action)
         {
             var scope = rights.ScopeFor(ResourceKeys.Orders, action);
-            return scope >= minimum && await orders.InScope(new ScopeFilter(userId, scope), info.Id, cancellationToken);
+            return scope >= ScopeIds.Own && await orders.InScope(new ScopeFilter(userId, scope), info.Id, cancellationToken);
         }
 
         var external = await access.IsSupplierUser(userId, cancellationToken);
@@ -283,15 +311,53 @@ public class OrderService(
             if (await OnBehalf(info, userId, cancellationToken))
                 actions.Add("onBehalf");
         }
-        var open = info.Status == OrderStatus.Draft || pending;
-        if (!external && await Can(SecurityActionIds.Read)
-            && ((open && (manager || info.CreatedById == userId)) || (info.Status == OrderStatus.Approved && manager)))
+        if (!external && await Can(SecurityActionIds.Read) && MayCancel(info.Status, info.CreatedById == userId, manager))
             actions.Add("cancel");
         if (info.Status == OrderStatus.Approved && info.EventDayReached && !external && await Can(SecurityActionIds.Receive))
             actions.Add("receive");
-        if (!external && rights.ScopeFor(ResourceKeys.Orders, SecurityActionIds.Create) >= ScopeIds.Team)
+        // Clonar cria um pedido na unidade da origem: o botão só aparece se ela estiver ao alcance.
+        var create = rights.ScopeFor(ResourceKeys.Orders, SecurityActionIds.Create);
+        if (!external && create >= ScopeIds.Own && (rights.IsAdministrator
+            || await access.UnitAllowed(PlacementFilter(new ScopeFilter(userId, create)), info.UnitId, cancellationToken)))
             actions.Add("clone");
         return actions;
+    }
+
+    private static bool MayCancel(OrderStatus status, bool isCreator, bool isManager)
+        => status is OrderStatus.Draft or OrderStatus.PendingCECOApproval or OrderStatus.PendingSupplierApproval
+            ? isManager || isCreator
+            : status == OrderStatus.Approved && isManager;
+
+    /// <summary>
+    /// As ações da listagem, com as mesmas regras de <see cref="AllowedActions"/>, mas com o alcance consultado
+    /// uma vez para a página inteira.
+    /// </summary>
+    private async Task FillListActions(IEnumerable<OrderShort> items, Guid userId, bool isManager,
+        CancellationToken cancellationToken)
+    {
+        var rights = await authorizer.Repository.GetAccess(userId, cancellationToken);
+        if (rights == null || await access.IsSupplierUser(userId, cancellationToken))
+            return;
+        var list = items.ToList();
+        var ids = list.Select(x => x.Id).ToList();
+
+        async Task<HashSet<Guid>> Reachable(int action)
+        {
+            var scope = rights.ScopeFor(ResourceKeys.Orders, action);
+            return scope >= ScopeIds.Own
+                ? [.. await orders.IdsInScope(new ScopeFilter(userId, scope), ids, cancellationToken)]
+                : [];
+        }
+
+        var updatable = await Reachable(SecurityActionIds.Update);
+        var readable = await Reachable(SecurityActionIds.Read);
+        foreach (var order in list)
+        {
+            if (order.Status == OrderStatus.Draft && updatable.Contains(order.Id))
+                order.AllowedActions.AddRange(["edit", "submit"]);
+            if (readable.Contains(order.Id) && MayCancel(order.Status, order.CreatedById == userId, isManager))
+                order.AllowedActions.Add("cancel");
+        }
     }
 
     // ---------- E-mail ----------

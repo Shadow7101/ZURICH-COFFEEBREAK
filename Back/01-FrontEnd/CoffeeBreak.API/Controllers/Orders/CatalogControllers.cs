@@ -1,5 +1,6 @@
 using CoffeeBreak.API.Controllers.Generic;
 using CoffeeBreak.API.Security;
+using CoffeeBreak.Application.Orders;
 using CoffeeBreak.Domain.Interfaces.Repositories.CoffeeBreak;
 using CoffeeBreak.Domain.Interfaces.Services.Generic;
 using CoffeeBreak.Domain.Model.DTO.CoffeeBreak;
@@ -65,9 +66,22 @@ public class EventLocationsController(IGenericService<EventLocationRequest, Even
 }
 
 [Route("api/products")]
-public class ProductsController(IGenericService<ProductRequest, ProductResponse, ProductShort, Guid> service)
+public class ProductsController(IGenericService<ProductRequest, ProductResponse, ProductShort, Guid> service,
+    ProductOptionsService options)
     : FilteredController<ProductRequest, ProductResponse, ProductShort, Guid>(service)
 {
+    [HttpGet("options/suppliers")]
+    public Task<IReadOnlyList<OrderOption>> Suppliers(CancellationToken cancellationToken)
+        => options.Suppliers(CurrentUserId, cancellationToken);
+
+    [HttpGet("options/brands")]
+    public Task<IReadOnlyList<OrderOption>> Brands(CancellationToken cancellationToken)
+        => options.Brands(CurrentUserId, cancellationToken);
+
+    [HttpGet("options/categories")]
+    public Task<IReadOnlyList<OrderOption>> Categories(CancellationToken cancellationToken)
+        => options.Categories(CurrentUserId, cancellationToken);
+
     [HttpGet]
     public Task<PagedResult<ProductShort>> List([FromQuery] PageRequest paging, [FromQuery] Guid? supplierId,
         [FromQuery] Guid? categoryId, [FromQuery] Guid? brandId, CancellationToken cancellationToken)

@@ -1,4 +1,9 @@
-<h1>{{ roleId() ? 'Editar perfil' : 'Novo perfil' }}</h1>
+<div class="titulo">
+  <h1>{{ roleId() ? 'Editar perfil' : 'Novo perfil' }}</h1>
+  <div class="comandos">
+    <button type="button" (click)="cancelled.emit()">Voltar</button>
+  </div>
+</div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
@@ -38,7 +43,6 @@
         @for (chip of linked(); track chip.id) {
           <app-chip
             [label]="chip.name"
-
             [color]="chip.color"
             [removable]="true"
             removeLabel="Retirar o chip"
@@ -54,7 +58,6 @@
           @for (chip of available(); track chip.id) {
             <app-chip
               [label]="chip.name"
-
               [color]="chip.color"
               [selectable]="true"
               (toggled)="link(chip)"
@@ -82,5 +85,7 @@
     </div>
   </form>
 } @else {
-  <button type="button" (click)="cancelled.emit()">Voltar</button>
+  @if (!notice()) {
+    <app-form-skeleton fields="3" />
+  }
 }

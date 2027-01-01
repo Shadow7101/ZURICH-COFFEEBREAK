@@ -1,4 +1,9 @@
-<h1>{{ countryId() ? 'Editar país' : 'Novo país' }}</h1>
+<div class="titulo">
+  <h1>{{ countryId() ? 'Editar país' : 'Novo país' }}</h1>
+  <div class="comandos">
+    <button type="button" (click)="cancelled.emit()">Voltar</button>
+  </div>
+</div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
@@ -41,5 +46,7 @@
     </div>
   </form>
 } @else {
-  <button type="button" (click)="cancelled.emit()">Voltar</button>
+  @if (!notice()) {
+    <app-form-skeleton fields="3" />
+  }
 }

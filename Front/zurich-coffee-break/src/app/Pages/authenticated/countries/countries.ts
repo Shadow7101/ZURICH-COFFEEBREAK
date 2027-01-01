@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { CountryForm } from './country-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
+import { TableSkeleton } from '../skeleton/skeleton';
 
 const READ = 2;
 const CREATE = 3;
@@ -17,7 +18,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, CountryForm],
+  imports: [ConfirmDialog, CountryForm, TableSkeleton],
   selector: 'app-countries',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './countries.html',

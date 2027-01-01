@@ -1,8 +1,15 @@
-@if (nested()) {
-  <h2>{{ heading() }}</h2>
-} @else {
-  <h1>{{ heading() }}</h1>
-}
+<div class="titulo">
+  @if (nested()) {
+    <h2>{{ heading() }}</h2>
+  } @else {
+    <h1>{{ heading() }}</h1>
+  }
+  @if (backOnTitle()) {
+    <div class="comandos">
+      <button type="button" (click)="cancelled.emit()">Voltar</button>
+    </div>
+  }
+</div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
@@ -91,5 +98,7 @@
     <app-supplier-links [supplierId]="recordId()" />
   }
 } @else {
-  <button type="button" (click)="cancelled.emit()">Voltar</button>
+  @if (!notice()) {
+    <app-form-skeleton [fields]="config().fields.length" />
+  }
 }

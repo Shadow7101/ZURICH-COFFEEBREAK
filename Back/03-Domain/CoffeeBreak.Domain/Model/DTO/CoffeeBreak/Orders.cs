@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using CoffeeBreak.Domain.Model.DTO.Common;
 using CoffeeBreak.Domain.Model.Entities.CoffeeBreak;
 
@@ -45,7 +46,7 @@ public class OrderCommand
 
 public class OrderReasonCommand : OrderCommand
 {
-    [StringLength(2000)]
+    [StringLength(255)]
     public string? Reason { get; set; }
 }
 
@@ -71,9 +72,18 @@ public class OrderShort
     public string UnitName { get; set; } = string.Empty;
     public string? TeamName { get; set; }
     public string? SupplierName { get; set; }
+    public int ItemCount { get; set; }
     public decimal TotalAmount { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    /// <summary>A criação, no rascunho; depois, o envio. O cancelado sem envio mantém a criação.</summary>
+    public DateTime RequestedAt { get; set; }
+    /// <summary>Exigida pelas ações feitas direto na listagem.</summary>
+    public byte[] Version { get; set; } = [];
+    [JsonIgnore]
+    public Guid CreatedById { get; set; }
+    /// <summary>Só <c>edit</c>, <c>submit</c> e <c>cancel</c>: o restante é decidido dentro do pedido.</summary>
+    public List<string> AllowedActions { get; set; } = [];
 }
 
 public class OrderItemResponse

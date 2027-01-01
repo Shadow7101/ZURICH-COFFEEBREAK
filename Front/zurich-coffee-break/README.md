@@ -31,11 +31,14 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `split-button` | **Salvar** com **Salvar e fechar** no menu |
 | `menu-button` | Menu de ações (o **Mais** do pedido) |
 | `confirm-dialog` | Confirmações |
-| `reason-dialog` | Justificativa obrigatória ou observação opcional |
+| `reason-dialog` | Justificativa obrigatória ou texto opcional (aprovação e recebimento), com contador de caracteres |
+| `shell` | Menu lateral (com a conta no rodapé), que recolhe para só ícones; os ícones ficam em `shell/menu-icon.ts` |
+| `Services/theme.ts` | Tema claro ou escuro |
 | `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
 | `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |
 | `catalog/decimal-field` | Valor decimal com vírgula |
 | `orders/masked-field` | Data e hora com máscara |
+| `orders/order-steps` | Etapas do fluxo na tela do pedido |
 | `Services/snackbar.ts` | Confirmação de ação concluída |
 
 ## Regras para telas novas
@@ -43,6 +46,7 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 - Chame a API por URL relativa (`/api/...`): o token CSRF só é enviado assim.
 - Os guards organizam a navegação; quem protege os dados é a API.
 - Cadastro novo e edição têm endereço próprio; modal só para confirmação, justificativa e itens do pedido.
+- Todo formulário tem **Voltar** à direita do título.
 - Toda tela com **Salvar** tem **Salvar e fechar**; toda listagem tem **Atualizar**.
 - Sucesso vai para o Snackbar; erro fica na tela, em `.aviso`.
 - Botões que dependem de permissão seguem o que a API informa.

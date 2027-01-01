@@ -6,10 +6,11 @@ import { RoleTag, RoleTags, TAG_COLORS, TagColor } from '../../../Services/role-
 import { Snackbar } from '../../../Services/snackbar';
 import { Chip } from '../chip/chip';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { Skeleton } from '../skeleton/skeleton';
 
 /** Filtro da listagem de perfis por chip, com o cadastro, a troca de cor e a exclusão de chips. */
 @Component({
-  imports: [Chip, ConfirmDialog],
+  imports: [Chip, ConfirmDialog, Skeleton],
   selector: 'app-chip-bar',
   styleUrls: ['../list.css', './chip-bar.css'],
   templateUrl: './chip-bar.html',
@@ -31,6 +32,7 @@ export class ChipBar implements OnInit {
 
   protected readonly colors = TAG_COLORS;
   protected readonly items = signal<RoleTag[]>([]);
+  protected readonly loaded = signal(false);
   protected readonly managing = signal(false);
   protected readonly pending = signal(false);
   protected readonly confirming = signal<RoleTag | null>(null);
@@ -42,8 +44,14 @@ export class ChipBar implements OnInit {
 
   load(): void {
     this.tags.list().subscribe({
-      next: (items) => this.items.set(items),
-      error: (error: HttpErrorResponse) => this.notice.set(errorMessage(error)),
+      next: (items) => {
+        this.items.set(items);
+        this.loaded.set(true);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.notice.set(errorMessage(error));
+        this.loaded.set(true);
+      },
     });
   }
 

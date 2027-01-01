@@ -36,6 +36,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -55,27 +56,18 @@
               </th>
             }
             <th>Ícone</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (module of page.items; track module.id) {
             <tr>
-              <td>{{ module.displayOrder }}</td>
-              <td>
-                {{ module.name }}
-                @if (isSystem(module)) {
-                  <span class="selo">Sistema</span>
-                }
-              </td>
-              <td>{{ module.icon }}</td>
               <td class="acoes">
                 @if (canEdit() && changeable(module)) {
-                  <button type="button" class="editar" (click)="open(module.id)">Editar</button>
+                  <button type="button" title="Editar" class="editar" (click)="open(module.id)">Editar</button>
                 }
                 @if (canDelete() && changeable(module)) {
                   <button
-                    type="button"
+                    type="button" title="Excluir"
                     class="excluir"
                     [disabled]="pending() === module.id"
                     (click)="ask(module)"
@@ -84,6 +76,14 @@
                   </button>
                 }
               </td>
+              <td>{{ module.displayOrder }}</td>
+              <td>
+                {{ module.name }}
+                @if (isSystem(module)) {
+                  <span class="selo">Sistema</span>
+                }
+              </td>
+              <td>{{ module.icon }}</td>
             </tr>
           } @empty {
             <tr>
@@ -105,7 +105,7 @@
       </button>
     </div>
   } @else if (loading()) {
-    <p class="suave">Carregando…</p>
+    <app-table-skeleton columns="4" />
   }
 }
 

@@ -131,9 +131,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
 {
     public void Configure(EntityTypeBuilder<OrderItem> builder)
     {
-        builder.ToTable("OrderItems");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("OrderItemId");
+        EntityConfiguration.Configure(builder, "OrderItems");
         builder.Property(x => x.UnitPrice).HasPrecision(18, 2);
         builder.Property(x => x.TotalPrice).HasPrecision(18, 2);
         builder.Property(x => x.ProductName).HasMaxLength(150);

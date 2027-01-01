@@ -27,6 +27,14 @@ public class OrdersController(OrderService orders) : ControllerBase
     public Task<IReadOnlyList<OrderHistoryItem>> History(Guid id, CancellationToken cancellationToken)
         => orders.History(id, UserId, cancellationToken);
 
+    [HttpGet("{id:guid}/pdf")]
+    [Produces("application/pdf", "application/problem+json")]
+    public async Task<FileContentResult> Pdf(Guid id, CancellationToken cancellationToken)
+    {
+        var pdf = await orders.Pdf(id, UserId, cancellationToken);
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create(OrderRequest request, CancellationToken cancellationToken)
         => Created(await orders.Create(request, UserId, cancellationToken));

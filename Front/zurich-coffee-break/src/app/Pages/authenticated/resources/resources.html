@@ -52,6 +52,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -70,12 +71,28 @@
                 </button>
               </th>
             }
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (resource of page.items; track resource.id) {
             <tr>
+              <td class="acoes">
+                @if (editable(resource)) {
+                  <button type="button" title="Editar" class="editar" (click)="open(resource.id)">Editar</button>
+                }
+                @if (canDelete()) {
+                  <!-- A API não exclui recurso do sistema, nem para o Administrador. -->
+                  <button
+                    type="button"
+                    class="excluir"
+                    [disabled]="resource.isSystem || pending() === resource.id"
+                    [title]="resource.isSystem ? 'Recursos do sistema não podem ser excluídos' : 'Excluir'"
+                    (click)="ask(resource)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
               <td>{{ resource.moduleName }}</td>
               <td>
                 {{ resource.name }}
@@ -84,23 +101,6 @@
                 }
               </td>
               <td>{{ resource.url }}</td>
-              <td class="acoes">
-                @if (editable(resource)) {
-                  <button type="button" class="editar" (click)="open(resource.id)">Editar</button>
-                }
-                @if (canDelete()) {
-                  <!-- A API não exclui recurso do sistema, nem para o Administrador. -->
-                  <button
-                    type="button"
-                    class="excluir"
-                    [disabled]="resource.isSystem || pending() === resource.id"
-                    [title]="resource.isSystem ? 'Recursos do sistema não podem ser excluídos' : ''"
-                    (click)="ask(resource)"
-                  >
-                    Excluir
-                  </button>
-                }
-              </td>
             </tr>
           } @empty {
             <tr>
@@ -122,7 +122,7 @@
       </button>
     </div>
   } @else if (loading()) {
-    <p class="suave">Carregando…</p>
+    <app-table-skeleton columns="4" />
   }
 }
 
