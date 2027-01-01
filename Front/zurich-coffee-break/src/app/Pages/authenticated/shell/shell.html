@@ -18,9 +18,24 @@
   <button type="button" class="sair" (click)="logout()">Sair</button>
 </header>
 
-<div class="corpo">
-  <nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
-    <a routerLink="/home" routerLinkActive="ativo" (click)="closeOnNarrow()">Início</a>
+<nav id="menu" aria-label="Menu principal" [class.aberto]="menuOpen()">
+  <a class="logo" routerLink="/home" title="Zurich Coffee Break" (click)="closeOnNarrow()">
+    <span class="selo"><app-menu-icon name="logo" /></span>
+    <span class="rotulo">Zurich Coffee Break</span>
+  </a>
+
+  <div class="itens">
+    <h2>Menu</h2>
+    <a
+      class="item"
+      routerLink="/home"
+      routerLinkActive="ativo"
+      title="Início"
+      (click)="closeOnNarrow()"
+    >
+      <app-menu-icon name="/home" />
+      <span class="rotulo">Início</span>
+    </a>
     @if (!access.data() && !access.failed()) {
       <div class="carregando" role="status" aria-label="Carregando o menu">
         @for (width of ['50%', '80%', '70%', '85%', '65%']; track $index) {
@@ -29,24 +44,51 @@
       </div>
     }
     @for (module of modules(); track module.name) {
-      <h2>{{ module.name }}</h2>
-      @for (item of module.items; track item.id) {
-        <a
-          [routerLink]="item.url"
-          routerLinkActive="ativo"
-          [class.filho]="item.parentId"
-          (click)="closeOnNarrow()"
-        >
-          {{ item.resource }}
-        </a>
+      <button
+        type="button"
+        class="item modulo"
+        [class.ativo]="currentModule() === module.name"
+        [attr.aria-expanded]="menuOpen() && openModule() === module.name"
+        [title]="module.name"
+        (click)="toggleModule(module.name)"
+      >
+        <app-menu-icon [name]="module.name" />
+        <span class="rotulo">{{ module.name }}</span>
+        <app-menu-icon class="seta" name="seta" />
+      </button>
+      @if (openModule() === module.name) {
+        <div class="submenu">
+          @for (item of module.items; track item.id) {
+            <a
+              class="item"
+              [routerLink]="item.url"
+              routerLinkActive="ativo"
+              [class.filho]="item.parentId"
+              (click)="closeOnNarrow()"
+            >
+              <app-menu-icon [name]="item.url" />
+              <span class="rotulo">{{ item.resource }}</span>
+            </a>
+          }
+        </div>
       }
     }
-  </nav>
+  </div>
 
-  <main>
-    @if (notice()) {
-      <p class="aviso" role="alert">{{ notice() }}</p>
-    }
-    <router-outlet />
-  </main>
-</div>
+  <button
+    type="button"
+    class="item recolher"
+    [title]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <app-menu-icon name="recolher" />
+    <span class="rotulo">{{ menuOpen() ? 'Recolher' : 'Expandir' }}</span>
+  </button>
+</nav>
+
+<main>
+  @if (notice()) {
+    <p class="aviso" role="alert">{{ notice() }}</p>
+  }
+  <router-outlet />
+</main>
