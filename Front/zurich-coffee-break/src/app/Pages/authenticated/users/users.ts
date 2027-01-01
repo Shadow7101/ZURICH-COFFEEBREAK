@@ -22,6 +22,7 @@ import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
+import { PageIcon } from '../page-icon';
 
 const READ = 2;
 const CREATE = 3;
@@ -40,7 +41,7 @@ interface Confirmation {
 }
 
 @Component({
-  imports: [Initials, ConfirmDialog, UserForm, TableSkeleton],
+  imports: [PageIcon, Initials, ConfirmDialog, UserForm, TableSkeleton],
   selector: 'app-users',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './users.html',

@@ -10,6 +10,7 @@ import { Users } from '../../../Services/users';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
 import { FormSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 interface Manager {
   id: string;
@@ -18,7 +19,7 @@ interface Manager {
 
 /** Cadastro e alteração. Os limites acompanham os do UnitRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
+  imports: [PageIcon, ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-unit-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './unit-form.html',

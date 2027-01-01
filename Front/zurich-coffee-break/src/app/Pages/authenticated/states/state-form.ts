@@ -8,12 +8,13 @@ import { States } from '../../../Services/states';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
 import { FormSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 type Field = 'id' | 'name' | 'code' | 'countryId';
 
 /** Cadastro e alteração. Os limites acompanham os do StateRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
+  imports: [PageIcon, ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-state-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './state-form.html',

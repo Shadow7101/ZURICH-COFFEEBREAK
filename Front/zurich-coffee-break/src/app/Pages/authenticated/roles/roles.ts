@@ -15,6 +15,7 @@ import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
+import { PageIcon } from '../page-icon';
 
 const READ = 2;
 const CREATE = 3;
@@ -22,7 +23,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [Initials, Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm, TableSkeleton],
+  imports: [PageIcon, Initials, Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm, TableSkeleton],
   selector: 'app-roles',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './roles.html',

@@ -17,7 +17,7 @@ const ICONS: Record<string, string> = {
   Segurança: 'M12 3l8 3v5c0 5-3.5 8.5-8 10-4.500-1.500-8-5-8-10V6z',
   Localidades: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
 
-  '/orders': 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  '/orders': 'M3 7h18v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V6a4 4 0 0 1 8 0v1',
   '/products': 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
   '/suppliers': 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5',
   '/event-locations':
@@ -44,7 +44,7 @@ const FALLBACK = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6';
 @Component({
   selector: 'app-menu-icon',
   template: `
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <svg viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()" aria-hidden="true">
       <path [attr.d]="path()" />
     </svg>
   `,
@@ -65,6 +65,7 @@ const FALLBACK = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6';
 })
 export class MenuIcon {
   readonly name = input.required<string>();
+  readonly size = input(20);
 
   protected readonly path = computed(() => ICONS[this.name()] ?? FALLBACK);
 }

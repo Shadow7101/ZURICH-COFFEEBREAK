@@ -12,6 +12,7 @@ import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
+import { PageIcon } from '../page-icon';
 
 const READ = 2;
 const CREATE = 3;
@@ -19,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [Initials, ConfirmDialog, UnitForm, TableSkeleton],
+  imports: [PageIcon, Initials, ConfirmDialog, UnitForm, TableSkeleton],
   selector: 'app-units',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './units.html',

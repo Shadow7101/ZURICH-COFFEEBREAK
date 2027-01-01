@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>{{ resourceId() ? 'Editar recurso' : 'Novo recurso' }}</h1>
+  <h1><app-page-icon />{{ resourceId() ? 'Editar recurso' : 'Novo recurso' }}</h1>
   <div class="comandos">
     <button type="button" (click)="cancelled.emit()">Voltar</button>
   </div>

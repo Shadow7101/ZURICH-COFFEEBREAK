@@ -1116,10 +1116,11 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 
 ### 15.1 Comportamentos comuns
 
-- **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, o botão **Tema claro/Tema escuro**, **Trocar senha** e **Sair**. Sem escolha, o tema segue o do sistema; a escolha fica guardada no navegador e vale também nas telas de login. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
+- **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, com um avatar das iniciais (só o avatar, com o menu recolhido), o botão **Tema claro/Tema escuro**, **Trocar senha** e **Sair**. Sem escolha, o tema segue o do sistema; a escolha fica guardada no navegador e vale também nas telas de login. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
 - **Endereço próprio.** `/x` é a listagem, `/x/new` o cadastro novo e `/x/:id` a edição. Vale para os pedidos (`/orders/:id` é o link dos e-mails). Exceção: os produtos dentro do fornecedor não mudam o endereço.
 - **Listagens.** As ações da linha ficam na primeira coluna, como ícones, com o nome ao passar o mouse. As situações aparecem como etiquetas com um ponto colorido, e os nomes de pessoas com as iniciais. Em tela estreita, cada linha vira um cartão (menos os itens do pedido e a grade de privilégios).
 - **Cores.** Os temas claro e escuro usam uma paleta só, definida em `src/styles.css`; o visual das tabelas, em `src/tabela.css`, é adaptado do Data Table do PowerApps UI (licença MIT).
+- O título de cada tela tem à esquerda o mesmo ícone do menu.
 - Todo formulário tem **Voltar** à direita do título. No fornecedor com abas, o topo já tem **Voltar para fornecedores**.
 - **Salvar** mantém na tela; **Salvar e fechar**, no menu ao lado (▼), volta à listagem.
 - Confirmações de sucesso aparecem em um **Snackbar** no canto superior direito, por 4 segundos; erros ficam na tela.

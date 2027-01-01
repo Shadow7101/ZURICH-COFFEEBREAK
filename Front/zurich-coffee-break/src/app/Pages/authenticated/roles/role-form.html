@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>{{ roleId() ? 'Editar perfil' : 'Novo perfil' }}</h1>
+  <h1><app-page-icon />{{ roleId() ? 'Editar perfil' : 'Novo perfil' }}</h1>
   <div class="comandos">
     <button type="button" (click)="cancelled.emit()">Voltar</button>
   </div>

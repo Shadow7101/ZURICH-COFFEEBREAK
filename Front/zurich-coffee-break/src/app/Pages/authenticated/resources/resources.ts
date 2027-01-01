@@ -12,6 +12,7 @@ import { ResourceForm } from './resource-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 const READ = 2;
 const CREATE = 3;
@@ -19,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, ResourceForm, TableSkeleton],
+  imports: [PageIcon, ConfirmDialog, ResourceForm, TableSkeleton],
   selector: 'app-resources',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './resources.html',

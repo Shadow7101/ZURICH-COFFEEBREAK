@@ -4,7 +4,7 @@
   }
 } @else {
   <div class="titulo">
-    <h1>Pedidos</h1>
+    <h1><app-page-icon />Pedidos</h1>
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
       @if (canCreate()) {

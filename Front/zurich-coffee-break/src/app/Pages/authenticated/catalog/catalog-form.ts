@@ -11,10 +11,11 @@ import { MaskedField } from '../orders/masked-field';
 import { SplitButton } from '../split-button/split-button';
 import { SupplierLinks } from './supplier-links';
 import { FormSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 /** Cadastro e alteração. Os limites acompanham os dos Request da API. */
 @Component({
-  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton, FormSkeleton],
+  imports: [PageIcon, ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton, FormSkeleton],
   selector: 'app-catalog-form',
   styleUrls: ['../content.css', '../form.css'],
   // Excluir fica afastado dos botões de salvar.

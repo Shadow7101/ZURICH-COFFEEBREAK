@@ -49,6 +49,7 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 - Chame a API por URL relativa (`/api/...`): o token CSRF só é enviado assim.
 - Os guards organizam a navegação; quem protege os dados é a API.
 - Cadastro novo e edição têm endereço próprio; modal só para confirmação, justificativa e itens do pedido.
+- Todo título de tela começa com `<app-page-icon />`, o ícone do menu.
 - Todo formulário tem **Voltar** à direita do título.
 - Nas tabelas, as ações vão na primeira coluna: cada botão em `.acoes` precisa do texto, de `title` e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`, `enviar`, `cancelar`).
 - Use as variáveis de cor em vez de cores soltas; cartões têm borda, sem sombra.

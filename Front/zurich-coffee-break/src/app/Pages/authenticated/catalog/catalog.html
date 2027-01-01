@@ -51,7 +51,7 @@
     @if (embedded()) {
       <h2>{{ config.title }}</h2>
     } @else {
-      <h1>{{ config.title }}</h1>
+      <h1><app-page-icon />{{ config.title }}</h1>
     }
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>

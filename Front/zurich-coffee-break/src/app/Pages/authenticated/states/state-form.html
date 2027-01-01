@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>{{ stateId() ? 'Editar estado' : 'Novo estado' }}</h1>
+  <h1><app-page-icon />{{ stateId() ? 'Editar estado' : 'Novo estado' }}</h1>
   <div class="comandos">
     <button type="button" (click)="cancelled.emit()">Voltar</button>
   </div>

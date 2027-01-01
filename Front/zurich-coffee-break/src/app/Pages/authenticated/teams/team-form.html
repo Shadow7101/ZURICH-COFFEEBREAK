@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>{{ teamId() ? 'Editar equipe' : 'Nova equipe' }}</h1>
+  <h1><app-page-icon />{{ teamId() ? 'Editar equipe' : 'Nova equipe' }}</h1>
   <div class="comandos">
     <button type="button" (click)="cancelled.emit()">Voltar</button>
   </div>

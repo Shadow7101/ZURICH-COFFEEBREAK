@@ -33,3 +33,10 @@ body {
   font-size: 0.875rem;
   line-height: 1.5;
 }
+
+/* Título de tela com o ícone do menu ao lado. */
+h1:has(> app-page-icon) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}

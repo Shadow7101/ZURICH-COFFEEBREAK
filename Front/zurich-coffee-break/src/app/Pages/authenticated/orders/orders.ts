@@ -20,6 +20,7 @@ import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { OrderForm } from './order-form';
 import { recordUrl } from '../record-url';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 const CREATE = 3;
 
@@ -28,7 +29,7 @@ const CREATE = 3;
  * novo e `/orders/:id` um pedido (também é o link dos e-mails).
  */
 @Component({
-  imports: [ConfirmDialog, DatePipe, OrderForm, ReasonDialog, TableSkeleton],
+  imports: [PageIcon, ConfirmDialog, DatePipe, OrderForm, ReasonDialog, TableSkeleton],
   selector: 'app-orders',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './orders.html',
