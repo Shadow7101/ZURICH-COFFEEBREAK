@@ -22,6 +22,7 @@ import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { SplitButton } from '../split-button/split-button';
 import { ItemChoice, ItemDialog } from './item-dialog';
 import { MaskedField } from './masked-field';
+import { OrderSteps } from './order-steps';
 import { Snackbar } from '../../../Services/snackbar';
 import { FormSkeleton, Skeleton, TableSkeleton } from '../skeleton/skeleton';
 
@@ -38,6 +39,7 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 
     MaskedField,
     SplitButton,
     MenuButton,
+    OrderSteps,
     FormSkeleton,
     Skeleton,
     TableSkeleton,

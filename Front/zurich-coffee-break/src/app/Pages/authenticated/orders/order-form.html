@@ -75,6 +75,10 @@
 </ng-template>
 
 @if (ready()) {
+  @if (order(); as current) {
+    <app-order-steps [status]="current.status" [history]="history()" />
+  }
+
   @if (order()?.issues?.length) {
     <ul class="aviso" aria-label="Problemas a corrigir">
       @for (issue of order()!.issues; track issue) {
