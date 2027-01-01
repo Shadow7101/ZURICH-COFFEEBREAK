@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101181703_HistoricoDoUsuario";
+    public override string LastMigrationId => "20270101212840_NeutralizarContasDoSeed";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3462,50 +3462,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         LastLoginAt = new DateTime(2026, 12, 26, 8, 16, 48, 116, DateTimeKind.Unspecified).AddTicks(3995),
                         LastName = "do Sistema",
                         MustChangePassword = false,
-                        PasswordHash = "PBKDF2$600000$V5e/cupS8MrRB2Kd+wWlbQ==$3e7HrKqJxKlpbYdi4WJko3fhCPYa02PyZtKtm2z5238=",
+                        PasswordHash = "",
                         Position = "Administrador do Sistema",
                         RowVersion = new byte[0],
                         SecurityStamp = new Guid("285a92fc-7f2d-4d5d-b1ce-2623d544fafd"),
                         UpdatedAt = new DateTime(2026, 12, 26, 1, 43, 44, 383, DateTimeKind.Unspecified).AddTicks(1959),
-                        UpdatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
-                        Id = new Guid("8fefd910-01b1-41bd-81a9-05f6396eb167"),
-                        CreatedAt = new DateTime(2026, 12, 26, 3, 0, 48, 573, DateTimeKind.Unspecified).AddTicks(5411),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        Email = "sergio.meirelhes@br.zurich.com",
-                        FailedLoginAttempts = 0,
-                        FirstName = "Sergio",
-                        IsActive = true,
-                        IsDeleted = false,
-                        LastLoginAt = new DateTime(2026, 12, 26, 3, 32, 48, 726, DateTimeKind.Unspecified).AddTicks(2552),
-                        LastName = "Meirelhes",
-                        MustChangePassword = false,
-                        PasswordHash = "PBKDF2$600000$Uz5Q/glrkhLFeGgxrTDu0Q==$tem6j4fNS3G9xtH0iieC1US11QYloikJgkO/n6p2fz4=",
-                        Position = "Estivador",
-                        RowVersion = new byte[0],
-                        SecurityStamp = new Guid("525089b1-1fbb-4a6a-9933-8f97fd329525"),
-                        UpdatedAt = new DateTime(2026, 12, 26, 3, 33, 42, 134, DateTimeKind.Unspecified).AddTicks(2354),
-                        UpdatedById = new Guid("8fefd910-01b1-41bd-81a9-05f6396eb167")
-                    },
-                    new
-                    {
-                        Id = new Guid("a09cd386-df7d-41df-8641-d4eea3f7ef3a"),
-                        CreatedAt = new DateTime(2026, 12, 26, 2, 1, 15, 978, DateTimeKind.Unspecified).AddTicks(5021),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
-                        Email = "jose.silva@br.zurich.com",
-                        FailedLoginAttempts = 0,
-                        FirstName = "José",
-                        IsActive = true,
-                        IsDeleted = false,
-                        LastName = "Silva Cardoso",
-                        MustChangePassword = true,
-                        PasswordHash = "PBKDF2$600000$/Hy5dIfMkPl3lZ/vo7sjGA==$FqpdDHO/jhAqRJzLM9JkRrKutD6k6+QrQQycryIwvyU=",
-                        Position = "Corretor de seguros",
-                        RowVersion = new byte[0],
-                        SecurityStamp = new Guid("283a9392-1123-4dd7-9679-5772062ccabf"),
-                        UpdatedAt = new DateTime(2026, 12, 26, 2, 58, 52, 112, DateTimeKind.Unspecified).AddTicks(9532),
                         UpdatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
             });
@@ -3535,23 +3496,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasData(
                     new
                     {
-                        UserId = new Guid("8fefd910-01b1-41bd-81a9-05f6396eb167"),
-                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
-                        CreatedAt = new DateTime(2026, 12, 26, 3, 0, 49, 90, DateTimeKind.Unspecified).AddTicks(8241),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
                         UserId = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
                         RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a01"),
                         CreatedAt = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
-                        UserId = new Guid("a09cd386-df7d-41df-8641-d4eea3f7ef3a"),
-                        RoleId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1a02"),
-                        CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 176, DateTimeKind.Unspecified).AddTicks(1552),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
             });
@@ -3581,30 +3528,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasData(
                     new
                     {
-                        UserId = new Guid("8fefd910-01b1-41bd-81a9-05f6396eb167"),
-                        TeamId = new Guid("ae60951e-d8c1-4192-a9a2-f2e5bc4279b7"),
-                        CreatedAt = new DateTime(2026, 12, 26, 3, 0, 49, 432, DateTimeKind.Unspecified).AddTicks(3192),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
                         UserId = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
                         TeamId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1c01"),
                         CreatedAt = new DateTime(2026, 12, 26, 1, 50, 44, 666, DateTimeKind.Unspecified).AddTicks(196),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
-                        UserId = new Guid("a09cd386-df7d-41df-8641-d4eea3f7ef3a"),
-                        TeamId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1c01"),
-                        CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 790, DateTimeKind.Unspecified).AddTicks(65),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
-                        UserId = new Guid("a09cd386-df7d-41df-8641-d4eea3f7ef3a"),
-                        TeamId = new Guid("ae60951e-d8c1-4192-a9a2-f2e5bc4279b7"),
-                        CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 922, DateTimeKind.Unspecified).AddTicks(8768),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
             });
@@ -3691,23 +3617,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasData(
                     new
                     {
-                        UserId = new Guid("8fefd910-01b1-41bd-81a9-05f6396eb167"),
-                        UnitId = new Guid("7af24cb9-25e1-4131-8d89-4184a752e6fd"),
-                        CreatedAt = new DateTime(2026, 12, 26, 3, 0, 49, 215, DateTimeKind.Unspecified).AddTicks(9391),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
                         UserId = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45"),
                         UnitId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1b01"),
                         CreatedAt = new DateTime(2026, 12, 26, 1, 50, 41, 20, DateTimeKind.Unspecified).AddTicks(3068),
-                        CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
-                    },
-                    new
-                    {
-                        UserId = new Guid("a09cd386-df7d-41df-8641-d4eea3f7ef3a"),
-                        UnitId = new Guid("7a1f0c52-3b9d-4e6a-8c41-2d5e9b7f1b01"),
-                        CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 590, DateTimeKind.Unspecified).AddTicks(755),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
             });

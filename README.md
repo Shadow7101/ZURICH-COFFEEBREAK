@@ -111,7 +111,7 @@ Abra `https://localhost:4200`. O certificado é autoassinado, e o navegador pede
 
 ### 4. Primeiro acesso
 
-O administrador é `admin@br.zurich.com`. Para definir a senha, use **recuperar senha** na tela de login. Sem SMTP configurado, o código aparece no console da API.
+O administrador é `admin@br.zurich.com` e **nasce sem senha**. Para defini-la, use **recuperar senha** na tela de login. Sem SMTP configurado, o código aparece no console da API.
 
 ### 5. Configurar o Coffee Break
 
@@ -150,7 +150,8 @@ Os testes de integração criam um banco temporário no LocalDB e o apagam no fi
 
 ## Antes de publicar em produção
 
-- As migrations criam contas e dados de teste (seed). Remova-os ou troque as senhas.
+- Nenhuma conta do seed tem senha. Defina a do administrador por **recuperar senha**: a caixa `admin@br.zurich.com` precisa existir e receber o código.
+- Não versione dumps do banco: eles levam senhas (hash), sessões e dados pessoais. O `.gitignore` recusa os `.sql` de `Scripts/` que não sejam `seed-*`.
 - As migrations também criam dois fornecedores de teste e seus produtos: inative-os ou exclua-os.
 - O PDF do pedido usa a fonte Consolas do Windows.
 - O cache é em memória: a aplicação supõe uma única instância.

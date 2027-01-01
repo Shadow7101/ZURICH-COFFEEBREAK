@@ -21,6 +21,10 @@ public class AuthService : IAuthService
     public const int ResetCodeMaxAttempts = 5;
     public static readonly TimeSpan ResetCodeLifetime = TimeSpan.FromMinutes(15);
 
+    // Limites por conta: o limite por IP não impede quem troca de endereço de pedir códigos novos para adivinhar um.
+    public const int ResetCodesPerHour = 3;
+    public const int ResetCodesPerDay = 10;
+
     private const string InvalidCredentials = "E-mail ou senha inválidos.";
     private const string InvalidSession = "Sessão inválida ou expirada. Faça login novamente.";
     private const string InvalidResetCode = "Código inválido ou expirado.";
@@ -107,6 +111,14 @@ public class AuthService : IAuthService
         var user = await _repository.FindByEmail(request.Email.Trim(), cancellationToken);
         if (user == null || !user.IsActive)
             return; // a resposta ao cliente é sempre a mesma
+
+        // Sem revogar nem enviar: o último código continua valendo.
+        if (await _repository.CountPasswordResets(user.Id, now.AddHours(-1), cancellationToken) >= ResetCodesPerHour
+            || await _repository.CountPasswordResets(user.Id, now.AddDays(-1), cancellationToken) >= ResetCodesPerDay)
+        {
+            _logger.LogWarning("Limite de códigos de recuperação atingido para {UserId}. IP {Ip}", user.Id, ipAddress);
+            return;
+        }
 
         await _repository.RevokeAll(user.Id, UserTokenType.PasswordReset, now, cancellationToken);
 
@@ -205,16 +217,24 @@ public class AuthService : IAuthService
         if (user == null || !user.IsActive)
             throw new BusinessException(InvalidResetCode);
 
-        var token = await _repository.FindActivePasswordReset(user.Id, now, cancellationToken)
-            ?? throw new BusinessException(InvalidResetCode);
+        // Só o código mais recente: esgotado ou vencido, um anterior não volta a valer.
+        var token = await _repository.FindLatestPasswordReset(user.Id, cancellationToken);
+        if (token == null || !token.IsActive(now))
+            throw new BusinessException(InvalidResetCode);
+
+        // A tentativa é reservada antes da conferência: requisições simultâneas não passam do limite.
+        if (!await _repository.TryReserveResetAttempt(token.Id, ResetCodeMaxAttempts, cancellationToken))
+            throw new BusinessException(InvalidResetCode);
 
         var informed = Encoding.ASCII.GetBytes(HashResetCode(user.Id, request.Code));
         if (!CryptographicOperations.FixedTimeEquals(informed, Encoding.ASCII.GetBytes(token.TokenHash)))
         {
-            await _repository.RegisterFailedReset(token.Id, ResetCodeMaxAttempts, now, cancellationToken);
+            await _repository.RevokeExhaustedReset(token.Id, ResetCodeMaxAttempts, now, cancellationToken);
             throw new BusinessException(InvalidResetCode);
         }
 
+        // Acertar não gasta tentativa: a tela confere o código antes de enviar a nova senha.
+        await _repository.ReleaseResetAttempt(token.Id, cancellationToken);
         return (user, token);
     }
 

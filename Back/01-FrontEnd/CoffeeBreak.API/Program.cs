@@ -39,7 +39,7 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     void PerIp(string policy, int limit, TimeSpan window) => options.AddPolicy(policy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        RateLimits.ClientKey(http.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window }));
     PerIp(RateLimits.Auth, authLimit, TimeSpan.FromMinutes(1));
     PerIp(RateLimits.Csrf, csrfLimit, TimeSpan.FromMinutes(1));

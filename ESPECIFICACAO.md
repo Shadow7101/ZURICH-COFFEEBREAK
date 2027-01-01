@@ -169,7 +169,9 @@ Aplicado com `HasData` na migration `Inicial`, com GUIDs e datas fixos (`Created
 
 O Admin tem o perfil Administrador e é membro da unidade e da equipe iniciais.
 
-O seed atual traz ainda dados de teste: a unidade `Teste` (`7af24cb9-25e1-4131-8d89-4184a752e6fd`), a equipe `Teste` (`ae60951e-d8c1-4192-a9a2-f2e5bc4279b7`) e dois usuários de exemplo com o perfil `Usuário` (`8fefd910-01b1-41bd-81a9-05f6396eb167` e `a09cd386-df7d-41df-8641-d4eea3f7ef3a`). Eles não são necessários para recriar o sistema. Os hashes de senha não são reproduzidos aqui: gere o do Admin no formato da seção 6.1 e defina a senha pela recuperação.
+O seed traz ainda a unidade `Teste` (`7af24cb9-25e1-4131-8d89-4184a752e6fd`) e a equipe `Teste` (`ae60951e-d8c1-4192-a9a2-f2e5bc4279b7`), que não são necessárias para recriar o sistema.
+
+**Nenhuma conta tem senha no seed** (`PasswordHash` vazio, que não confere com nenhuma senha): o administrador define a própria pela recuperação. Nunca grave hashes no código. A migration `NeutralizarContasDoSeed` retira, em bancos já existentes, as senhas que vieram de versões anteriores (reconhecidas pelo SHA-256 do hash, sem alterar quem já trocou) e exclui logicamente os dois antigos usuários de exemplo.
 
 ### 4.2 Escopos e ações
 
@@ -311,7 +313,7 @@ A cada requisição a sessão é recusada se estiver revogada, parada há 30 min
 
 **Meu perfil:** altera sempre o usuário da sessão (não há id na rota) e não depende de privilégio em `/users`. E-mail, senha, perfis, unidades e equipes ficam de fora; campos extras no corpo são ignorados. Campo opcional omitido é gravado como vazio. Sem `version`: 400; desatualizado: 409. Alterações em campos monitorados entram no histórico, com o próprio usuário como autor.
 
-**Limite por IP** (janela fixa): `login`, `logout`, `verify-reset-code` e `change-password`, 10 por minuto; `forgot-password` e `reset-password`, 5 a cada 15 minutos; `csrf`, 30 por minuto.
+**Limite por IP** (janela fixa): `login`, `logout`, `verify-reset-code` e `change-password`, 10 por minuto; `forgot-password` e `reset-password`, 5 a cada 15 minutos; `csrf`, 30 por minuto. Em IPv6, a contagem é pelo prefixo /64.
 
 ### 6.4 Regras
 
@@ -328,6 +330,7 @@ A cada requisição a sessão é recusada se estiver revogada, parada há 30 min
 **Recuperação de senha:**
 
 - Para e-mail inexistente ou conta inativa, nada é enviado e a resposta é a mesma.
+- **Limite por conta:** 3 códigos por hora e 10 em 24 horas. Acima disso a resposta continua a mesma, nada é enviado, o último código segue valendo e a API registra um aviso no log.
 - Revoga os códigos anteriores e gera um código de 6 dígitos, válido por 15 minutos, gravado como `SHA-256("<userId sem hífens>:<código>")`.
 - E-mail, assunto "Código de recuperação de senha":
   ```
@@ -338,7 +341,7 @@ A cada requisição a sessão é recusada se estiver revogada, parada há 30 min
 
   Se você não pediu a recuperação, ignore este e-mail.
   ```
-- Na redefinição, qualquer falha responde 400, "Código inválido ou expirado." O 5º código errado revoga o código.
+- Na redefinição, qualquer falha responde 400, "Código inválido ou expirado." O 5º código errado revoga o código. Só o código **mais recente** é aceito. Cada tentativa é reservada antes da conferência (e devolvida no acerto), para requisições simultâneas não passarem de 5.
 
 **Troca de senha:** senha atual errada responde 400, "Senha atual incorreta.", e conta para o bloqueio. A nova deve ser diferente ("A nova senha deve ser diferente da atual."). Revoga todas as sessões e cria uma nova.
 
@@ -670,6 +673,7 @@ Os testes de integração sobem a API em memória contra um banco temporário (`
 - Login cria sessão e token novos; o logout revoga; a sessão expira por inatividade e pelo prazo máximo.
 - Cenários TEST-CSRF-001 a 019 do `OWASP.md`.
 - Cinco senhas erradas bloqueiam a conta.
+- A conta recebe no máximo 3 códigos de recuperação por hora e 10 por dia; palpites simultâneos não passam de 5; um código anterior não volta a valer.
 - Senha temporária só permite trocar a senha; a troca revoga as sessões antigas.
 - Usuário excluído perde o acesso na hora.
 - Senha trocada pelo administrador encerra as sessões; alterar o cadastro sem trocá-la mantém.
@@ -715,7 +719,7 @@ Os testes de integração sobem a API em memória contra um banco temporário (`
 Ao reconstruir, decida se corrige em vez de copiar.
 
 1. **Privilégios de perfis mais fortes:** a exclusão não confere se quem age pode administrar o perfil, e a alteração confere só o perfil **informado**, não o atual. Um não administrador com Delete ou Update em `/privileges` pode retirar ou mover privilégios, dentro do seu alcance, de perfis com mais direitos que os dele.
-2. **Seed com contas e dados de teste:** a migration cria contas de exemplo com senha definida, além da unidade e da equipe `Teste`, em qualquer ambiente.
+2. **Dados de teste no seed:** a unidade e a equipe `Teste` são criadas em qualquer ambiente, e a migration `ProdutosDeExemplo` insere dois fornecedores de teste.
 3. **Senha própria sem a atual:** quem tem Update em `/users` pode trocar a própria senha por `PUT /api/users/{id}`, sem informar a senha atual.
 4. **Mensagens em inglês:** o 404 de alteração e exclusão devolve textos como "Unit not found".
 5. **Catálogo sem funcionalidade:** `/events` e `/tenants` aparecem no menu ou nas permissões, sem endpoint.

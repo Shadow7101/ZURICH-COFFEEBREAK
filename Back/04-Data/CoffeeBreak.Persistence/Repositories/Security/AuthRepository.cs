@@ -22,11 +22,15 @@ public class AuthRepository : IAuthRepository
         => _context.UserTokens.AsNoTracking().Include(x => x.User)
             .FirstOrDefaultAsync(x => x.TokenHash == tokenHash && x.Type == UserTokenType.Session, cancellationToken);
 
-    public Task<UserToken?> FindActivePasswordReset(Guid userId, DateTime utcNow, CancellationToken cancellationToken)
-        => _context.UserTokens
-            .Where(x => x.UserId == userId && x.Type == UserTokenType.PasswordReset && x.RevokedAt == null && x.ExpiresAt > utcNow)
+    public Task<UserToken?> FindLatestPasswordReset(Guid userId, CancellationToken cancellationToken)
+        => _context.UserTokens.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Type == UserTokenType.PasswordReset)
             .OrderByDescending(x => x.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<int> CountPasswordResets(Guid userId, DateTime since, CancellationToken cancellationToken)
+        => _context.UserTokens
+            .CountAsync(x => x.UserId == userId && x.Type == UserTokenType.PasswordReset && x.CreatedAt > since, cancellationToken);
 
     public void Add(UserToken token) => _context.UserTokens.Add(token);
 
@@ -48,13 +52,17 @@ public class AuthRepository : IAuthRepository
                 .SetProperty(x => x.FailedLoginAttempts, 0), cancellationToken);
     }
 
-    public async Task RegisterFailedReset(Guid tokenId, int maxAttempts, DateTime utcNow, CancellationToken cancellationToken)
-    {
-        await _context.UserTokens.Where(x => x.Id == tokenId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.FailedAttempts, x => x.FailedAttempts + 1), cancellationToken);
-        await _context.UserTokens.Where(x => x.Id == tokenId && x.FailedAttempts >= maxAttempts)
+    public async Task<bool> TryReserveResetAttempt(Guid tokenId, int maxAttempts, CancellationToken cancellationToken)
+        => await _context.UserTokens.Where(x => x.Id == tokenId && x.RevokedAt == null && x.FailedAttempts < maxAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.FailedAttempts, x => x.FailedAttempts + 1), cancellationToken) == 1;
+
+    public Task ReleaseResetAttempt(Guid tokenId, CancellationToken cancellationToken)
+        => _context.UserTokens.Where(x => x.Id == tokenId && x.FailedAttempts > 0)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.FailedAttempts, x => x.FailedAttempts - 1), cancellationToken);
+
+    public Task RevokeExhaustedReset(Guid tokenId, int maxAttempts, DateTime utcNow, CancellationToken cancellationToken)
+        => _context.UserTokens.Where(x => x.Id == tokenId && x.RevokedAt == null && x.FailedAttempts >= maxAttempts)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, utcNow), cancellationToken);
-    }
 
     public Task Touch(Guid tokenId, DateTime utcNow, CancellationToken cancellationToken)
         => _context.UserTokens.Where(x => x.Id == tokenId)
