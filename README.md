@@ -9,7 +9,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 - **Etapas do pedido:** a tela mostra o caminho Rascunho, CECO, Fornecedor, Aprovado e Recebido, com a etapa atual ou onde o pedido foi rejeitado ou cancelado.
 - **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**, com o histórico de aprovação em página própria.
 - **Prazos:** 3 dias úteis de antecedência; sem aprovação CECO a menos de 24 horas do evento, o sistema cancela o pedido.
-- **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos e locais de evento.
+- **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos (com imagem) e locais de evento.
 - **Administração:** usuários, unidades, equipes e feriados.
 - **Segurança:** perfis, permissões por recurso, ação e escopo, módulos e menu dinâmico.
 - **Chips de perfil:** temas coloridos para organizar e filtrar os perfis, criados na própria tela. Não concedem acesso.

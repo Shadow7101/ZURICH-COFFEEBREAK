@@ -197,6 +197,7 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
+- A imagem do produto fica em `ProductImages` (1:1), fora da cadeia de CRUD (`ProductImageService`): só JPEG, PNG ou WebP, conferidos pelo conteúdo (`ImageRules`), até 2 MB. `imageVersion` no produto indica que há imagem e vai na URL (`?v=`). No frontend, `catalog/product-image.ts` (reduz a 800 px antes de enviar) e o modal do item.
 - Dados de exemplo: `04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` (só desenvolvimento, só em tabelas vazias; fora das migrations).
 - A migration `ProdutosDeExemplo` insere, em qualquer ambiente, os dois fornecedores de teste (ligados à unidade do seed), com 28 produtos cada, e as marcas e categorias usadas. Só grava o que não existe e não usa `HasData`.
 
@@ -217,6 +218,7 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
 | `/api/orders` | Não é CRUD. A listagem traz `version`, `requestedAt` e `allowedActions` (`edit`, `submit`, `cancel`) por item. Rotas: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. `GET {id}/pdf` baixa o pedido fora do rascunho, com o histórico de aprovação em outra página (`OrderPdfDocument`; os nomes das ações e dos status repetem os de `orders.ts`; PDFsharp/MigraDoc; usa a Consolas do Windows). |
 | `/api/products/options/*` | `suppliers`, `brands` e `categories` para a tela de produtos, só com Listar em `/products`, sem exigir privilégio nos cadastros. O usuário de fornecedor recebe só o próprio. A tela usa estas rotas, não `/api/suppliers`, `/api/brands` e `/api/categories`. |
+| `/api/products/{id}/image` | Imagem única do produto: GET (Consultar), PUT multipart `file` e DELETE (Alterar), com o produto ao alcance. No pedido, `GET /api/orders/options/products/{id}/image`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |

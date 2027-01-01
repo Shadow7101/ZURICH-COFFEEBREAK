@@ -166,6 +166,7 @@ public static class DependencyInjection
         services.AddCrud<ProductRequest, ProductResponse, ProductShort, Guid, ProductsServiceAuthorization>(
             sp => sp.GetRequiredService<IProductsRepository>());
         services.AddScoped<ProductOptionsService>();
+        services.AddScoped<ProductImageService>();
 
         services.AddScoped<ISupplierUnitsRepository, SupplierUnitRepository>();
         services.AddCrud<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey, SupplierUnitsServiceAuthorization>(

@@ -219,6 +219,8 @@ public class ProductRequest
 public class ProductResponse : AuditedResponse
 {
     public Guid Id { get; set; }
+    /// <summary>Nulo sem imagem; muda a cada troca.</summary>
+    public DateTime? ImageVersion { get; set; }
     public Guid SupplierId { get; set; }
     public string SupplierName { get; set; } = string.Empty;
     public Guid BrandId { get; set; }

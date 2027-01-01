@@ -18,6 +18,7 @@ public interface IOrdersRepository
 {
     Task<OrderInfo?> GetInfo(Guid id, CancellationToken cancellationToken);
     Task<bool> InScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken);
+    Task<ProductImageContent?> ProductImage(Guid productId, CancellationToken cancellationToken);
     /// <summary>Quais dos pedidos informados estão ao alcance.</summary>
     Task<IReadOnlyList<Guid>> IdsInScope(ScopeFilter filter, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
     Task<bool> IsTeamMember(Guid userId, Guid teamId, CancellationToken cancellationToken);

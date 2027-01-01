@@ -1,6 +1,6 @@
 # Coffee Break | Especificação funcional e técnica
 
-**Versão:** 6.3 (novo visual das listagens e ações do pedido na linha) · 01/01/2027  
+**Versão:** 6.4 (uma imagem por produto) · 01/01/2027  
 **Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações), o pedido de mudanças de 29/12/2026 (`20261229-02.md`) e o código do repositório.
 
@@ -539,6 +539,13 @@ Exclusão bloqueada se houver pedido.
 
 Exclusão bloqueada se houver item de pedido. `EventLocationId`, `DateOfEvent` e `Time`, da versão inicial, não existem no produto: local, data e hora são do pedido.
 
+**Imagem (DA).** Cada produto tem no máximo uma, opcional, na tabela `ProductImages`, separada para as listagens não carregarem os bytes e para a troca não mudar a versão do produto.
+
+- Aceita JPEG, PNG ou WebP, conferidos pelo conteúdo (não pelo nome nem pelo tipo informado), com até 2 MB. SVG não é aceito, porque pode conter script.
+- O navegador reduz a imagem ao lado maior de 800 px antes de enviar, o que também descarta os metadados da foto. A redução é conveniência: a API aceita qualquer imagem válida dentro do limite.
+- Ver exige consultar o produto, e enviar ou remover exigem alterá-lo, sempre com o produto ao alcance. No pedido, vale a mesma regra das listas de seleção.
+- A remoção apaga o registro. Não há histórico de imagens.
+
 ### 7.6 `Order`
 
 | Campo | No rascunho | Regra |
@@ -608,6 +615,7 @@ A chave primária segue o padrão `<Entidade>Id`. Entidades auditáveis usam `En
 | `Approvers` | `(SupplierId, UserId)` | `UserId` |
 | `EventLocations` | `EventLocationId` | Único `(UnitId, Name)` onde `[IsDeleted] = 0` |
 | `Products` | `ProductId` | Único `(SupplierId, Name)` onde `[IsDeleted] = 0`; `(SupplierId, IsActive)` |
+| `ProductImages` | `ProductId` | Um para um com `Products`, apagada junto |
 | `Orders` | `OrderId` | Único `Number`; `(Status, UnitId)`; `(SupplierId, Status)`; `(CreatedById, CreatedAt)`; `TeamId` |
 | `OrderItems` | `OrderItemId` | Único `(OrderId, ProductId)` |
 | `OrderApprovalHistory` | `OrderApprovalHistoryId` | `(OrderId, OccurredAt)` |
@@ -643,6 +651,8 @@ A migration `FluxoRecebimento` (`20261230033419`) torna `ActorUserId` opcional, 
 A migration `Feriados`, anterior, inclui a tabela `Holidays` e o recurso `/holidays` (`524500000026`, módulo Administração). Nenhum feriado vem no seed.
 
 A migration `ProdutosDeExemplo` (`20261230170000`) insere os fornecedores **Fornecedor de Teste 01** e **02**, ligados à unidade do seed, com 28 produtos cada, além das marcas e categorias usadas. Só grava o que ainda não existe, e roda **em todos os ambientes, inclusive produção**. Os usuários dos fornecedores não são criados: sem vinculá-los, os pedidos desses fornecedores não podem ser enviados. Desfazê-la remove só os 40 produtos acrescentados que nenhum pedido usa.
+
+A migration `ImagemDoProduto` (`20270101050357`) cria a tabela `ProductImages`.
 
 **Dados de exemplo (desenvolvimento).** `Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` preenche as tabelas do módulo que estiverem vazias. Não faz parte das migrations; os pedidos dependem dos usuários de teste descritos no cabeçalho do script.
 
@@ -920,6 +930,7 @@ Segue as convenções do projeto: sessão em cookie, `X-CSRF-Token` em toda grav
 | `/api/suppliers` | CRUD | nome, razão social, CNPJ | `unitId` |
 | `/api/event-locations` | CRUD | nome, logradouro, cidade | `unitId` |
 | `/api/products` | CRUD | nome, marca, categoria | `supplierId`, `categoryId`, `brandId` |
+| `/api/products/{id}/image` | consultar, enviar (`PUT`, multipart com o campo `file`) e remover | — | — |
 | `/api/supplier-units` | listar, consultar, criar, excluir | fornecedor, unidade | `supplierId` |
 | `/api/supplier-users` | listar, consultar, criar, excluir | usuário, fornecedor | `supplierId` |
 
@@ -1032,7 +1043,8 @@ Devolvem apenas id e nome (e o necessário para o pedido), no alcance de quem cr
 | `GET /api/orders/options/teams?unitId=` | Equipes da unidade no alcance |
 | `GET /api/orders/options/event-locations?unitId=` | Locais ativos, com capacidade e endereço |
 | `GET /api/orders/options/suppliers?unitId=` | Fornecedores ativos que atendem a unidade |
-| `GET /api/orders/options/products?supplierId=&search=` | Produtos ativos, com preço e limite |
+| `GET /api/orders/options/products?supplierId=&search=` | Produtos ativos, com preço, limite e `imageVersion` |
+| `GET /api/orders/options/products/{id}/image` | Imagem do produto para quem cria pedidos |
 | `GET /api/products/options/suppliers`, `/brands`, `/categories` | Listas da tela de produtos; bastam a permissão de listar produtos. O usuário de fornecedor recebe só o próprio fornecedor |
 
 ## 13. Mensagens de erro
@@ -1110,7 +1122,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 | Marcas, Categorias | Nome, descrição, situação | Nome, descrição, ativo | Novo, editar, excluir |
 | Fornecedores | Nome, CNPJ, e-mail, situação | Dados, unidades atendidas, usuários e produtos | Novo, editar, excluir (também dentro da edição) |
 | Locais de evento | Nome, unidade, cidade, UF, capacidade | Endereço completo e capacidade; filtro por unidade | Novo, editar, excluir |
-| Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor; listas de fornecedor, marca e categoria pelas rotas da própria tela (12.4) | Novo, editar, excluir |
+| Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor; listas de fornecedor, marca e categoria pelas rotas da própria tela (12.4); imagem ao lado do formulário na edição, gravada assim que é escolhida | Novo, editar, excluir |
 | Feriados (Administração) | Data, nome, situação | Data, nome, ativo | Novo, editar, excluir |
 | Pedidos | Número, título, evento, unidade, fornecedor, itens, total, status, criado por, criado/enviado em | Ver 15.2 | Conforme o status e `allowedActions` |
 
@@ -1170,7 +1182,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 
 **Data e hora** usam máscara (`dd/mm/aaaa` e `hh:mm`) e um botão que abre o calendário ou o relógio do navegador. Valor incompleto ou inexistente impede salvar e enviar.
 
-**Itens** são incluídos e alterados em um modal. Na inclusão, a quantidade já vem preenchida com o número de participantes gravado no pedido, e pode ser alterada; sem participantes, fica em branco. A lista mostra só o nome do produto; escolhido o produto, aparecem o preço unitário, a quantidade por pessoa e o máximo para o pedido. A recusa da API aparece dentro do modal.
+**Itens** são incluídos e alterados em um modal. Na inclusão, a quantidade já vem preenchida com o número de participantes gravado no pedido, e pode ser alterada; sem participantes, fica em branco. A lista mostra só o nome do produto; escolhido o produto, aparecem o preço unitário, a quantidade por pessoa, o máximo para o pedido e, à direita dos campos, a imagem (embaixo, em tela estreita). A recusa da API aparece dentro do modal.
 
 A tela inicial mostra ao aprovador a quantidade de pedidos aguardando sua decisão.
 

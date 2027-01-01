@@ -98,6 +98,8 @@ export interface OrderOption {
   maxPeople?: number;
   unitPrice?: number;
   quantityPerPerson?: number;
+  /** Só nos produtos: vazio quando não há imagem. */
+  imageVersion?: string | null;
 }
 
 export interface OrderQuery {

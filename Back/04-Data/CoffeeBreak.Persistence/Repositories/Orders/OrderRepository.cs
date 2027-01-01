@@ -31,6 +31,12 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         CancellationToken cancellationToken)
         => await context.VisibleOrders(filter).Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
 
+    public Task<ProductImageContent?> ProductImage(Guid productId, CancellationToken cancellationToken)
+        => context.ProductImages.AsNoTracking()
+            .Where(x => x.ProductId == productId && !x.Product!.IsDeleted)
+            .Select(x => new ProductImageContent { Content = x.Content, ContentType = x.ContentType, UpdatedAt = x.UpdatedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+
     public Task<bool> IsTeamMember(Guid userId, Guid teamId, CancellationToken cancellationToken)
         => context.UserTeams.AnyAsync(x => x.UserId == userId && x.TeamId == teamId, cancellationToken);
 
@@ -479,7 +485,8 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 Name = x.Name,
                 UnitPrice = x.UnitPrice,
                 QuantityPerPerson = x.QuantityPerPerson,
-                UnitOfMeasure = x.UnitOfMeasure
+                UnitOfMeasure = x.UnitOfMeasure,
+                ImageVersion = x.Image == null ? null : x.Image.UpdatedAt
             })
             .ToListAsync(cancellationToken);
     }

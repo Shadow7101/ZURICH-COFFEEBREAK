@@ -22,4 +22,6 @@ public class Product : BaseEntity, IAuditableEntity
     public int QuantityPerPerson { get; set; } = 1;
 
     public UnitOfMeasure UnitOfMeasure { get; set; } = UnitOfMeasure.Unit;
+
+    public ProductImage? Image { get; set; }
 }

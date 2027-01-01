@@ -452,6 +452,7 @@ public class ProductRepository(AppDbContext context) : IProductsRepository
                 QuantityPerPerson = x.QuantityPerPerson,
                 UnitOfMeasure = x.UnitOfMeasure,
                 IsActive = x.IsActive,
+                ImageVersion = x.Image == null ? null : x.Image.UpdatedAt,
                 Version = x.RowVersion,
                 CreatedAt = x.CreatedAt,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName,
@@ -459,6 +460,28 @@ public class ProductRepository(AppDbContext context) : IProductsRepository
                 UpdatedByName = x.UpdatedBy == null ? null : x.UpdatedBy!.FirstName + " " + x.UpdatedBy!.LastName
             })
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<ProductImageContent?> GetImage(Guid id, CancellationToken cancellationToken)
+        => context.ProductImages.AsNoTracking()
+            .Where(x => x.ProductId == id && !x.Product!.IsDeleted)
+            .Select(x => new ProductImageContent { Content = x.Content, ContentType = x.ContentType, UpdatedAt = x.UpdatedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task SetImage(Guid id, byte[] content, string contentType, Guid userId, CancellationToken cancellationToken)
+    {
+        await Find(id, cancellationToken);
+        var image = await context.ProductImages.FirstOrDefaultAsync(x => x.ProductId == id, cancellationToken);
+        if (image == null)
+            context.ProductImages.Add(image = new ProductImage { ProductId = id });
+        image.Content = content;
+        image.ContentType = contentType;
+        image.UpdatedAt = DateTime.UtcNow;
+        image.UpdatedById = userId;
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RemoveImage(Guid id, CancellationToken cancellationToken)
+        => await context.ProductImages.Where(x => x.ProductId == id).ExecuteDeleteAsync(cancellationToken);
 
     private async Task<Product> Find(Guid id, CancellationToken cancellationToken)
         => await context.Products.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, cancellationToken)

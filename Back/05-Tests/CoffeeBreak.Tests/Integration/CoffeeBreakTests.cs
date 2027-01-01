@@ -157,6 +157,51 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Imagem_do_produto_segue_as_permissoes_do_produto()
+    {
+        var s = await Arrange();
+        var url = $"api/products/{s.Product}/image";
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        async Task Upload(ApiClient api, byte[] content, HttpStatusCode expected)
+        {
+            var form = new MultipartFormDataContent { { new ByteArrayContent(content), "file", "foto.png" } };
+            var response = await api.SendRaw(HttpMethod.Put, url, configure: r => r.Content = form);
+            Assert.Equal(expected, response.StatusCode);
+        }
+
+        await s.Vendor.Api.Get(url, HttpStatusCode.NotFound);
+        var before = await s.Vendor.Api.Get<ProductResponse>($"api/products/{s.Product}");
+        Assert.Null(before.ImageVersion);
+
+        // Conteúdo que não é imagem e arquivo grande demais são recusados, qualquer que seja o nome.
+        await Upload(s.Vendor.Api, "<svg onload='x'/>"u8.ToArray(), HttpStatusCode.BadRequest);
+        await Upload(s.Vendor.Api, [.. png, .. new byte[2 * 1024 * 1024]], HttpStatusCode.BadRequest);
+        // Quem só decide pedidos não altera o produto.
+        await Upload(s.Ceco.Api, png, HttpStatusCode.Forbidden);
+
+        await Upload(s.Vendor.Api, png, HttpStatusCode.NoContent);
+        var response = await s.Vendor.Api.SendRaw(HttpMethod.Get, url);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal(png, await response.Content.ReadAsByteArrayAsync());
+
+        // Trocar a imagem não muda a versão do produto que está em edição.
+        var after = await s.Vendor.Api.Get<ProductResponse>($"api/products/{s.Product}");
+        Assert.NotNull(after.ImageVersion);
+        Assert.Equal(before.Version, after.Version);
+
+        // Quem monta o pedido vê a imagem sem privilégio em produtos; quem não cria pedidos, não.
+        var option = (await s.Facilities.Api.Get<List<ProductOption>>($"api/orders/options/products?supplierId={s.Supplier}"))
+            .Single(x => x.Id == s.Product);
+        Assert.NotNull(option.ImageVersion);
+        await s.Facilities.Api.Get($"api/orders/options/products/{s.Product}/image", HttpStatusCode.OK);
+        await s.Ceco.Api.Get($"api/orders/options/products/{s.Product}/image", HttpStatusCode.Forbidden);
+
+        await s.Vendor.Api.Delete(url);
+        await s.Vendor.Api.Get(url, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Listagem_informa_as_acoes_de_cada_pedido()
     {
         var s = await Arrange();

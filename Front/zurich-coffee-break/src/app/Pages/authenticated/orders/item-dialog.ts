@@ -21,6 +21,41 @@ export interface ItemChoice {
   selector: 'app-item-dialog',
   styleUrls: ['../confirm-dialog/confirm-dialog.css'],
   styles: `
+    dialog.item {
+      width: min(100% - 2rem, 42rem);
+    }
+    /* Campos à esquerda e a imagem do produto à direita. */
+    .corpo {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 15rem;
+      align-items: start;
+      gap: 1.5rem;
+    }
+    figure {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      margin: 0 0 1rem;
+      overflow: hidden;
+      text-align: center;
+      color: var(--cor-texto-suave);
+      border: 1px dashed var(--cor-borda-campo);
+      border-radius: var(--raio-controle);
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    @media (max-width: 36rem) {
+      .corpo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      figure {
+        width: min(100%, 12rem);
+        justify-self: center;
+      }
+    }
     .campo {
       display: grid;
       gap: 0.375rem;
@@ -65,54 +100,68 @@ export interface ItemChoice {
     }
   `,
   template: `
-    <dialog #dialog aria-labelledby="item-titulo" (cancel)="dismiss($event)">
+    <dialog #dialog class="item" aria-labelledby="item-titulo" (cancel)="dismiss($event)">
       <h2 id="item-titulo">{{ item() ? 'Editar quantidade' : 'Adicionar item' }}</h2>
       <form (submit)="confirm($event)" novalidate>
-        @if (item(); as current) {
-          <p>{{ current.productName }}</p>
-        } @else {
-          <div class="campo">
-            <label for="item-produto">Produto</label>
-            <select id="item-produto" autofocus (change)="productId.set($any($event.target).value)">
-              <option value="">Selecione o produto</option>
-              @for (option of products(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
+        <div class="corpo">
+          <div>
+            @if (item(); as current) {
+              <p>{{ current.productName }}</p>
+            } @else {
+              <div class="campo">
+                <label for="item-produto">Produto</label>
+                <select id="item-produto" autofocus (change)="productId.set($any($event.target).value)">
+                  <option value="">Selecione o produto</option>
+                  @for (option of products(); track option.id) {
+                    <option [value]="option.id">{{ option.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (item() || product()) {
+              <dl>
+                <div>
+                  <dt>Preço unitário</dt>
+                  <dd>{{ money(unitPrice()) }}</dd>
+                </div>
+                <div>
+                  <dt>Quantidade por pessoa</dt>
+                  <dd>{{ product()?.quantityPerPerson ?? '—' }}</dd>
+                </div>
+              </dl>
+            }
+
+            <div class="campo">
+              <label for="item-quantidade">Quantidade</label>
+              <input
+                id="item-quantidade"
+                type="number"
+                min="1"
+                step="1"
+                [value]="quantity()"
+                (input)="quantity.set($any($event.target).value)"
+              />
+              @if (maximum(); as limit) {
+                <small>Máximo para este pedido: {{ limit }}</small>
               }
-            </select>
+            </div>
+
+            @if (error()) {
+              <p class="erro" role="alert">{{ error() }}</p>
+            }
           </div>
-        }
 
-        @if (item() || product()) {
-          <dl>
-            <div>
-              <dt>Preço unitário</dt>
-              <dd>{{ money(unitPrice()) }}</dd>
-            </div>
-            <div>
-              <dt>Quantidade por pessoa</dt>
-              <dd>{{ product()?.quantityPerPerson ?? '—' }}</dd>
-            </div>
-          </dl>
-        }
-
-        <div class="campo">
-          <label for="item-quantidade">Quantidade</label>
-          <input
-            id="item-quantidade"
-            type="number"
-            min="1"
-            step="1"
-            [value]="quantity()"
-            (input)="quantity.set($any($event.target).value)"
-          />
-          @if (maximum(); as limit) {
-            <small>Máximo para este pedido: {{ limit }}</small>
-          }
+          <figure>
+            @if (image(); as url) {
+              <img [src]="url" [alt]="'Imagem de ' + product()!.name" />
+            } @else if (item() || product()) {
+              <span>Sem imagem</span>
+            } @else {
+              <span>Escolha um produto para ver a imagem.</span>
+            }
+          </figure>
         </div>
-
-        @if (error()) {
-          <p class="erro" role="alert">{{ error() }}</p>
-        }
 
         <div class="botoes">
           <button type="button" class="cancelar" (click)="cancelled.emit()">Cancelar</button>
@@ -146,6 +195,12 @@ export class ItemDialog {
   protected readonly product = computed(() => {
     const id = this.item()?.productId ?? this.productId();
     return this.products().find((x) => x.id === id);
+  });
+  protected readonly image = computed(() => {
+    const product = this.product();
+    return product?.imageVersion
+      ? `/api/orders/options/products/${product.id}/image?v=${encodeURIComponent(product.imageVersion)}`
+      : null;
   });
   protected readonly unitPrice = computed(
     () => this.item()?.unitPrice ?? this.product()?.unitPrice ?? 0,

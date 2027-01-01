@@ -40,6 +40,7 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
 | `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |
 | `catalog/decimal-field` | Valor decimal com vírgula |
+| `catalog/product-image` | Envio, troca e remoção da imagem do produto |
 | `orders/masked-field` | Data e hora com máscara |
 | `orders/order-steps` | Etapas do fluxo na tela do pedido |
 | `Services/snackbar.ts` | Confirmação de ação concluída |

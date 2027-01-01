@@ -13,6 +13,10 @@ public interface IProductsRepository : IGenericRepository<ProductRequest, Produc
     Task<IReadOnlyList<OrderOption>> SupplierOptions(ScopeFilter filter, CancellationToken cancellationToken);
     Task<IReadOnlyList<OrderOption>> BrandOptions(CancellationToken cancellationToken);
     Task<IReadOnlyList<OrderOption>> CategoryOptions(CancellationToken cancellationToken);
+    /// <summary>Nulo quando o produto não tem imagem ou foi excluído.</summary>
+    Task<ProductImageContent?> GetImage(Guid id, CancellationToken cancellationToken);
+    Task SetImage(Guid id, byte[] content, string contentType, Guid userId, CancellationToken cancellationToken);
+    Task RemoveImage(Guid id, CancellationToken cancellationToken);
 }
 public interface ISupplierUnitsRepository : IGenericRepository<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey>;
 public interface ISupplierUsersRepository : IGenericRepository<SupplierUserRequest, SupplierUserResponse, SupplierUserShort, SupplierUserKey>

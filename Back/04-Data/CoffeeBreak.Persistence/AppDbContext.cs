@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Approver> Approvers => Set<Approver>();
     public DbSet<EventLocation> EventLocations => Set<EventLocation>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderApprovalHistory> OrderApprovalHistory => Set<OrderApprovalHistory>();

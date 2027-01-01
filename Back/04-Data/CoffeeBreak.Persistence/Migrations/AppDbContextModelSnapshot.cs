@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230212919_AuditoriaDosItens";
+    public override string LastMigrationId => "20270101050357_ImagemDoProduto";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -651,6 +651,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[IsDeleted] = 0");
 
                 b.ToTable("Products");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", b =>
+            {
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("ProductId");
+
+                b.ToTable("ProductImages");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
@@ -3959,6 +3984,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("UpdatedBy");
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", "Product")
+                    .WithOne("Image")
+                    .HasForeignKey("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", "ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
@@ -4413,6 +4449,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("History");
 
                 b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", b =>
+            {
+                b.Navigation("Image");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
