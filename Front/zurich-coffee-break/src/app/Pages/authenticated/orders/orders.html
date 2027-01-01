@@ -4,7 +4,7 @@
   }
 } @else {
   <div class="titulo">
-    <h1>Pedidos</h1>
+    <h1><app-page-icon />Pedidos</h1>
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
       @if (canCreate()) {
@@ -35,6 +35,12 @@
         </option>
       }
     </select>
+    <div class="periodo">
+      <label for="evento-de">Evento de</label>
+      <app-masked-field kind="date" inputId="evento-de" [formControl]="eventFrom" />
+      <label for="evento-ate">até</label>
+      <app-masked-field kind="date" inputId="evento-ate" [formControl]="eventTo" />
+    </div>
     <label>
       <input
         type="checkbox"
@@ -137,6 +143,7 @@
 
     <div class="paginacao">
       <span class="suave">{{ page.totalCount }} pedido(s)</span>
+      <app-page-size [value]="query().pageSize" (sizeChange)="resize($event)" />
       <button type="button" [disabled]="page.page <= 1" (click)="change({ page: page.page - 1 })">
         Anterior
       </button>

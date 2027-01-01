@@ -7,12 +7,13 @@ import { Countries } from '../../../Services/countries';
 import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
 import { FormSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 type Field = 'id' | 'name' | 'code';
 
 /** Cadastro e alteração. Os limites acompanham os do CountryRequest da API. */
 @Component({
-  imports: [ReactiveFormsModule, SplitButton, FormSkeleton],
+  imports: [PageIcon, ReactiveFormsModule, SplitButton, FormSkeleton],
   selector: 'app-country-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './country-form.html',

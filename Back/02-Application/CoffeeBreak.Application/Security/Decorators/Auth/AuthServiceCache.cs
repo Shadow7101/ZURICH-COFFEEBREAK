@@ -47,6 +47,13 @@ public class AuthServiceCache : IAuthService
     public Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken)
         => _inner.GetCurrentUser(userId, cancellationToken);
 
+    public Task<ProfileResponse> GetProfile(Guid userId, CancellationToken cancellationToken)
+        => _inner.GetProfile(userId, cancellationToken);
+
+    // O nome aparece também em outras listagens (ex.: quem criou o pedido): invalida tudo, como o CRUD.
+    public Task UpdateProfile(Guid userId, ProfileRequest request, CancellationToken cancellationToken)
+        => _cache.Write(() => _inner.UpdateProfile(userId, request, cancellationToken));
+
     private async Task<T> Changing<T>(Func<Task<T>> action)
     {
         try

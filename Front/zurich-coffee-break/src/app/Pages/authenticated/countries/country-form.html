@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>{{ countryId() ? 'Editar país' : 'Novo país' }}</h1>
+  <h1><app-page-icon />{{ countryId() ? 'Editar país' : 'Novo país' }}</h1>
   <div class="comandos">
     <button type="button" (click)="cancelled.emit()">Voltar</button>
   </div>

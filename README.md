@@ -5,15 +5,20 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 ## Funcionalidades
 
 - **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação, status coloridos e avisos por e-mail. A rejeição e o cancelamento exigem justificativa; na aprovação ela é opcional.
+- **Listagem de pedidos:** mostra quem criou e quando (a criação no rascunho, o envio depois) e permite editar, enviar para aprovação e cancelar na própria linha, conforme o status e a permissão.
 - **Etapas do pedido:** a tela mostra o caminho Rascunho, CECO, Fornecedor, Aprovado e Recebido, com a etapa atual ou onde o pedido foi rejeitado ou cancelado.
 - **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**, com o histórico de aprovação em página própria.
 - **Prazos:** 3 dias úteis de antecedência; sem aprovação CECO a menos de 24 horas do evento, o sistema cancela o pedido.
-- **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos e locais de evento.
-- **Administração:** usuários, unidades, equipes e feriados.
+- **Cadastros do Coffee Break:** marcas, categorias, fornecedores, produtos (com imagem) e locais de evento.
+- **Administração:** usuários, unidades, equipes e feriados. O e-mail do usuário não pode ser alterado depois do cadastro.
+- **Dados pessoais:** celular com país e máscara, cargo, data de nascimento e CPF (os dois últimos opcionais).
+- **Meu perfil:** clicando no próprio nome, no rodapé do menu, o usuário altera os seus dados sem precisar de permissão em Usuários.
+- **Histórico de alterações:** cada mudança de nome, sobrenome, CPF, nascimento, celular ou cargo guarda o antes, o depois, quem e quando. Na edição do usuário, a aba **Histórico de Alterações** compara versões. Detalhes no [User-Audit-Trail.md](User-Audit-Trail.md).
 - **Segurança:** perfis, permissões por recurso, ação e escopo, módulos e menu dinâmico.
 - **Chips de perfil:** temas coloridos para organizar e filtrar os perfis, criados na própria tela. Não concedem acesso.
 - **Localidades:** países e estados.
 - **Navegação:** menu lateral com ícones e módulos que abrem um por vez; recolhe para só ícones pelo logo. O tema claro/escuro, **Trocar senha** e **Sair** ficam no rodapé do menu, e não há barra superior. Em tela estreita começa recolhido.
+- **Listagens:** ações em ícones na primeira coluna, etiquetas de situação e, em tela estreita, cartões.
 
 ## Fluxo do pedido
 
@@ -82,7 +87,7 @@ cd Back
 dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/CoffeeBreak.API
 ```
 
-Rode o mesmo comando depois de atualizar o código, sempre que houver migration nova. A migration `FluxoRecebimento` tem cuidados próprios: veja a [implantação da versão 6.0](CoffeeBreak.md#23-implantação-da-versão-60).
+Rode o mesmo comando depois de atualizar o código, sempre que houver migration nova, e antes de subir a API nova (a `HistoricoDoUsuario`, por exemplo, cria a tabela sem a qual os dados do usuário não são alterados). A migration `FluxoRecebimento` tem cuidados próprios: veja a [implantação da versão 6.0](CoffeeBreak.md#23-implantação-da-versão-60).
 
 ### 2. API
 
@@ -150,6 +155,7 @@ Os testes de integração criam um banco temporário no LocalDB e o apagam no fi
 - O PDF do pedido usa a fonte Consolas do Windows.
 - O cache é em memória: a aplicação supõe uma única instância.
 - O cancelamento automático de pedidos roda dentro da API: ela precisa ficar no ar.
+- Defina as regras de LGPD para CPF, nascimento e histórico (retenção, eliminação, criptografia e quem consulta): veja o [User-Audit-Trail.md](User-Audit-Trail.md#17-segurança-e-lgpd).
 - A lista completa de pendências está no [RBAC.md](RBAC.md).
 
 ## Documentação
@@ -160,5 +166,6 @@ Os testes de integração criam um banco temporário no LocalDB e o apagam no fi
 | [RBAC.md](RBAC.md) | Autenticação, autorização e menus |
 | [ESPECIFICACAO.md](ESPECIFICACAO.md) | Especificação da base do backend |
 | [OWASP.md](OWASP.md) | Proteção CSRF e sessão por cookie |
+| [User-Audit-Trail.md](User-Audit-Trail.md) | Histórico de alterações do usuário: pedido, adaptações e implementação |
 | [Step01.md](Step01.md) | Criação do projeto e preparo da máquina |
 | [CLAUDE.md](CLAUDE.md) | Convenções para trabalhar no código |

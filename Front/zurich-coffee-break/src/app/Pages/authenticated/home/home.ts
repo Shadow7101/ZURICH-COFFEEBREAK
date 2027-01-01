@@ -4,15 +4,16 @@ import { RouterLink } from '@angular/router';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { Skeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 const APPROVE = 6;
 
 @Component({
-  imports: [RouterLink, Skeleton],
+  imports: [PageIcon, RouterLink, Skeleton],
   selector: 'app-home',
   styleUrls: ['../content.css'],
   template: `
-    <h1>Olá, {{ auth.user()?.firstName }}</h1>
+    <h1><app-page-icon />Olá, {{ auth.user()?.firstName }}</h1>
     @if (pending()) {
       <p>
         <a routerLink="/orders">{{ pending() }} pedido(s) aguardando sua aprovação</a>

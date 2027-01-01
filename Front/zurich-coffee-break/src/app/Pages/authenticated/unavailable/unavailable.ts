@@ -3,13 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Access } from '../../../Services/access';
+import { PageIcon } from '../page-icon';
 
 @Component({
-  imports: [RouterLink],
+  imports: [PageIcon, RouterLink],
   selector: 'app-unavailable',
   styleUrls: ['../content.css'],
   template: `
-    <h1>{{ name() }}</h1>
+    <h1><app-page-icon />{{ name() }}</h1>
     <p class="suave">Esta tela ainda não foi construída.</p>
     <a routerLink="/home">Voltar ao início</a>
   `,

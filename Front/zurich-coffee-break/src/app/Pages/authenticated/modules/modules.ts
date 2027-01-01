@@ -11,6 +11,8 @@ import { ModuleForm } from './module-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -18,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, ModuleForm, TableSkeleton],
+  imports: [PageIcon, PageSize, ConfirmDialog, ModuleForm, TableSkeleton],
   selector: 'app-modules',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './modules.html',
@@ -33,6 +35,7 @@ export class ModulesPage {
 
   protected readonly query = signal<ModuleQuery>({
     page: 1,
+    pageSize: pageSizeFor('/modules'),
     search: '',
     sort: 'displayOrder',
     descending: false,
@@ -112,6 +115,12 @@ export class ModulesPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/modules', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(module: ModuleItem): void {

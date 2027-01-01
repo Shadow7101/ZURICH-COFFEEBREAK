@@ -1,0 +1,72 @@
+<div class="titulo">
+  <h1><app-page-icon />Meu perfil</h1>
+  <div class="comandos">
+    <button type="button" (click)="back()">Voltar</button>
+  </div>
+</div>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (ready()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="campo">
+      <label for="firstName">Primeiro nome</label>
+      <input id="firstName" formControlName="firstName" maxlength="80" autocomplete="given-name" />
+      @if (invalid('firstName')) {
+        <small class="erro">Informe o primeiro nome.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="lastName">Último nome</label>
+      <input id="lastName" formControlName="lastName" maxlength="80" autocomplete="family-name" />
+      @if (invalid('lastName')) {
+        <small class="erro">Informe o último nome.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="mobilePhone">Celular (opcional)</label>
+      <app-phone-field inputId="mobilePhone" formControlName="mobilePhone" />
+      @if (invalid('mobilePhone')) {
+        <small class="erro">Informe o celular com DDD.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="birthDate">Data de nascimento (opcional)</label>
+      <app-masked-field kind="date" inputId="birthDate" formControlName="birthDate" />
+      @if (invalid('birthDate')) {
+        <small class="erro">Informe uma data entre 1900 e hoje.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="cpf">CPF (opcional)</label>
+      <app-cpf-field inputId="cpf" formControlName="cpf" />
+      @if (invalid('cpf')) {
+        <small class="erro">Informe um CPF válido.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="position">Cargo</label>
+      <input id="position" formControlName="position" maxlength="80" autocomplete="organization-title" />
+      @if (invalid('position')) {
+        <small class="erro">Informe o cargo.</small>
+      }
+    </div>
+
+    <div class="botoes">
+      <app-split-button
+        [label]="pending() ? 'Salvando…' : 'Salvar'"
+        secondaryLabel="Salvar e fechar"
+        [disabled]="pending()"
+        (secondary)="submit(true)"
+      />
+      <button type="button" (click)="back()">Voltar</button>
+    </div>
+  </form>
+} @else if (!notice()) {
+  <app-form-skeleton fields="4" />
+}

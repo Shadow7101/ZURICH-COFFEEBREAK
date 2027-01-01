@@ -7,18 +7,52 @@ import { Catalog } from '../../../Services/catalog';
 import { errorMessage } from '../../../Services/error-message';
 import { CatalogConfig, Field, Option } from './catalog-config';
 import { DecimalField } from './decimal-field';
+import { ProductImage } from './product-image';
 import { MaskedField } from '../orders/masked-field';
 import { SplitButton } from '../split-button/split-button';
 import { SupplierLinks } from './supplier-links';
 import { FormSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 /** Cadastro e alteração. Os limites acompanham os dos Request da API. */
 @Component({
-  imports: [ReactiveFormsModule, SupplierLinks, MaskedField, DecimalField, SplitButton, FormSkeleton],
+  imports: [
+    PageIcon,
+    ReactiveFormsModule,
+    SupplierLinks,
+    MaskedField,
+    DecimalField,
+    ProductImage,
+    SplitButton,
+    FormSkeleton,
+  ],
   selector: 'app-catalog-form',
   styleUrls: ['../content.css', '../form.css'],
   // Excluir fica afastado dos botões de salvar.
-  styles: '.excluir { margin-left: auto; color: var(--cor-erro); border-color: var(--cor-erro); }',
+  styles: `
+    .excluir {
+      margin-left: auto;
+      color: var(--cor-erro);
+      border-color: var(--cor-erro);
+    }
+    /* A imagem fica ao lado do formulário e desce quando não cabe. */
+    .com-imagem {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .com-imagem > form {
+      flex: 1 1 24rem;
+      min-width: 0;
+    }
+    app-product-image {
+      flex: 0 1 20rem;
+    }
+    .dica {
+      color: var(--cor-texto-suave);
+    }
+  `,
   templateUrl: './catalog-form.html',
 })
 export class CatalogForm implements OnInit {
@@ -49,7 +83,8 @@ export class CatalogForm implements OnInit {
   protected readonly pending = signal(false);
   protected readonly notice = signal('');
   private version: unknown;
-  private name = '';
+  protected name = '';
+  protected imageVersion: string | null = null;
 
   ngOnInit(): void {
     const { fields, url } = this.config();
@@ -114,6 +149,7 @@ export class CatalogForm implements OnInit {
   private fill(record: Record<string, unknown>): void {
     this.version = record['version'];
     this.name = String(record['name'] ?? '');
+    this.imageVersion = (record['imageVersion'] as string | null | undefined) ?? null;
     for (const field of this.config().fields) {
       const control = this.form.controls[field.key];
       control.setValue(record[field.key] ?? (field.type === 'select' ? null : ''));

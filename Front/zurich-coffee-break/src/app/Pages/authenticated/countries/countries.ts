@@ -11,6 +11,8 @@ import { CountryForm } from './country-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -18,7 +20,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, CountryForm, TableSkeleton],
+  imports: [PageIcon, PageSize, ConfirmDialog, CountryForm, TableSkeleton],
   selector: 'app-countries',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './countries.html',
@@ -33,6 +35,7 @@ export class CountriesPage {
 
   protected readonly query = signal<CountryQuery>({
     page: 1,
+    pageSize: pageSizeFor('/countries'),
     search: '',
     sort: 'name',
     descending: false,
@@ -104,6 +107,12 @@ export class CountriesPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/countries', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(country: CountryItem): void {

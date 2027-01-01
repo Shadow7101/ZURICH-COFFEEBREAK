@@ -67,9 +67,31 @@ public class EventLocationsController(IGenericService<EventLocationRequest, Even
 
 [Route("api/products")]
 public class ProductsController(IGenericService<ProductRequest, ProductResponse, ProductShort, Guid> service,
-    ProductOptionsService options)
+    ProductOptionsService options, ProductImageService images)
     : FilteredController<ProductRequest, ProductResponse, ProductShort, Guid>(service)
 {
+    [HttpGet("{id:guid}/image")]
+    public async Task<FileContentResult> GetImage(Guid id, CancellationToken cancellationToken)
+        => this.Image(await images.Get(id, CurrentUserId, cancellationToken));
+
+    /// <summary>Formulário multipart com o campo <c>file</c>.</summary>
+    [HttpPut("{id:guid}/image")]
+    [RequestSizeLimit(ImageRules.MaxBytes + 64 * 1024)]
+    public async Task<IActionResult> SetImage(Guid id, IFormFile file, CancellationToken cancellationToken)
+    {
+        using var content = new MemoryStream();
+        await file.CopyToAsync(content, cancellationToken);
+        await images.Set(id, content.ToArray(), CurrentUserId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/image")]
+    public async Task<IActionResult> RemoveImage(Guid id, CancellationToken cancellationToken)
+    {
+        await images.Remove(id, CurrentUserId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("options/suppliers")]
     public Task<IReadOnlyList<OrderOption>> Suppliers(CancellationToken cancellationToken)
         => options.Suppliers(CurrentUserId, cancellationToken);

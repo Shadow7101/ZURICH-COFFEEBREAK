@@ -215,6 +215,12 @@ public class OrderService(
         return await orders.ProductOptions(supplierId, search, cancellationToken);
     }
 
+    public async Task<ProductImageContent> ProductImage(Guid productId, Guid userId, CancellationToken cancellationToken)
+    {
+        await Placement(userId, cancellationToken);
+        return await orders.ProductImage(productId, cancellationToken) ?? throw new NotFoundException("Imagem não encontrada.");
+    }
+
     // ---------- Autorização ----------
 
     private Task<Permission> Require(Guid userId, int action, CancellationToken cancellationToken)

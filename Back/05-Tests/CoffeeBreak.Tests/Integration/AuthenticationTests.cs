@@ -87,6 +87,39 @@ public class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Perfil_altera_so_os_proprios_dados_basicos()
+    {
+        var user = await CreateUser();
+        var profile = await user.Api.Get<ProfileResponse>("api/auth/profile");
+        var change = new
+        {
+            FirstName = " Maria ", LastName = "Souza", Position = "Gerente", MobilePhone = "(11) 91234-5678",
+            BirthDate = "1990-05-20", Cpf = "529.982.247-25", Email = "outro@exemplo.com", IsAdmin = true, profile.Version
+        };
+
+        await user.Api.Put("api/auth/profile", change, HttpStatusCode.NoContent);
+
+        var me = await user.Api.Get<AuthUser>("api/auth/me");
+        Assert.Equal("Maria Souza", me.FullName);
+        Assert.Equal("Gerente", me.Position);
+        Assert.Equal(user.Email, me.Email); // campos fora do perfil são ignorados
+        var saved = await user.Api.Get<ProfileResponse>("api/auth/profile");
+        Assert.Equal("(11) 91234-5678", saved.MobilePhone);
+        Assert.Equal(new DateOnly(1990, 5, 20), saved.BirthDate);
+        Assert.Equal("52998224725", saved.Cpf); // gravado só com os dígitos
+        foreach (var (birthDate, cpf) in new[] { ("1990-05-20", "529.982.247-24"), ("1990-05-20", "111.111.111-11"),
+                     ("2999-01-01", "529.982.247-25"), ("1899-12-31", "529.982.247-25") })
+            await user.Api.Put("api/auth/profile",
+                new { FirstName = "M", LastName = "S", Position = "G", BirthDate = birthDate, Cpf = cpf, saved.Version },
+                HttpStatusCode.BadRequest);
+        await user.Api.Put("api/auth/profile", change, HttpStatusCode.Conflict); // versão antiga
+        await user.Api.Put("api/auth/profile",
+            new { FirstName = "M", LastName = "S", Position = "G", MobilePhone = "123", saved.Version },
+            HttpStatusCode.BadRequest);
+        await Anonymous.Get("api/auth/profile", HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Logout_revoga_a_sessao()
     {
         var user = await CreateUser();

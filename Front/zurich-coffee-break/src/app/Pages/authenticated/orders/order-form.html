@@ -1,5 +1,5 @@
 <div class="titulo">
-  <h1>
+  <h1><app-page-icon />
     @if (order(); as current) {
       {{ current.number }} <span class="selo status-{{ current.status }}">{{ statusName(current.status) }}</span>
     } @else if (!orderId()) {

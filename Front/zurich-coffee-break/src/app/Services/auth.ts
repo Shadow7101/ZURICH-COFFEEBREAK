@@ -12,6 +12,20 @@ export interface AuthUser {
   mustChangePassword: boolean;
 }
 
+/** Dados que o próprio usuário altera. */
+export interface Profile {
+  firstName: string;
+  lastName: string;
+  position: string;
+  mobilePhone: string | null;
+  /** `aaaa-mm-dd`. */
+  birthDate: string | null;
+  /** Só os dígitos. */
+  cpf: string | null;
+  /** Versão lida: a alteração precisa devolvê-la. */
+  version: string;
+}
+
 interface AuthResponse {
   csrfToken: string;
   expiresAt: string;
@@ -61,6 +75,14 @@ export class Auth {
       next: (user) => this.current.set(user),
       error: () => {},
     });
+  }
+
+  profile(): Observable<Profile> {
+    return this.http.get<Profile>('/api/auth/profile');
+  }
+
+  updateProfile(data: Profile): Observable<void> {
+    return this.http.put<void>('/api/auth/profile', data);
   }
 
   /** Sem repetição automática: é uma operação sensível. A API encerra as sessões e abre outra. */

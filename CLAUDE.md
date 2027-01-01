@@ -62,13 +62,17 @@ ng test --watch=false
 - `/users` (`Pages/authenticated/users`, `Services/users.ts`) é a referência para as próximas telas de CRUD: listagem com busca, ordenação e paginação, formulário e botões conforme as ações permitidas.
 - **Cadastro novo e edição abrem em endereço próprio, `/x/new` e `/x/:id`.** Não use modal nem troque o que a tela mostra só por estado interno. Modal fica para confirmações, justificativas e os itens do pedido (`item-dialog.ts`, decisão mantida). Exceção que não deve servir de modelo: os produtos dentro do fornecedor, que não mudam o endereço.
 - Para isso, use `Pages/authenticated/record-url.ts`: `/x`, `/x/new` e `/x/:id` numa rota só (`listMatcher`), para a listagem não ser recriada; abra e feche com `recordUrl()`, nunca só trocando o sinal `editing`. Os testes montam a tela pela rota (`RouterTestingHarness`).
+- Todo título de tela começa com `<app-page-icon />` (`Pages/authenticated/page-icon.ts`), que mostra o ícone do menu conforme o endereço.
 - Todo formulário tem **Voltar** à direita do título (`.titulo` e `.comandos`), onde as listagens têm o botão de novo.
 - Toda tela com **Salvar** oferece também **Salvar e fechar**, com `app-split-button` (`Pages/authenticated/split-button`). **Salvar** mantém na tela (o cadastro novo passa a `/x/:id` e o registro é relido, para ter a versão atual); **Salvar e fechar** volta à listagem (nas permissões, ao início). Modais (itens do pedido) e a troca de senha ficam de fora.
 - Confirmação de ação concluída (gravar, excluir, aprovar, cancelar, criar) usa o `Snackbar` (`Services/snackbar.ts`, desenhado por `Pages/snackbar`), nunca um parágrafo na tela. Erros continuam na tela, em `.aviso`. Nos testes, confira `TestBed.inject(Snackbar).current()?.text`.
 - Toda listagem tem, ao lado do botão de novo (`.comandos`), o botão **Atualizar**, que chama `refresh()` e mantém página, busca e filtros.
-- Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário.
+- Toda listagem paginada tem, na barra de paginação, o seletor `app-page-size` (`Pages/authenticated/page-size.ts`) com 10, 20 (padrão), 50 e 100 registros; trocar o tamanho volta à primeira página. A escolha fica no `localStorage`, uma por tela (`pageSize:/users`): inicie a consulta com `pageSizeFor(url)` e grave com `rememberPageSize`.
+- Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário. A listagem de pedidos usa o mesmo campo no filtro por período do evento (`eventFrom`, `eventTo`).
+- Celular usa `app-phone-field` (`Pages/authenticated/phone-field.ts`, sobre a biblioteca `intl-tel-input`): país com bandeira, código, busca e máscara. O controle recebe e devolve o texto com o código (`+55 11 91234-5678`, até 20 caracteres); sem código, é lido como do Brasil. A API aceita de 8 a 15 dígitos (`UserRequest` e `ProfileRequest`: mude juntos).
+- Data de nascimento e CPF do usuário são opcionais. O CPF é gravado só com os dígitos e conferido em `PersonRules` e em `cpf-field.ts` (mude juntos); não há unicidade.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
-- O visual das tabelas, etiquetas (`.selo`) e iniciais (`.pessoa`, pipe `initials`) está em `src/tabela.css`, global, adaptado do Data Table do PowerApps UI (MIT: mantenha o aviso no topo do arquivo). As ações da linha ficam na **primeira coluna** (à esquerda) e aparecem como ícones: cada botão de `.acoes` precisa de `title`, do texto e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`). Em tela estreita a listagem vira cartões.
+- O visual das tabelas, etiquetas (`.selo`) e iniciais (`.pessoa`, pipe `initials`) está em `src/tabela.css`, global, adaptado do Data Table do PowerApps UI (MIT: mantenha o aviso no topo do arquivo). As ações da linha ficam na **primeira coluna** (à esquerda) e aparecem como ícones: cada botão de `.acoes` precisa de `title`, do texto e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`, `enviar`, `cancelar`). Em tela estreita a listagem vira cartões.
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
 - No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
@@ -196,8 +200,21 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Usuário de fornecedor (com vínculo em `Approver`) é externo: só alcança o próprio fornecedor e não pode ter unidade, equipe nem os perfis Administrador e Usuário.
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
+- A imagem do produto fica em `ProductImages` (1:1), fora da cadeia de CRUD (`ProductImageService`): só JPEG, PNG ou WebP, conferidos pelo conteúdo (`ImageRules`), até 2 MB. `imageVersion` no produto indica que há imagem e vai na URL (`?v=`). No frontend, `catalog/product-image.ts` (reduz a 800 px antes de enviar) e o modal do item.
 - Dados de exemplo: `04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` (só desenvolvimento, só em tabelas vazias; fora das migrations).
+- Imagens de exemplo: `Scripts/seed-imagens.sql` (só desenvolvimento, liga por CNPJ e nome do produto, não troca imagem existente); autores e licenças em `seed-imagens-creditos.md`.
 - A migration `ProdutosDeExemplo` insere, em qualquer ambiente, os dois fornecedores de teste (ligados à unidade do seed), com 28 produtos cada, e as marcas e categorias usadas. Só grava o que não existe e não usa `HasData`.
+
+## Histórico de alterações (auditoria)
+
+- `AppDbContext.SaveChangesAsync` grava o histórico junto com a alteração (`Persistence/Auditing`), na mesma transação. Hoje monitora usuários (`UserHistory`): nome, sobrenome, CPF, nascimento, celular e cargo.
+- **Alteração de campo monitorado precisa definir `UpdatedById` e `UpdatedAt`**; sem eles, a gravação é recusada. Não use `ExecuteUpdate` nem SQL direto nesses campos: não passam pelo histórico (há um teste para o `ExecuteUpdate`).
+- Somente inclusão: o contexto recusa alterar ou excluir, e o trigger `TR_UserHistory_SomenteLeitura` também. Migration que recrie a tabela precisa recriar o trigger.
+- Campo novo: acrescente em `AuditRules` e o rótulo em `user-history.ts`. Tabela nova: subclasse de `ChangeHistory`, configuração (`ChangeHistoryConfiguration`), regra, migration com o trigger e a consulta.
+- `GET /api/users/{id}/history` exige o mesmo que consultar o usuário; a tela é a aba "Histórico de Alterações" do cadastro.
+- Especificação, adaptações e pendências de LGPD em `User-Audit-Trail.md`.
+
+O e-mail do usuário **nunca muda** depois do cadastro: o `UserRepository` responde 400 e o EF recusa a alteração (`SetAfterSaveBehavior`). É único entre os usuários não excluídos (`IX_Users_Email`).
 
 ## Feriados
 
@@ -207,15 +224,16 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 
 | Rota | Observações |
 |---|---|
-| `/api/auth` | `login`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`, `change-password`, `me`. |
+| `/api/auth` | `login`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`, `change-password`, `me`. `GET`/`PUT profile`: o próprio usuário altera nome, sobrenome, celular, cargo, data de nascimento e CPF (tela `/profile`, aberta pelo nome no menu), sem privilégio em `/users`. |
 | `/api/security/csrf` | Token CSRF; sem sessão, cria uma anônima. |
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD. A listagem de perfis aceita `roleTagId` repetido. |
 | `/api/role-tags` | CRUD das tags de perfil (chips), com as permissões de `/roles`. |
 | `/api/countries`, `/api/states` | CRUD, chave inteira informada no cadastro (ISO e IBGE); gravar exige escopo Tenant. A listagem de estados aceita `countryId`, e a de recursos, `moduleId`. |
-| `/api/orders` | Não é CRUD: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. `GET {id}/pdf` baixa o pedido fora do rascunho, com o histórico de aprovação em outra página (`OrderPdfDocument`; os nomes das ações e dos status repetem os de `orders.ts`; PDFsharp/MigraDoc; usa a Consolas do Windows). |
+| `/api/orders` | Não é CRUD. A listagem traz `version`, `requestedAt` e `allowedActions` (`edit`, `submit`, `cancel`) por item. Rotas: `submit`, `approve`, `reject`, `receive`, `cancel`, `clone`, `items`, `history` e `options/*`. `GET {id}/pdf` baixa o pedido fora do rascunho, com o histórico de aprovação em outra página (`OrderPdfDocument`; os nomes das ações e dos status repetem os de `orders.ts`; PDFsharp/MigraDoc; usa a Consolas do Windows). |
 | `/api/products/options/*` | `suppliers`, `brands` e `categories` para a tela de produtos, só com Listar em `/products`, sem exigir privilégio nos cadastros. O usuário de fornecedor recebe só o próprio. A tela usa estas rotas, não `/api/suppliers`, `/api/brands` e `/api/categories`. |
+| `/api/products/{id}/image` | Imagem única do produto: GET (Consultar), PUT multipart `file` e DELETE (Alterar), com o produto ao alcance. No pedido, `GET /api/orders/options/products/{id}/image`. |
 | `/api/holidays` | CRUD dos feriados (módulo Administração), desconsiderados na antecedência dos pedidos; gravar exige escopo Tenant. |
 | `/api/lookups/countries`, `/api/lookups/states` | Listas completas para seleção, para qualquer usuário autenticado; `states` aceita `countryId`. |
 | `/api/modules`, `/api/resources`, `/api/privileges`, `/api/scopes`, `/api/security-actions` | CRUD. |

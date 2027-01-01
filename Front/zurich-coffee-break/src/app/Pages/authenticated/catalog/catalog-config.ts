@@ -39,6 +39,8 @@ export interface Filter {
 }
 
 export interface CatalogConfig {
+  /** A alteração mostra a imagem do registro, com envio e remoção (só produtos). */
+  image?: boolean;
   /** Url do recurso; a API é `/api` + url. */
   url: string;
   title: string;
@@ -165,6 +167,7 @@ export const EVENT_LOCATIONS: CatalogConfig = {
 export const PRODUCTS: CatalogConfig = {
   url: '/products',
   title: 'Produtos',
+  image: true,
   newLabel: 'Novo produto',
   filters: [{ param: 'supplierId', label: 'Fornecedor', options: '/api/products/options/suppliers' }],
   columns: [

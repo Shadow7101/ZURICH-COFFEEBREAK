@@ -25,13 +25,14 @@ import { MaskedField } from './masked-field';
 import { OrderSteps } from './order-steps';
 import { Snackbar } from '../../../Services/snackbar';
 import { FormSkeleton, Skeleton, TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
 
 type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 'clone' | null;
 
 /** Um pedido: edição do rascunho, itens, decisões e histórico. */
 @Component({
   imports: [
-    NgTemplateOutlet,
+    PageIcon, NgTemplateOutlet,
     ReactiveFormsModule,
     ConfirmDialog,
     ReasonDialog,

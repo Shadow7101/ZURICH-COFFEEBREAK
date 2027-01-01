@@ -18,6 +18,11 @@ public class User : BaseEntity, IAuditableEntity
     /// <summary>Celular com DDD. Opcional.</summary>
     public string? MobilePhone { get; set; }
 
+    public DateOnly? BirthDate { get; set; }
+
+    /// <summary>Só os dígitos. Opcional.</summary>
+    public string? Cpf { get; set; }
+
     /// <summary>Tentativas consecutivas de login com senha inválida (zera no login bem-sucedido).</summary>
     public int FailedLoginAttempts { get; set; }
 

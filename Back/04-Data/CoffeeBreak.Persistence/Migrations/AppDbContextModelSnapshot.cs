@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230212919_AuditoriaDosItens";
+    public override string LastMigrationId => "20270101181703_HistoricoDoUsuario";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.HasSequence<int>("OrderNumbers");
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Audit.UserHistory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("UserHistoryId");
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("ChangedById")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("ChangedBy");
+
+                b.Property<string>("ChangedFields")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("NewData")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PreviousData")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid>("RecordId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("UserId");
+
+                b.Property<int>("Version")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ChangedById");
+
+                b.HasIndex("RecordId", "Version")
+                    .IsUnique();
+
+                b.ToTable("UserHistory", t =>
+                    {
+                        t.HasTrigger("TR_UserHistory_SomenteLeitura");
+                    });
+
+                b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+            });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>
             {
@@ -651,6 +699,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[IsDeleted] = 0");
 
                 b.ToTable("Products");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", b =>
+            {
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("ProductId");
+
+                b.ToTable("ProductImages");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
@@ -3274,6 +3347,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("UserId");
 
+                b.Property<DateOnly?>("BirthDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Cpf")
+                    .HasMaxLength(11)
+                    .HasColumnType("nvarchar(11)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime");
 
@@ -3632,6 +3712,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Audit.UserHistory", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "ChangedBy")
+                    .WithMany()
+                    .HasForeignKey("ChangedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", null)
+                    .WithMany()
+                    .HasForeignKey("RecordId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ChangedBy");
+            });
+
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>
             {
                 b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
@@ -3957,6 +4054,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Supplier");
 
                 b.Navigation("UpdatedBy");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", "Product")
+                    .WithOne("Image")
+                    .HasForeignKey("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImage", "ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
@@ -4413,6 +4521,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("History");
 
                 b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Product", b =>
+            {
+                b.Navigation("Image");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>

@@ -9,13 +9,14 @@ import { errorMessage } from '../../../Services/error-message';
 import { Skeleton } from '../skeleton/skeleton';
 import { Theme } from '../../../Services/theme';
 import { MenuIcon } from './menu-icon';
+import { Initials } from '../initials';
 
 /** Mesmo ponto de quebra do shell.css. */
 const NARROW_SCREEN = '(max-width: 45rem)';
 
 /** Moldura da área interna: menu lateral por módulo e a tela atual. */
 @Component({
-  imports: [MenuIcon, RouterLink, RouterLinkActive, RouterOutlet, Skeleton],
+  imports: [Initials, MenuIcon, RouterLink, RouterLinkActive, RouterOutlet, Skeleton],
   selector: 'app-shell',
   styleUrl: './shell.css',
   templateUrl: './shell.html',

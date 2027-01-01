@@ -13,9 +13,13 @@ public class UserRequest
     public string Email { get; set; } = string.Empty;
     [Required, MaxLength(80)]
     public string Position { get; set; } = string.Empty;
-    /// <summary>Opcional. De 10 a 13 dígitos (DDD e, se quiser, o código do país), com a pontuação usual.</summary>
-    [MaxLength(20), RegularExpression(@"^(?=(\D*\d){10,13}\D*$)[\d\s()+-]+$", ErrorMessage = "Informe o celular com DDD.")]
+    /// <summary>Opcional. De 8 a 15 dígitos (código do país, DDD e número), com a pontuação usual.</summary>
+    [MaxLength(20), RegularExpression(@"^(?=(\D*\d){8,15}\D*$)[\d\s()+-]+$", ErrorMessage = "Informe o celular com DDD.")]
     public string? MobilePhone { get; set; }
+    [BirthDate]
+    public DateOnly? BirthDate { get; set; }
+    [Cpf]
+    public string? Cpf { get; set; }
     [PasswordPolicy]
     public string? Password { get; set; }
     public bool MustChangePassword { get; set; }

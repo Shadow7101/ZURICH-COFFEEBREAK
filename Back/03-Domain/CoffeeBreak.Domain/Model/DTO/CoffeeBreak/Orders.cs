@@ -154,8 +154,17 @@ public class LocationOption : OrderOption
     public int MaxPeople { get; set; }
 }
 
+public class ProductImageContent
+{
+    public byte[] Content { get; set; } = [];
+    public string ContentType { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class ProductOption : OrderOption
 {
+    /// <summary>Nulo sem imagem; muda a cada troca.</summary>
+    public DateTime? ImageVersion { get; set; }
     public decimal UnitPrice { get; set; }
     public int QuantityPerPerson { get; set; }
     public UnitOfMeasure UnitOfMeasure { get; set; }

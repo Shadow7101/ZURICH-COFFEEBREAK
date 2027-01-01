@@ -194,7 +194,7 @@ describe('Usuários', () => {
     const call = api.expectOne((r) => r.url === '/api/users' && r.method === 'POST');
     expect(call.request.body).toMatchObject({
       firstName: 'Caio',
-      mobilePhone: '(11) 91234-5678',
+      mobilePhone: '+55 11 91234-5678',
       password: 'Inicial@1',
       mustChangePassword: true,
       isAdmin: false,

@@ -123,6 +123,10 @@ public class OrdersController(OrderService orders) : ControllerBase
     public Task<IReadOnlyList<OrderOption>> Suppliers([FromQuery] Guid unitId, CancellationToken cancellationToken)
         => orders.SupplierOptions(unitId, UserId, cancellationToken);
 
+    [HttpGet("options/products/{productId:guid}/image")]
+    public async Task<FileContentResult> ProductImage(Guid productId, CancellationToken cancellationToken)
+        => this.Image(await orders.ProductImage(productId, UserId, cancellationToken));
+
     [HttpGet("options/products")]
     public Task<IReadOnlyList<ProductOption>> Products([FromQuery] Guid supplierId, [FromQuery] string? search,
         CancellationToken cancellationToken)

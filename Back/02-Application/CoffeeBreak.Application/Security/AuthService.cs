@@ -162,6 +162,42 @@ public class AuthService : IAuthService
         return user == null || !user.IsActive ? null : ToAuthUser(user);
     }
 
+    public async Task<ProfileResponse> GetProfile(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _repository.FindById(userId, cancellationToken)
+            ?? throw new UnauthorizedException(InvalidSession);
+        return new ProfileResponse
+        {
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Position = user.Position,
+            MobilePhone = user.MobilePhone,
+            BirthDate = user.BirthDate,
+            Cpf = user.Cpf,
+            Version = user.RowVersion
+        };
+    }
+
+    public async Task UpdateProfile(Guid userId, ProfileRequest request, CancellationToken cancellationToken)
+    {
+        var user = await _repository.FindById(userId, cancellationToken)
+            ?? throw new UnauthorizedException(InvalidSession);
+        if (request.Version == null)
+            throw new BusinessException("Informe a versão do registro. Recarregue a tela.");
+        if (!user.RowVersion.AsSpan().SequenceEqual(request.Version))
+            throw new ConcurrencyException();
+
+        user.FirstName = request.FirstName.Trim();
+        user.LastName = request.LastName.Trim();
+        user.Position = request.Position.Trim();
+        user.MobilePhone = string.IsNullOrWhiteSpace(request.MobilePhone) ? null : request.MobilePhone.Trim();
+        user.BirthDate = request.BirthDate;
+        user.Cpf = PersonRules.Digits(request.Cpf);
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedById = user.Id;
+        await _repository.SaveChanges(cancellationToken);
+    }
+
     private async Task<(User User, UserToken Token)> CheckResetCode(VerifyResetCodeRequest request, DateTime now,
         CancellationToken cancellationToken)
     {

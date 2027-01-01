@@ -98,13 +98,19 @@ export interface OrderOption {
   maxPeople?: number;
   unitPrice?: number;
   quantityPerPerson?: number;
+  /** Só nos produtos: vazio quando não há imagem. */
+  imageVersion?: string | null;
 }
 
 export interface OrderQuery {
   page: number;
+  pageSize?: number;
   search: string;
   status: string;
   pendingMyApproval: boolean;
+  /** Período pela data do evento (`aaaa-mm-dd`); vazio não filtra. */
+  eventFrom: string;
+  eventTo: string;
   /** Campo do item. Vazio: ordem padrão da API (sem data primeiro, depois os eventos mais distantes). */
   sort: '' | 'number' | 'title' | 'eventDate' | 'unitName' | 'supplierName' | 'itemCount' | 'totalAmount' | 'status' | 'createdByName' | 'requestedAt';
   descending: boolean;
@@ -120,8 +126,13 @@ export const shortDate = (value: string | null) => value?.split('-').reverse().j
 export class Orders {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, status, pendingMyApproval, sort, descending }: OrderQuery): Observable<Page<OrderItem>> {
+  list(query: OrderQuery): Observable<Page<OrderItem>> {
+    const { page, pageSize, search, status, pendingMyApproval } = query;
+    const { eventFrom, eventTo, sort, descending } = query;
     let params = new HttpParams({ fromObject: { page } });
+    if (pageSize) {
+      params = params.set('pageSize', pageSize);
+    }
     if (search.trim()) {
       params = params.set('search', search.trim());
     }
@@ -130,6 +141,12 @@ export class Orders {
     }
     if (pendingMyApproval) {
       params = params.set('pendingMyApproval', true);
+    }
+    if (eventFrom) {
+      params = params.set('eventFrom', eventFrom);
+    }
+    if (eventTo) {
+      params = params.set('eventTo', eventTo);
     }
     if (sort) {
       params = params.set('sort', sort).set('descending', descending);

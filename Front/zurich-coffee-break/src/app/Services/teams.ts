@@ -25,6 +25,7 @@ export interface TeamDetail extends TeamData {
 
 export interface TeamQuery {
   page: number;
+  pageSize?: number;
   search: string;
   sort: 'name' | 'unitName';
   descending: boolean;
@@ -34,10 +35,13 @@ export interface TeamQuery {
 export class Teams {
   private readonly http = inject(HttpClient);
 
-  list({ page, search, sort, descending }: TeamQuery): Observable<Page<TeamItem>> {
+  list({ page, search, sort, descending, pageSize }: TeamQuery): Observable<Page<TeamItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });
     if (search.trim()) {
       params = params.set('search', search.trim());
+    }
+    if (pageSize) {
+      params = params.set('pageSize', pageSize);
     }
     return this.http.get<Page<TeamItem>>('/api/teams', { params });
   }

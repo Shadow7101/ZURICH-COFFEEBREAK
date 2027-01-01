@@ -10,7 +10,7 @@
   }
 } @else {
   <div class="titulo">
-    <h1>Estados</h1>
+    <h1><app-page-icon />Estados</h1>
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
       @if (canCreate()) {
@@ -104,6 +104,7 @@
 
     <div class="paginacao">
       <span class="suave">{{ page.totalCount }} estado(s)</span>
+      <app-page-size [value]="query().pageSize" (sizeChange)="resize($event)" />
       <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
         Anterior
       </button>

@@ -258,3 +258,89 @@ describe('quantidade sugerida no modal de item', () => {
     expect(fixture.nativeElement.querySelector('#item-quantidade').value).toBe(expected);
   });
 });
+
+describe('período da listagem de pedidos', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  it('filtra pela data do evento só quando a data está completa', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
+    async function request() {
+      await wait();
+      const call = http.expectOne((r) => r.url === '/api/orders');
+      call.flush({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
+      harness.detectChanges();
+      return call.request.params;
+    }
+    const type = (id: string, text: string) => {
+      const input = element.querySelector<HTMLInputElement>('#' + id)!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    await request();
+    type('evento-de', '0101');
+    await wait();
+    http.expectNone((r) => r.url === '/api/orders');
+
+    type('evento-de', '01012027');
+    expect((await request()).get('eventFrom')).toBe('2027-01-01');
+
+    type('evento-ate', '31012027');
+    const params = await request();
+    expect(params.get('eventFrom')).toBe('2027-01-01');
+    expect(params.get('eventTo')).toBe('2027-01-31');
+  });
+});
+
+describe('registros por página', () => {
+  afterEach(() => localStorage.clear());
+
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  it('pede o tamanho escolhido à API, voltando à primeira página', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+    async function request() {
+      await new Promise((resolve) => setTimeout(resolve));
+      const call = http.expectOne((r) => r.url === '/api/orders');
+      call.flush({ items: [], page: 1, pageSize: 20, totalCount: 30, totalPages: 2 });
+      harness.detectChanges();
+      return call.request.params;
+    }
+
+    await request();
+    const select = element.querySelector<HTMLSelectElement>('app-page-size select')!;
+    expect([...select.options].map((option) => option.value)).toEqual(['10', '20', '50', '100']);
+    expect(select.value).toBe('20');
+
+    select.value = '50';
+    select.dispatchEvent(new Event('change'));
+    const params = await request();
+
+    expect(params.get('pageSize')).toBe('50');
+    expect(params.get('page')).toBe('1');
+    expect(localStorage.getItem('pageSize:/orders')).toBe('50');
+  });
+});

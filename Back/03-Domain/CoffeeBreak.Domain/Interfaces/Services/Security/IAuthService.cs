@@ -15,4 +15,7 @@ public interface IAuthService
     Task ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken);
     Task<SessionTicket> ChangePassword(Guid userId, ChangePasswordRequest request, string? ipAddress, CancellationToken cancellationToken);
     Task<AuthUser?> GetCurrentUser(Guid userId, CancellationToken cancellationToken);
+    /// <summary>Dados do próprio usuário, sem exigir privilégio em /users.</summary>
+    Task<ProfileResponse> GetProfile(Guid userId, CancellationToken cancellationToken);
+    Task UpdateProfile(Guid userId, ProfileRequest request, CancellationToken cancellationToken);
 }

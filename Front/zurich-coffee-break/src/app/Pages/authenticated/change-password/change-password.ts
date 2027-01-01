@@ -8,10 +8,11 @@ import { errorMessage } from '../../../Services/error-message';
 import { PASSWORD_RULE, passwordPolicy } from '../../../Services/password-policy';
 import { AuthLayout } from '../../no-authenticated/auth-layout/auth-layout';
 import { Snackbar } from '../../../Services/snackbar';
+import { PageIcon } from '../page-icon';
 
 /** Troca de senha do usuário logado. Obrigatória enquanto a senha for temporária. */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, AuthLayout],
+  imports: [PageIcon, ReactiveFormsModule, RouterLink, AuthLayout],
   selector: 'app-change-password',
   styleUrls: ['../../no-authenticated/auth-form.css'],
   templateUrl: './change-password.html',

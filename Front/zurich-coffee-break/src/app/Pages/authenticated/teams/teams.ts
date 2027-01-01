@@ -12,6 +12,8 @@ import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
+import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -19,7 +21,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [Initials, ConfirmDialog, TeamForm, TableSkeleton],
+  imports: [PageIcon, PageSize, Initials, ConfirmDialog, TeamForm, TableSkeleton],
   selector: 'app-teams',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './teams.html',
@@ -34,6 +36,7 @@ export class TeamsPage {
 
   protected readonly query = signal<TeamQuery>({
     page: 1,
+    pageSize: pageSizeFor('/teams'),
     search: '',
     sort: 'name',
     descending: false,
@@ -104,6 +107,12 @@ export class TeamsPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/teams', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(team: TeamItem): void {

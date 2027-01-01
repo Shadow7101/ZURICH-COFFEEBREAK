@@ -33,3 +33,25 @@ body {
   font-size: 0.875rem;
   line-height: 1.5;
 }
+
+/* Título de tela com o ícone do menu ao lado. */
+h1:has(> app-page-icon) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* Celular com país (intl-tel-input): a lista é criada pela biblioteca, fora dos estilos do componente. */
+.iti {
+  width: 100%;
+  --iti-country-selector-bg: var(--cor-cartao);
+  --iti-border-color: var(--cor-borda-campo);
+  --iti-hover-color: color-mix(in srgb, var(--cor-primaria) 12%, transparent);
+  --iti-icon-color: var(--cor-texto-suave);
+}
+
+.iti input[type='search'] {
+  font: inherit;
+  color: inherit;
+  background: var(--cor-cartao);
+}

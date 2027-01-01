@@ -168,10 +168,46 @@ nav h2 {
 }
 
 .usuario {
-  padding: 0 0.9375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.25rem;
+  padding: 0.25rem 0.5625rem; /* o centro do avatar fica na linha dos ícones */
   font-size: 0.8125rem;
-  color: var(--cor-texto-suave);
+  font-weight: 600;
   white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--raio-controle);
+}
+
+.usuario:hover,
+.usuario.ativo {
+  background: var(--realce);
+}
+
+.usuario:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: -2px;
+}
+
+/* Avatar de letras, no estilo do Mantis: fundo suave da cor principal. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+  color: var(--cor-link);
+  background: color-mix(in srgb, var(--cor-primaria) 18%, transparent);
+  border-radius: 50%;
+}
+
+nav:not(.aberto) .usuario {
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
 }
 
 .conta .item.ativo {

@@ -119,6 +119,7 @@ public static class DependencyInjection
             sp => sp.GetRequiredService<IUsersRepository>(), sessionData: true);
 
         services.AddScoped<IUserBlockService, UserBlockService>();
+        services.AddScoped<UserHistoryService>();
         services.AddScoped<IUserRolesRepository, UserRoleRepository>();
         services.AddCrud<UserRoleRequest, UserRoleResponse, UserRoleShort, UserRoleKey, UserRolesServiceAuthorization>(
             sp => sp.GetRequiredService<IUserRolesRepository>());
@@ -166,6 +167,7 @@ public static class DependencyInjection
         services.AddCrud<ProductRequest, ProductResponse, ProductShort, Guid, ProductsServiceAuthorization>(
             sp => sp.GetRequiredService<IProductsRepository>());
         services.AddScoped<ProductOptionsService>();
+        services.AddScoped<ProductImageService>();
 
         services.AddScoped<ISupplierUnitsRepository, SupplierUnitRepository>();
         services.AddCrud<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey, SupplierUnitsServiceAuthorization>(

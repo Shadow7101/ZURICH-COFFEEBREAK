@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  max-width: 48rem;
+}
+
+.comparar,
+li,
+.vazio {
+  margin: 0 0 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li p {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--cor-texto-suave);
+}
+
+.escolha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+select {
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-controle);
+}
+
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--cor-borda);
+}
+
+thead th {
+  font-size: 0.875rem;
+  color: var(--cor-texto-suave);
+  border-top: 0;
+}
+
+/* A diferença não depende só da cor: a linha também diz "alterado". */
+.alterado {
+  background: color-mix(in srgb, var(--cor-primaria) 12%, transparent);
+}
+
+small {
+  display: block;
+  font-weight: 400;
+  color: var(--cor-link);
+}
+
+.aviso {
+  color: var(--cor-erro);
+}
+
+.aviso:empty {
+  display: none;
+}

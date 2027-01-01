@@ -12,6 +12,8 @@ import { StateForm } from './state-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -19,7 +21,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, StateForm, TableSkeleton],
+  imports: [PageIcon, PageSize, ConfirmDialog, StateForm, TableSkeleton],
   selector: 'app-states',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './states.html',
@@ -35,6 +37,7 @@ export class StatesPage {
 
   protected readonly query = signal<StateQuery>({
     page: 1,
+    pageSize: pageSizeFor('/states'),
     search: '',
     sort: '',
     descending: false,
@@ -115,6 +118,12 @@ export class StatesPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/states', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(state: StateItem): void {
