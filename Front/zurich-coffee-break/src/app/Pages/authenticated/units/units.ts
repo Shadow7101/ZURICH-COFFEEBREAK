@@ -13,6 +13,7 @@ import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -20,7 +21,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [PageIcon, Initials, ConfirmDialog, UnitForm, TableSkeleton],
+  imports: [PageIcon, PageSize, Initials, ConfirmDialog, UnitForm, TableSkeleton],
   selector: 'app-units',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './units.html',
@@ -35,6 +36,7 @@ export class UnitsPage {
 
   protected readonly query = signal<UnitQuery>({
     page: 1,
+    pageSize: pageSizeFor('/units'),
     search: '',
     sort: 'name',
     descending: false,
@@ -106,6 +108,12 @@ export class UnitsPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/units', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(unit: UnitItem): void {

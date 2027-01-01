@@ -23,6 +23,7 @@ import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -41,7 +42,7 @@ interface Confirmation {
 }
 
 @Component({
-  imports: [PageIcon, Initials, ConfirmDialog, UserForm, TableSkeleton],
+  imports: [PageIcon, PageSize, Initials, ConfirmDialog, UserForm, TableSkeleton],
   selector: 'app-users',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './users.html',
@@ -57,6 +58,7 @@ export class UsersPage {
 
   protected readonly query = signal<UserQuery>({
     page: 1,
+    pageSize: pageSizeFor('/users'),
     search: '',
     sort: 'name',
     descending: false,
@@ -130,6 +132,12 @@ export class UsersPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/users', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected isProtected(user: UserItem): boolean {

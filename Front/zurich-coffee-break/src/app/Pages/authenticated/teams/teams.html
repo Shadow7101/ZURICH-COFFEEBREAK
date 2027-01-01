@@ -103,6 +103,7 @@
 
     <div class="paginacao">
       <span class="suave">{{ page.totalCount }} equipe(s)</span>
+      <app-page-size [value]="query().pageSize" (sizeChange)="resize($event)" />
       <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">
         Anterior
       </button>

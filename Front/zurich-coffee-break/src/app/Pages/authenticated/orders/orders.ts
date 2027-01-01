@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
@@ -17,10 +18,12 @@ import { Snackbar } from '../../../Services/snackbar';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ReasonDialog } from '../reason-dialog/reason-dialog';
+import { MaskedField } from './masked-field';
 import { OrderForm } from './order-form';
 import { recordUrl } from '../record-url';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const CREATE = 3;
 
@@ -29,9 +32,33 @@ const CREATE = 3;
  * novo e `/orders/:id` um pedido (também é o link dos e-mails).
  */
 @Component({
-  imports: [PageIcon, ConfirmDialog, DatePipe, OrderForm, ReasonDialog, TableSkeleton],
+  imports: [
+    PageIcon,
+    PageSize,
+    ConfirmDialog,
+    DatePipe,
+    MaskedField,
+    OrderForm,
+    ReactiveFormsModule,
+    ReasonDialog,
+    TableSkeleton,
+  ],
   selector: 'app-orders',
   styleUrls: ['../content.css', '../list.css'],
+  styles: `
+    .filtros {
+      align-items: center;
+    }
+    .periodo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .periodo app-masked-field {
+      width: 11rem;
+    }
+  `,
   templateUrl: './orders.html',
 })
 export class OrdersPage {
@@ -46,12 +73,18 @@ export class OrdersPage {
   protected readonly shortDate = shortDate;
   protected readonly query = signal<OrderQuery>({
     page: 1,
+    pageSize: pageSizeFor('/orders'),
     search: '',
     status: '',
     pendingMyApproval: false,
+    eventFrom: '',
+    eventTo: '',
     sort: '',
     descending: false,
   });
+  /** Fora do template da listagem, o período continua preenchido ao voltar de um pedido. */
+  protected readonly eventFrom = new FormControl('', { nonNullable: true });
+  protected readonly eventTo = new FormControl('', { nonNullable: true });
   protected readonly columns = [
     { key: 'number', label: 'Número' },
     { key: 'title', label: 'Título' },
@@ -81,6 +114,14 @@ export class OrdersPage {
   );
 
   constructor() {
+    for (const [key, control] of [
+      ['eventFrom', this.eventFrom],
+      ['eventTo', this.eventTo],
+    ] as const) {
+      control.valueChanges
+        .pipe(takeUntilDestroyed())
+        .subscribe((value) => this.changePeriod(key, value));
+    }
     this.reload
       .pipe(
         tap(() => this.loading.set(true)),
@@ -117,6 +158,23 @@ export class OrdersPage {
     this.notice.set('');
     this.query.update((query) => ({ ...query, page: 1, ...part }));
     this.reload.next(delay);
+  }
+
+  /** Data incompleta chega vazia: só busca quando o filtro muda de fato. */
+  private changePeriod(key: 'eventFrom' | 'eventTo', value: string): void {
+    if (this.query()[key] === value) {
+      return;
+    }
+    this.change({ [key]: value });
+    const { eventFrom, eventTo } = this.query();
+    if (eventFrom && eventTo && eventFrom > eventTo) {
+      this.notice.set('A data final do período é anterior à inicial.');
+    }
+  }
+
+  protected resize(pageSize: number): void {
+    rememberPageSize('/orders', pageSize);
+    this.change({ pageSize });
   }
 
   protected sortBy(sort: OrderQuery['sort']): void {

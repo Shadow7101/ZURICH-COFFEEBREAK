@@ -14,6 +14,7 @@ import { recordUrl } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const LIST = 1;
 const READ = 2;
@@ -33,7 +34,7 @@ const SUPPLIER_PRODUCTS: CatalogConfig = {
  * na aba de produtos do fornecedor.
  */
 @Component({
-  imports: [PageIcon, ConfirmDialog, CatalogForm, TableSkeleton],
+  imports: [PageIcon, PageSize, ConfirmDialog, CatalogForm, TableSkeleton],
   selector: 'app-catalog',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './catalog.html',
@@ -101,6 +102,7 @@ export class CatalogPage implements OnInit {
       ...query,
       ...this.fixed(),
       sort: this.config.sort ?? 'name',
+      pageSize: pageSizeFor(this.config.url),
     }));
     this.reload
       .pipe(
@@ -165,6 +167,12 @@ export class CatalogPage implements OnInit {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize(this.config.url, pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   /** Busca de novo a página atual, com a mesma busca e os mesmos filtros. */

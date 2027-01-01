@@ -13,6 +13,7 @@ import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -20,7 +21,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [PageIcon, ConfirmDialog, ResourceForm, TableSkeleton],
+  imports: [PageIcon, PageSize, ConfirmDialog, ResourceForm, TableSkeleton],
   selector: 'app-resources',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './resources.html',
@@ -36,6 +37,7 @@ export class ResourcesPage {
 
   protected readonly query = signal<ResourceQuery>({
     page: 1,
+    pageSize: pageSizeFor('/resources'),
     search: '',
     sort: '',
     descending: false,
@@ -122,6 +124,12 @@ export class ResourcesPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/resources', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(resource: ResourceItem): void {

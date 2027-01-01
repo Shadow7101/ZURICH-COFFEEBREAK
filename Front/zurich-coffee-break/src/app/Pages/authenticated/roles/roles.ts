@@ -16,6 +16,7 @@ import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
 import { Initials } from '../initials';
 import { PageIcon } from '../page-icon';
+import { PageSize, pageSizeFor, rememberPageSize } from '../page-size';
 
 const READ = 2;
 const CREATE = 3;
@@ -23,7 +24,17 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [PageIcon, Initials, Chip, ChipBar, ConfirmDialog, DatePipe, RoleForm, TableSkeleton],
+  imports: [
+    PageIcon,
+    PageSize,
+    Initials,
+    Chip,
+    ChipBar,
+    ConfirmDialog,
+    DatePipe,
+    RoleForm,
+    TableSkeleton,
+  ],
   selector: 'app-roles',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './roles.html',
@@ -39,6 +50,7 @@ export class RolesPage {
 
   protected readonly query = signal<RoleQuery>({
     page: 1,
+    pageSize: pageSizeFor('/roles'),
     search: '',
     sort: 'name',
     descending: false,
@@ -125,6 +137,12 @@ export class RolesPage {
 
   protected goTo(page: number): void {
     this.change({ page });
+  }
+
+  /** Volta à primeira página: a atual pode deixar de existir. */
+  protected resize(pageSize: number): void {
+    rememberPageSize('/roles', pageSize);
+    this.change({ pageSize, page: 1 });
   }
 
   protected ask(role: RoleItem): void {
