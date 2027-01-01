@@ -169,11 +169,16 @@ export const PRODUCTS: CatalogConfig = {
   title: 'Produtos',
   image: true,
   newLabel: 'Novo produto',
-  filters: [{ param: 'supplierId', label: 'Fornecedor', options: '/api/products/options/suppliers' }],
+  filters: [
+    { param: 'supplierId', label: 'Fornecedor', options: '/api/products/options/suppliers' },
+    { param: 'categoryId', label: 'Categoria', options: '/api/products/options/categories' },
+    { param: 'brandId', label: 'Marca', options: '/api/products/options/brands' },
+  ],
   columns: [
     { key: 'name', label: 'Nome', sortable: true },
     { key: 'supplierName', label: 'Fornecedor', sortable: true },
     { key: 'categoryName', label: 'Categoria', sortable: true },
+    { key: 'brandName', label: 'Marca', sortable: true },
     { key: 'unitPrice', label: 'Preço', format: 'money', sortable: true },
     { key: 'quantityPerPerson', label: 'Limite por pessoa', sortable: true },
     status,

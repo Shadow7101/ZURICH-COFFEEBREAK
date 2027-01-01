@@ -25,7 +25,7 @@ const DELETE = 5;
 /** Os produtos dentro do fornecedor: sem o filtro e a coluna que repetiriam o fornecedor. */
 const SUPPLIER_PRODUCTS: CatalogConfig = {
   ...PRODUCTS,
-  filters: [],
+  filters: PRODUCTS.filters!.filter((filter) => filter.param !== 'supplierId'),
   columns: PRODUCTS.columns.filter((column) => column.key !== 'supplierName'),
 };
 

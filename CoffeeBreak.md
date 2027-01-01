@@ -1124,7 +1124,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 | Marcas, Categorias | Nome, descrição, situação | Nome, descrição, ativo | Novo, editar, excluir |
 | Fornecedores | Nome, CNPJ, e-mail, situação | Dados, unidades atendidas, usuários e produtos | Novo, editar, excluir (também dentro da edição) |
 | Locais de evento | Nome, unidade, cidade, UF, capacidade | Endereço completo e capacidade; filtro por unidade | Novo, editar, excluir |
-| Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor; listas de fornecedor, marca e categoria pelas rotas da própria tela (12.4); imagem ao lado do formulário na edição, gravada assim que é escolhida | Novo, editar, excluir |
+| Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtros por fornecedor, categoria e marca; listas de fornecedor, marca e categoria pelas rotas da própria tela (12.4); imagem ao lado do formulário na edição, gravada assim que é escolhida | Novo, editar, excluir |
 | Feriados (Administração) | Data, nome, situação | Data, nome, ativo | Novo, editar, excluir |
 | Pedidos | Número, título, evento, unidade, fornecedor, itens, total, status, criado por, criado/enviado em | Ver 15.2 | Conforme o status e `allowedActions` |
 

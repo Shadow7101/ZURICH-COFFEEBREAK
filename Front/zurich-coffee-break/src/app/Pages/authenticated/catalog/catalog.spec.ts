@@ -221,3 +221,52 @@ describe('Produtos dentro do fornecedor', () => {
     expect(products.querySelector('#vinculado-supplierId')).toBeNull();
   });
 });
+
+describe('Filtros de produtos', () => {
+  it('filtra por categoria e marca, mantendo as duas escolhas', async () => {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { matcher: listMatcher('products'), component: CatalogPage, data: { config: PRODUCTS } },
+        ]),
+        { provide: Access, useValue: { data: () => ({ permissions, isSupplier: false }) } },
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/products');
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+    const settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      harness.detectChanges();
+    };
+    const page = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 };
+    await settle();
+    http.expectOne('/api/products/options/suppliers').flush([]);
+    http.expectOne('/api/products/options/categories').flush([{ id: 'c1', name: 'Bebidas' }]);
+    http.expectOne('/api/products/options/brands').flush([{ id: 'm1', name: 'Marca A' }]);
+    http.expectOne((r) => r.url === '/api/products').flush(page);
+    await settle();
+
+    const choose = async (label: string, value: string) => {
+      const select = element.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+      const request = http.expectOne((r) => r.url === '/api/products');
+      request.flush(page);
+      await settle();
+      return request.request.params;
+    };
+
+    expect((await choose('Categoria', 'c1')).get('categoryId')).toBe('c1');
+    const both = await choose('Marca', 'm1');
+    expect(both.get('categoryId')).toBe('c1');
+    expect(both.get('brandId')).toBe('m1');
+    expect((await choose('Categoria', '')).has('categoryId')).toBe(false);
+    expect([...element.querySelectorAll('th')].map((th) => th.textContent!.trim())).toContain('Marca');
+  });
+});
