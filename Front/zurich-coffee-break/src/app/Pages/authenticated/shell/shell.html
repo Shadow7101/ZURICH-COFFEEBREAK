@@ -65,10 +65,16 @@
 
   <div class="conta">
     @if (auth.user()?.fullName; as name) {
-      <div class="usuario" [title]="name">
+      <a
+        class="usuario"
+        routerLink="/profile"
+        routerLinkActive="ativo"
+        [title]="'Meu perfil: ' + name"
+        (click)="closeOnNarrow()"
+      >
         <span class="avatar" aria-hidden="true">{{ name | initials }}</span>
         <span class="rotulo">{{ name }}</span>
-      </div>
+      </a>
     }
     @let other = theme.current() === 'dark' ? 'Tema claro' : 'Tema escuro';
     <button type="button" class="item tema" [title]="other" (click)="theme.toggle()">

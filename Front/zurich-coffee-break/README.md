@@ -42,6 +42,7 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `catalog/decimal-field` | Valor decimal com vírgula |
 | `catalog/product-image` | Envio, troca e remoção da imagem do produto |
 | `page-size` | Registros por página nas listagens (10, 20, 50, 100) |
+| `phone-field` | Celular com país, código e máscara (`intl-tel-input`) |
 | `orders/masked-field` | Data e hora com máscara |
 | `orders/order-steps` | Etapas do fluxo na tela do pedido |
 | `Services/snackbar.ts` | Confirmação de ação concluída |

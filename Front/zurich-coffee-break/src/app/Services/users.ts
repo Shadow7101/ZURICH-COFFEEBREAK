@@ -19,6 +19,10 @@ export interface UserDetail {
   position: string;
   /** Opcional: a API devolve nulo quando não informado. */
   mobilePhone: string | null;
+  /** `aaaa-mm-dd`. */
+  birthDate: string | null;
+  /** Só os dígitos. */
+  cpf: string | null;
   mustChangePassword: boolean;
   isAdmin: boolean;
   /** Versão lida: a alteração precisa devolvê-la. */

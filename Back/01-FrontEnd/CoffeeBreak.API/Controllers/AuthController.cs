@@ -62,6 +62,18 @@ public class AuthController(IAuthService auth) : ControllerBase
         return user == null ? Unauthorized() : user;
     }
 
+    [HttpGet("profile"), Authorize(Policy = Policies.PasswordChanged)]
+    public Task<ProfileResponse> Profile(CancellationToken cancellationToken)
+        => auth.GetProfile(User.GetUserId(), cancellationToken);
+
+    /// <summary>Sempre o próprio usuário da sessão: não há id na rota.</summary>
+    [HttpPut("profile"), Authorize(Policy = Policies.PasswordChanged)]
+    public async Task<IActionResult> UpdateProfile(ProfileRequest request, CancellationToken cancellationToken)
+    {
+        await auth.UpdateProfile(User.GetUserId(), request, cancellationToken);
+        return NoContent();
+    }
+
     private AuthResponse SignIn(SessionTicket session)
     {
         SessionCookie.Write(Response, session.Token);

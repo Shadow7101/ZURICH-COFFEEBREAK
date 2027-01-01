@@ -13,6 +13,10 @@ import { Saved } from '../record-url';
 import { SplitButton } from '../split-button/split-button';
 import { FormSkeleton } from '../skeleton/skeleton';
 import { PageIcon } from '../page-icon';
+import { birthDate } from '../birth-date';
+import { CpfField } from '../cpf-field';
+import { MaskedField } from '../orders/masked-field';
+import { PhoneField } from '../phone-field';
 
 const CREATE = 3;
 const DELETE = 5;
@@ -22,14 +26,20 @@ interface Group {
   options: LinkOption[];
 }
 
-type Field = 'firstName' | 'lastName' | 'email' | 'mobilePhone' | 'position' | 'password';
+type Field = 'firstName' | 'lastName' | 'email' | 'mobilePhone' | 'position' | 'birthDate' | 'cpf' | 'password';
 
-/** O mesmo do UserRequest: 10 a 13 dígitos, com a pontuação usual. */
-const MOBILE_PHONE = /^(?=(\D*\d){10,13}\D*$)[\d\s()+-]+$/;
 
 /** Cadastro e alteração. Os limites acompanham os do UserRequest da API. */
 @Component({
-  imports: [PageIcon, ReactiveFormsModule, SplitButton, FormSkeleton],
+  imports: [
+    PageIcon,
+    PhoneField,
+    ReactiveFormsModule,
+    SplitButton,
+    FormSkeleton,
+    CpfField,
+    MaskedField,
+  ],
   selector: 'app-user-form',
   styleUrls: ['../content.css', '../form.css'],
   templateUrl: './user-form.html',
@@ -54,7 +64,9 @@ export class UserForm implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
-    mobilePhone: ['', [Validators.maxLength(20), Validators.pattern(MOBILE_PHONE)]],
+    mobilePhone: [''],
+    birthDate: ['', birthDate],
+    cpf: [''],
     position: ['', [Validators.required, Validators.maxLength(80)]],
     password: ['', passwordPolicy],
     mustChangePassword: true,
@@ -99,7 +111,12 @@ export class UserForm implements OnInit {
       next: ({ user, options }) => {
         if (user) {
           this.version = user.version;
-          this.form.patchValue({ ...user, mobilePhone: user.mobilePhone ?? '' });
+          this.form.patchValue({
+            ...user,
+            mobilePhone: user.mobilePhone ?? '',
+            birthDate: user.birthDate ?? '',
+            cpf: user.cpf ?? '',
+          });
         }
         this.groups.set(
           LINKS.map((link, index) => {
@@ -176,7 +193,13 @@ export class UserForm implements OnInit {
     }
 
     const value = this.form.getRawValue();
-    const data = { ...value, password: value.password || null, version: this.version };
+    const data = {
+      ...value,
+      birthDate: value.birthDate || null,
+      cpf: value.cpf || null,
+      password: value.password || null,
+      version: this.version,
+    };
     const id = this.userId();
     const save: Observable<string> = id
       ? this.users.update(id, data).pipe(map(() => id))

@@ -49,6 +49,12 @@ export const routes: Routes = [
         loadComponent: () => import('./Pages/authenticated/home/home').then((m) => m.Home),
       },
       {
+        path: 'profile',
+        title: 'Meu perfil',
+        loadComponent: () =>
+          import('./Pages/authenticated/profile/profile').then((m) => m.ProfilePage),
+      },
+      {
         matcher: listMatcher('users'),
         title: 'Usuários',
         canActivate: [resourceGuard],

@@ -69,6 +69,8 @@ ng test --watch=false
 - Toda listagem tem, ao lado do botão de novo (`.comandos`), o botão **Atualizar**, que chama `refresh()` e mantém página, busca e filtros.
 - Toda listagem paginada tem, na barra de paginação, o seletor `app-page-size` (`Pages/authenticated/page-size.ts`) com 10, 20 (padrão), 50 e 100 registros; trocar o tamanho volta à primeira página. A escolha fica no `localStorage`, uma por tela (`pageSize:/users`): inicie a consulta com `pageSizeFor(url)` e grave com `rememberPageSize`.
 - Data e hora usam `MaskedField` (`Pages/authenticated/orders/masked-field.ts`): o controle recebe e devolve `aaaa-mm-dd` e `hh:mm`, e texto incompleto invalida o formulário. A listagem de pedidos usa o mesmo campo no filtro por período do evento (`eventFrom`, `eventTo`).
+- Celular usa `app-phone-field` (`Pages/authenticated/phone-field.ts`, sobre a biblioteca `intl-tel-input`): país com bandeira, código, busca e máscara. O controle recebe e devolve o texto com o código (`+55 11 91234-5678`, até 20 caracteres); sem código, é lido como do Brasil. A API aceita de 8 a 15 dígitos (`UserRequest` e `ProfileRequest`: mude juntos).
+- Data de nascimento e CPF do usuário são opcionais. O CPF é gravado só com os dígitos e conferido em `PersonRules` e em `cpf-field.ts` (mude juntos); não há unicidade.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
 - O visual das tabelas, etiquetas (`.selo`) e iniciais (`.pessoa`, pipe `initials`) está em `src/tabela.css`, global, adaptado do Data Table do PowerApps UI (MIT: mantenha o aviso no topo do arquivo). As ações da linha ficam na **primeira coluna** (à esquerda) e aparecem como ícones: cada botão de `.acoes` precisa de `title`, do texto e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`, `enviar`, `cancelar`). Em tela estreita a listagem vira cartões.
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
@@ -211,7 +213,7 @@ Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Cale
 
 | Rota | Observações |
 |---|---|
-| `/api/auth` | `login`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`, `change-password`, `me`. |
+| `/api/auth` | `login`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`, `change-password`, `me`. `GET`/`PUT profile`: o próprio usuário altera nome, sobrenome, celular, cargo, data de nascimento e CPF (tela `/profile`, aberta pelo nome no menu), sem privilégio em `/users`. |
 | `/api/security/csrf` | Token CSRF; sem sessão, cria uma anônima. |
 | `/api/security/access` | Menu e permissões. |
 | `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock`. |
