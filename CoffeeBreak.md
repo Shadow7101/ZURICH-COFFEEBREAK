@@ -656,6 +656,8 @@ A migration `ImagemDoProduto` (`20270101050357`) cria a tabela `ProductImages`.
 
 **Dados de exemplo (desenvolvimento).** `Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` preenche as tabelas do módulo que estiverem vazias. Não faz parte das migrations; os pedidos dependem dos usuários de teste descritos no cabeçalho do script.
 
+**Imagens de exemplo (desenvolvimento).** `Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-imagens.sql` grava as imagens dos produtos que ainda não têm, ligando-as pelo CNPJ do fornecedor e pelo nome do produto. Autores e licenças estão em `seed-imagens-creditos.md`, na mesma pasta.
+
 ## 9. Status e transições
 
 ```csharp

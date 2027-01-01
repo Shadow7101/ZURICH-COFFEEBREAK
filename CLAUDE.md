@@ -199,6 +199,7 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
 - A imagem do produto fica em `ProductImages` (1:1), fora da cadeia de CRUD (`ProductImageService`): só JPEG, PNG ou WebP, conferidos pelo conteúdo (`ImageRules`), até 2 MB. `imageVersion` no produto indica que há imagem e vai na URL (`?v=`). No frontend, `catalog/product-image.ts` (reduz a 800 px antes de enviar) e o modal do item.
 - Dados de exemplo: `04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` (só desenvolvimento, só em tabelas vazias; fora das migrations).
+- Imagens de exemplo: `Scripts/seed-imagens.sql` (só desenvolvimento, liga por CNPJ e nome do produto, não troca imagem existente); autores e licenças em `seed-imagens-creditos.md`.
 - A migration `ProdutosDeExemplo` insere, em qualquer ambiente, os dois fornecedores de teste (ligados à unidade do seed), com 28 produtos cada, e as marcas e categorias usadas. Só grava o que não existe e não usa `HasData`.
 
 ## Feriados
