@@ -34,6 +34,9 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `reason-dialog` | Justificativa obrigatória ou texto opcional (aprovação e recebimento), com contador de caracteres |
 | `shell` | Menu lateral (com a conta no rodapé), que recolhe para só ícones; os ícones ficam em `shell/menu-icon.ts` |
 | `Services/theme.ts` | Tema claro ou escuro |
+| `src/styles.css` | Paleta dos dois temas (`--cor-*`) |
+| `src/tabela.css` | Visual das tabelas, etiquetas, iniciais e ícones das ações (adaptado do PowerApps UI, MIT) |
+| `initials.ts` | Pipe das iniciais ao lado de nomes de pessoas |
 | `record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` sem recriar a listagem |
 | `catalog` | Tela única dos cadastros, configurada em `catalog-config.ts` |
 | `catalog/decimal-field` | Valor decimal com vírgula |
@@ -47,6 +50,8 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 - Os guards organizam a navegação; quem protege os dados é a API.
 - Cadastro novo e edição têm endereço próprio; modal só para confirmação, justificativa e itens do pedido.
 - Todo formulário tem **Voltar** à direita do título.
+- Nas tabelas, as ações vão na primeira coluna: cada botão em `.acoes` precisa do texto, de `title` e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`, `enviar`, `cancelar`).
+- Use as variáveis de cor em vez de cores soltas; cartões têm borda, sem sombra.
 - Toda tela com **Salvar** tem **Salvar e fechar**; toda listagem tem **Atualizar**.
 - Sucesso vai para o Snackbar; erro fica na tela, em `.aviso`.
 - Botões que dependem de permissão seguem o que a API informa.

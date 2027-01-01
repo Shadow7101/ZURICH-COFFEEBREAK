@@ -1,6 +1,6 @@
 # Coffee Break | Especificação funcional e técnica
 
-**Versão:** 6.2 (novo menu lateral e etapas na tela do pedido) · 31/12/2026  
+**Versão:** 6.3 (novo visual das listagens e ações do pedido na linha) · 01/01/2027  
 **Estado:** implementada (as decisões assumidas seguem abertas à revisão)  
 **Origem:** versão inicial do `CoffeeBreak.md` (intenção e entidades), versão 4.0 (regras e validações), o pedido de mudanças de 29/12/2026 (`20261229-02.md`) e o código do repositório.
 
@@ -274,6 +274,8 @@ O cancelamento não usa mais os direitos de Alterar ou Excluir.
 | `receive` | Aprovado, no dia do evento ou depois, para quem tem o direito de Receber |
 | `cancel` | Conforme RN-25 e RN-26 |
 | `clone` | Usuário interno com o direito de Criar e a unidade do pedido ao alcance |
+
+A listagem (`GET /api/orders`) também devolve `allowedActions` em cada item, só com `edit`, `submit` e `cancel`, pelas mesmas regras. A tela mostra o **Cancelar** da linha apenas no rascunho e nos pendentes: o pedido aprovado é cancelado de dentro dele.
 
 ### 5.6 Usuário de fornecedor
 
@@ -947,7 +949,7 @@ As duas últimas usam chave composta `{supplierId}/{id}`. `GET /api/supplier-use
 
 Não há `DELETE /api/orders/{id}`.
 
-Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. `sort` aceita os campos de `OrderShort`; a tela usa `number`, `title`, `eventDate`, `unitName`, `supplierName`, `itemCount`, `totalAmount` e `status` (pelo número do status).
+Filtros da listagem: `status`, `unitId`, `teamId`, `supplierId`, `eventFrom`, `eventTo` e `pendingMyApproval=true`. A busca cobre número e título. `sort` aceita os campos de `OrderShort`; a tela usa `number`, `title`, `eventDate`, `unitName`, `supplierName`, `itemCount`, `totalAmount`, `status` (pelo número do status), `createdByName` e `requestedAt`.
 
 `pendingMyApproval=true` traz: na etapa CECO, os pedidos das equipes do usuário criados por outras pessoas (para o gestor, todos, inclusive os próprios); na etapa do fornecedor, os do fornecedor do usuário. As aprovações em nome do fornecedor não entram, por serem exceção. A ordem padrão é a data do evento, da mais distante no futuro para a mais antiga, com os pedidos sem data no início.
 
@@ -985,7 +987,7 @@ public class OrderRequest
 }
 ```
 
-`OrderShort`: `id`, `number`, `title`, `status`, `eventDate`, `eventStartTime`, `unitName`, `teamName`, `supplierName`, `itemCount` (linhas de produto, não a soma das quantidades), `totalAmount`, `createdByName`, `createdAt`.
+`OrderShort`: `id`, `number`, `title`, `status`, `eventDate`, `eventStartTime`, `unitName`, `teamName`, `supplierName`, `itemCount` (linhas de produto, não a soma das quantidades), `totalAmount`, `createdByName`, `createdAt`, `requestedAt` (a criação, no rascunho; depois, o envio; o cancelado sem envio mantém a criação), `version` (para enviar ou cancelar direto da listagem) e `allowedActions` (seção 5.5).
 
 `OrderResponse`, além disso: todos os campos editáveis com os nomes relacionados, o endereço do local, `items`, `issues` (problemas que impedem a submissão ou, no pendente, a aprovação), `allowedActions` e `version`.
 
@@ -1110,12 +1112,14 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 | Locais de evento | Nome, unidade, cidade, UF, capacidade | Endereço completo e capacidade; filtro por unidade | Novo, editar, excluir |
 | Produtos | Nome, fornecedor, categoria, preço, limite | Limite somente leitura para fornecedor; filtro por fornecedor; listas de fornecedor, marca e categoria pelas rotas da própria tela (12.4) | Novo, editar, excluir |
 | Feriados (Administração) | Data, nome, situação | Data, nome, ativo | Novo, editar, excluir |
-| Pedidos | Número, título, evento, unidade, fornecedor, itens, total, status | Ver 15.2 | Conforme `allowedActions` |
+| Pedidos | Número, título, evento, unidade, fornecedor, itens, total, status, criado por, criado/enviado em | Ver 15.2 | Conforme o status e `allowedActions` |
 
 ### 15.1 Comportamentos comuns
 
 - **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, o botão **Tema claro/Tema escuro**, **Trocar senha** e **Sair**. Sem escolha, o tema segue o do sistema; a escolha fica guardada no navegador e vale também nas telas de login. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
 - **Endereço próprio.** `/x` é a listagem, `/x/new` o cadastro novo e `/x/:id` a edição. Vale para os pedidos (`/orders/:id` é o link dos e-mails). Exceção: os produtos dentro do fornecedor não mudam o endereço.
+- **Listagens.** As ações da linha ficam na primeira coluna, como ícones, com o nome ao passar o mouse. As situações aparecem como etiquetas com um ponto colorido, e os nomes de pessoas com as iniciais. Em tela estreita, cada linha vira um cartão (menos os itens do pedido e a grade de privilégios).
+- **Cores.** Os temas claro e escuro usam uma paleta só, definida em `src/styles.css`; o visual das tabelas, em `src/tabela.css`, é adaptado do Data Table do PowerApps UI (licença MIT).
 - Todo formulário tem **Voltar** à direita do título. No fornecedor com abas, o topo já tem **Voltar para fornecedores**.
 - **Salvar** mantém na tela; **Salvar e fechar**, no menu ao lado (▼), volta à listagem.
 - Confirmações de sucesso aparecem em um **Snackbar** no canto superior direito, por 4 segundos; erros ficam na tela.
@@ -1142,7 +1146,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 
 **Itens da lista.** A primeira coluna numera os itens (01, 02…), em ordem de nome do produto; o número é a posição na lista e pode mudar quando o rascunho ganha ou perde um produto.
 
-**Cores do status**, na listagem, no cabeçalho do pedido e no PDF:
+**Cores do status.** No PDF, a etiqueta usa o fundo e o texto abaixo. Na tela, a mesma cor aparece no ponto e, esmaecida, no fundo da etiqueta (no tema escuro, o ponto do Cancelado é mais claro, e o do Rascunho é um cinza um pouco mais forte nos dois):
 
 | Status | Fundo | Texto |
 |---|---|---|
@@ -1154,7 +1158,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tab
 | Recebido | `#2563EB` | branco |
 | Cancelado | `#374151` | branco |
 
-**Diálogos.**
+**Diálogos.** Enviar e cancelar pela listagem pedem a mesma confirmação e a mesma justificativa; se a API recusar o envio, o motivo aparece na própria listagem.
 
 | Ação | Diálogo |
 |---|---|
@@ -1206,7 +1210,7 @@ Usam a cadeia existente (`...ServiceAuthorization` → `CacheDecorator` → `Gen
 | `Pages/authenticated/menu-button/` | Menu **Mais** |
 | `Pages/authenticated/split-button/` | **Salvar ▼** |
 | `Pages/authenticated/reason-dialog/` | Justificativa obrigatória ou texto opcional, com contador de caracteres |
-| `src/tabela.css` | Cores do status (as mesmas de `OrderPdfDocument`) |
+| `src/tabela.css` | Visual das tabelas e etiquetas, ícones das ações e cores do status (as mesmas de `OrderPdfDocument`) |
 | `Pages/authenticated/record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` |
 | `Services/privileges.ts` | Nomes das ações na grade de permissões |
 
@@ -1244,6 +1248,10 @@ Testes de unidade para cálculos (quantidade, dias úteis, CNPJ, número). Teste
 - Recusa status inesperado, evento já passado (salvo gestor na etapa do fornecedor) e rejeição sem justificativa.
 - O gestor decide as duas etapas, inclusive no próprio pedido; na do fornecedor, só com justificativa, e o histórico marca "em nome do fornecedor".
 - O fornecedor não vê pedidos antes da aprovação CECO, nem os rejeitados ou cancelados nessa etapa.
+
+**Listagem**
+- Cada pedido traz as ações permitidas ao usuário, e a versão devolvida serve para enviar sem abrir o pedido.
+- Depois do envio, a data da linha passa a ser a do envio.
 
 **Cancelamento**
 - Rascunho e pendências são cancelados com justificativa.
@@ -1352,6 +1360,7 @@ A ação Aprovar entra na etapa 2 porque a submissão precisa dela para conferir
 | 6.0 | Status Recebido e ação Receber; perfis de fábrica Facilities e CB Recebimento; gestores decidem as duas etapas e cancelam; aprovação em nome do fornecedor; cancelamento automático a 24 horas; menu Mais; rotas próprias, Salvar e fechar, Snackbar e ordenação dos pedidos. |
 | 6.1 | PDF do pedido; coluna de quantidade de itens e numeração dos itens; cores do status; contador da justificativa e máximo de 255 caracteres; quantidade sugerida no item; histórico de aprovação no PDF; justificativa opcional na aprovação; Criar com escopo Próprio vale como Equipe; migration com fornecedores e produtos de exemplo; listas da tela de produtos independentes dos privilégios nos cadastros; fornecedor, marcas e categorias só podem ser gravados por usuários internos. |
 | 6.2 | Menu lateral com ícones, módulos que abrem um por vez, opção de recolher pelo logo e conta no rodapé, sem barra superior; indicador das etapas na tela do pedido. |
+| 6.3 | Listagens com novo visual, ações em ícones na primeira coluna e cartões em tela estreita; paleta única e botão de tema; Voltar nos formulários; pedidos com autor, data de criação ou envio e ações na linha. |
 | 5.2 | Cadastro de feriados no cálculo da antecedência; botão Atualizar nas listagens; formulário do pedido com totais, máscara de data e hora, modais de item e botões reunidos; script de dados de exemplo. |
 
 ## 22. Guia rápido: quem pode fazer o quê

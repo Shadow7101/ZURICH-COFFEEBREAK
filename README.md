@@ -5,6 +5,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 ## Funcionalidades
 
 - **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação, status coloridos e avisos por e-mail. A rejeição e o cancelamento exigem justificativa; na aprovação ela é opcional.
+- **Listagem de pedidos:** mostra quem criou e quando (a criação no rascunho, o envio depois) e permite editar, enviar para aprovação e cancelar na própria linha, conforme o status e a permissão.
 - **Etapas do pedido:** a tela mostra o caminho Rascunho, CECO, Fornecedor, Aprovado e Recebido, com a etapa atual ou onde o pedido foi rejeitado ou cancelado.
 - **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**, com o histórico de aprovação em página própria.
 - **Prazos:** 3 dias úteis de antecedência; sem aprovação CECO a menos de 24 horas do evento, o sistema cancela o pedido.
@@ -14,6 +15,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 - **Chips de perfil:** temas coloridos para organizar e filtrar os perfis, criados na própria tela. Não concedem acesso.
 - **Localidades:** países e estados.
 - **Navegação:** menu lateral com ícones e módulos que abrem um por vez; recolhe para só ícones pelo logo. O tema claro/escuro, **Trocar senha** e **Sair** ficam no rodapé do menu, e não há barra superior. Em tela estreita começa recolhido.
+- **Listagens:** ações em ícones na primeira coluna, etiquetas de situação e, em tela estreita, cartões.
 
 ## Fluxo do pedido
 

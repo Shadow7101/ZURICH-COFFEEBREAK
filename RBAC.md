@@ -745,7 +745,7 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 | `/event-locations`, `/supplier-units` | Gravar: **Team** | A unidade precisa estar ao alcance. |
 | `/suppliers`, `/brands`, `/categories` | — | O usuário de fornecedor não cria, altera nem exclui, qualquer que seja o privilégio. |
 | `/products` | — | O usuário de fornecedor só cadastra os próprios, e não altera o limite por participante. As listas do formulário (`/api/products/options/*`) pedem só Listar em `/products`. |
-| `/orders` | Criar: qualquer (Próprio vale como **Team**) | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. |
+| `/orders` | Criar: qualquer (Próprio vale como **Team**) | Não é CRUD: cada operação é autorizada em `OrderService`; aprovar exige a equipe do pedido ou o vínculo com o fornecedor, e ninguém decide o próprio pedido, salvo o Administrador e o perfil Facilities, que decidem as duas etapas e cancelam. A listagem devolve as ações permitidas em cada pedido, só para a tela mostrar os botões. |
 
 ### 8.6 Regras de integridade ligadas à segurança
 
