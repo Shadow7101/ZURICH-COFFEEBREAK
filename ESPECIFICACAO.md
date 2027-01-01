@@ -70,7 +70,10 @@ Todas as FKs são `Restrict`, exceto `UserTokens → Users`, que é `Cascade`. A
 | Campo | Regra |
 |---|---|
 | `FirstName`, `LastName`, `Position` | 80, obrigatórios |
-| `Email` | 120, obrigatório; único entre não excluídos |
+| `Email` | 120, obrigatório; único entre não excluídos (`IX_Users_Email`); **não muda depois do cadastro** |
+| `MobilePhone` | 20, nulo |
+| `BirthDate` | `date`, nulo |
+| `Cpf` | 11, nulo; só os dígitos; sem unicidade |
 | `PasswordHash` | 512, obrigatório |
 | `MustChangePassword` | padrão falso |
 | `FailedLoginAttempts` | padrão 0 |
@@ -78,6 +81,19 @@ Todas as FKs são `Restrict`, exceto `UserTokens → Users`, que é `Cascade`. A
 | `SecurityStamp` (Guid) | padrão `NEWID()`; muda quando a senha muda ou a conta é bloqueada |
 
 Não persistidos: `FullName` (nome e sobrenome) e `IsLockedOut(agora)`.
+
+**UserHistory** (`UserHistory`, chave `UserHistoryId`): histórico de alterações do usuário, só inclusão. Não herda `BaseEntity`.
+
+| Campo | Regra |
+|---|---|
+| `UserId` | usuário alterado; FK `Restrict` |
+| `Version` | sequencial por usuário, a partir de 2 (a 1 é o cadastro original) |
+| `PreviousData`, `NewData` | JSON com os campos monitorados |
+| `ChangedFields` | 500; lista JSON dos campos alterados |
+| `ChangedBy` | quem alterou; FK `Restrict` |
+| `ChangedAt` | `datetime2`, UTC |
+
+Índice único em (`UserId`, `Version`). O trigger `TR_UserHistory_SomenteLeitura` recusa `UPDATE` e `DELETE`. Detalhes em [User-Audit-Trail.md](User-Audit-Trail.md).
 
 **Catálogos** (`Name` até 80 e `Description` até 255, ambos `NOT NULL`; descrição ausente é gravada como texto vazio)
 
@@ -284,9 +300,16 @@ A cada requisição a sessão é recusada se estiver revogada, parada há 30 min
 | `POST /api/auth/reset-password` | anônimo | `email`, `code` (6 dígitos), `newPassword` | 204 |
 | `POST /api/auth/change-password` | autenticado | `currentPassword`, `newPassword` | `AuthResponse` e novo cookie |
 | `GET /api/auth/me` | autenticado | | `AuthUser` |
+| `GET /api/auth/profile` | autenticado, senha definitiva | | `ProfileResponse` |
+| `PUT /api/auth/profile` | autenticado, senha definitiva | `ProfileRequest` | 204 |
 
 - `AuthResponse`: `csrfToken`, `expiresAt`, `user`.
 - `AuthUser`: `id`, `firstName`, `lastName`, `fullName`, `email`, `position`, `mustChangePassword`.
+
+- `ProfileResponse`: `firstName`, `lastName`, `position`, `mobilePhone`, `birthDate`, `cpf`, `version`.
+- `ProfileRequest`: os mesmos campos. Nome, sobrenome e cargo obrigatórios (80); os demais opcionais, com as regras da seção 8.1.
+
+**Meu perfil:** altera sempre o usuário da sessão (não há id na rota) e não depende de privilégio em `/users`. E-mail, senha, perfis, unidades e equipes ficam de fora; campos extras no corpo são ignorados. Campo opcional omitido é gravado como vazio. Sem `version`: 400; desatualizado: 409. Alterações em campos monitorados entram no histórico, com o próprio usuário como autor.
 
 **Limite por IP** (janela fixa): `login`, `logout`, `verify-reset-code` e `change-password`, 10 por minuto; `forgot-password` e `reset-password`, 5 a cada 15 minutos; `csrf`, 30 por minuto.
 
@@ -422,11 +445,16 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 
 ### 8.1 Usuários: `/api/users`
 
-**Entrada:** `firstName`, `lastName`, `position` (obrigatórios, 80), `email` (obrigatório, e-mail, 120), `password` (política de senha), `mustChangePassword`, `isAdmin`, `version`.
+**Entrada:** `firstName`, `lastName`, `position` (obrigatórios, 80), `email` (obrigatório, e-mail, 120), `mobilePhone`, `birthDate`, `cpf` (opcionais), `password` (política de senha), `mustChangePassword`, `isAdmin`, `version`.
+
+- `mobilePhone`: até 20 caracteres, com 8 a 15 dígitos e a pontuação usual. "Informe o celular com DDD."
+- `birthDate`: `aaaa-mm-dd`, de 1900-01-01 até hoje. "Informe uma data de nascimento válida."
+- `cpf`: com ou sem pontuação, verificadores conferidos, gravado só com os dígitos. "Informe um CPF válido."
+- Na alteração, campo opcional omitido é gravado como vazio: envie todos.
 
 **Item:** `id`, `name`, `email`, `position`, `isAdmin`, `isActive`.
 
-**Detalhe:** `id`, `firstName`, `lastName`, `fullName`, `email`, `position`, `mustChangePassword`, `isAdmin`, `isActive`, `lastLoginAt`, `roles`, `units`, `teams` (listas de `ItemDTO`), auditoria.
+**Detalhe:** `id`, `firstName`, `lastName`, `fullName`, `email`, `position`, `mobilePhone`, `birthDate`, `cpf`, `mustChangePassword`, `isAdmin`, `isActive`, `lastLoginAt`, `roles`, `units`, `teams` (listas de `ItemDTO`), auditoria.
 
 **Busca:** nome completo, e-mail, cargo. **Ordem:** nome, sobrenome.
 
@@ -434,6 +462,7 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 |---|---|
 | Senha obrigatória na inclusão | A senha é obrigatória. |
 | E-mail único | E-mail já cadastrado. |
+| E-mail não muda (só a diferença de maiúsculas é aceita, sem mudar o gravado) | O e-mail não pode ser alterado. |
 | O Admin só é alterado por ele mesmo e não deixa de ser administrador | O usuário Admin só pode ser alterado por ele mesmo e não perde o perfil. |
 | O Admin não é excluído | O usuário Admin não pode ser excluído. |
 | O Admin não é bloqueado | O usuário Admin não pode ser bloqueado. |
@@ -444,6 +473,8 @@ Cada cadastro expõe `GET /api/<nome>` (lista), `GET /api/<nome>/{id}`, `POST`, 
 - A exclusão é lógica, apaga os vínculos de perfil, equipe e unidade, e revoga os tokens.
 
 **Bloqueio:** `POST /api/users/{id}/block` e `/unblock` (204). Exigem Update em `/users`, alcance e poder administrar a conta. Bloquear põe `IsActive` falso, muda o `SecurityStamp` e revoga os tokens. Desbloquear reativa e limpa o bloqueio por tentativas; o usuário precisa entrar de novo.
+
+**Histórico:** `GET /api/users/{id}/history` (200). Exige Read em `/users` com o usuário ao alcance (fora dele, 404). Devolve, da mais recente para a mais antiga e sem paginação, `version`, `changedAt`, `changedById`, `changedByName`, `previousData`, `newData` e `changedFields`. Campos monitorados: `firstName`, `lastName`, `cpf`, `birthDate`, `mobilePhone`, `position`. O registro acontece no `SaveChanges`, na mesma transação da alteração, e exige `UpdatedById` e `UpdatedAt`.
 
 ### 8.2 Perfis: `/api/roles`
 
@@ -643,6 +674,14 @@ Os testes de integração sobem a API em memória contra um banco temporário (`
 - Usuário excluído perde o acesso na hora.
 - Senha trocada pelo administrador encerra as sessões; alterar o cadastro sem trocá-la mantém.
 
+**Dados do usuário e histórico**
+
+- O e-mail não muda pela API nem pelo EF; não há dois usuários não excluídos com o mesmo e-mail.
+- Toda mudança em campo monitorado gera uma versão, com antes, depois, autor e horário; sem mudança, não gera.
+- Alteração e histórico são gravados juntos ou desfeitos juntos; sem autor, nada é gravado.
+- O histórico não pode ser alterado nem excluído, pela aplicação ou pelo banco.
+- Ver o histórico exige o mesmo que ver o usuário.
+
 **Bloqueio**
 
 - Bloquear encerra as sessões; desbloquear exige novo login e libera também o bloqueio por tentativas.
@@ -680,3 +719,5 @@ Ao reconstruir, decida se corrige em vez de copiar.
 3. **Senha própria sem a atual:** quem tem Update em `/users` pode trocar a própria senha por `PUT /api/users/{id}`, sem informar a senha atual.
 4. **Mensagens em inglês:** o 404 de alteração e exclusão devolve textos como "Unit not found".
 5. **Catálogo sem funcionalidade:** `/events` e `/tenants` aparecem no menu ou nas permissões, sem endpoint.
+6. **Dados pessoais (LGPD):** CPF, nascimento e histórico não têm criptografia própria nem prazo de retenção, e o perfil `Usuário` (Read com escopo Team) vê os dos colegas de equipe. Ver a seção 17 do [User-Audit-Trail.md](User-Audit-Trail.md).
+7. **E-mail de conta excluída:** o índice único ignora os excluídos, então o e-mail pode ser usado em uma conta nova.

@@ -17,6 +17,7 @@ import { birthDate } from '../birth-date';
 import { CpfField } from '../cpf-field';
 import { MaskedField } from '../orders/masked-field';
 import { PhoneField } from '../phone-field';
+import { UserHistory } from './user-history';
 
 const CREATE = 3;
 const DELETE = 5;
@@ -39,9 +40,36 @@ type Field = 'firstName' | 'lastName' | 'email' | 'mobilePhone' | 'position' | '
     FormSkeleton,
     CpfField,
     MaskedField,
+    UserHistory,
   ],
   selector: 'app-user-form',
   styleUrls: ['../content.css', '../form.css'],
+  styles: `
+    input[readonly] {
+      color: var(--cor-texto-suave);
+      cursor: default;
+    }
+    form[hidden] {
+      display: none;
+    }
+    .abas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--cor-borda);
+    }
+    .abas [role='tab'] {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+    }
+    .abas [role='tab'][aria-selected='true'] {
+      font-weight: 600;
+      border-bottom-color: var(--cor-primaria);
+    }
+  `,
   templateUrl: './user-form.html',
 })
 export class UserForm implements OnInit {
@@ -60,6 +88,7 @@ export class UserForm implements OnInit {
   readonly cancelled = output<void>();
 
   protected readonly rule = PASSWORD_RULE;
+  protected readonly tab = signal<'data' | 'history'>('data');
   protected readonly form = this.formBuilder.group({
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
     lastName: ['', [Validators.required, Validators.maxLength(80)]],

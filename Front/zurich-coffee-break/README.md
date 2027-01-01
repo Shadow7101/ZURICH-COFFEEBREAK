@@ -43,9 +43,19 @@ O certificado do `ng serve` é autoassinado: o navegador pede confirmação no p
 | `catalog/product-image` | Envio, troca e remoção da imagem do produto |
 | `page-size` | Registros por página nas listagens (10, 20, 50, 100) |
 | `phone-field` | Celular com país, código e máscara (`intl-tel-input`) |
+| `cpf-field` | CPF com máscara e conferência dos verificadores (mesma regra da API) |
+| `birth-date.ts` | Validador da data de nascimento |
+| `profile` | **Meu perfil** (`/profile`), aberto pelo nome no rodapé do menu |
+| `users/user-history` | Aba **Histórico de Alterações**: comparação entre versões e lista das alterações |
 | `orders/masked-field` | Data e hora com máscara |
 | `orders/order-steps` | Etapas do fluxo na tela do pedido |
 | `Services/snackbar.ts` | Confirmação de ação concluída |
+
+## Usuários
+
+- `/users/:id` tem as abas **Dados** e **Histórico de Alterações**; o cadastro novo não tem abas. O formulário continua montado (só oculto) ao trocar de aba, para não perder o que foi digitado.
+- O e-mail fica só para leitura na edição.
+- Campo monitorado novo na API precisa de rótulo em `user-history.ts`.
 
 ## Regras para telas novas
 

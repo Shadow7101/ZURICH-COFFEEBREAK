@@ -119,6 +119,8 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/CoffeeBreak.API
 ```
 
+Rode o `database update` de novo sempre que atualizar o código e houver migration nova, antes de subir a API (as mais recentes: `NascimentoECpfDoUsuario` e `HistoricoDoUsuario`).
+
 8) Sessão: não há segredo para configurar. Os prazos ficam em `Session:IdleMinutes` (30) e `Session:AbsoluteMinutes` (480).
 
 9) Primeiro acesso: `admin@br.zurich.com` com a senha gravada no seed (a mesma do banco ProEventos).

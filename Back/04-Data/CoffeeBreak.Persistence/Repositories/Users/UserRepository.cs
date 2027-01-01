@@ -5,6 +5,7 @@ using CoffeeBreak.Domain.Model.More;
 using Microsoft.EntityFrameworkCore;
 using CoffeeBreak.Persistence.Security;
 using CoffeeBreak.Domain.Model.DTO.Common;
+using CoffeeBreak.Persistence.Auditing;
 
 namespace CoffeeBreak.Persistence.Repositories.Users;
 
@@ -20,7 +21,7 @@ public class UserRepository : IUsersRepository
     {
         if (string.IsNullOrWhiteSpace(request.Password))
             throw new BusinessException("A senha é obrigatória.");
-        await EnsureEmailAvailable(null, request.Email, cancellationToken);
+        await EnsureEmailAvailable(request.Email, cancellationToken);
 
         var entity = new User
         {
@@ -28,6 +29,7 @@ public class UserRepository : IUsersRepository
             CreatedAt = DateTime.UtcNow,
             CreatedById = createdById
         };
+        entity.Email = request.Email;
         Apply(entity, request);
         _context.Users.Add(entity);
         await SetAdministrator(entity.Id, request.IsAdmin, createdById, cancellationToken);
@@ -42,7 +44,9 @@ public class UserRepository : IUsersRepository
         entity.EnsureVersion(request.Version);
         if (ProtectedAccounts.IsProtectedUser(Id) && (updatedById != Id || !request.IsAdmin))
             throw new BusinessException("O usuário Admin só pode ser alterado por ele mesmo e não perde o perfil.");
-        await EnsureEmailAvailable(Id, request.Email, cancellationToken);
+        // Só a caixa das letras pode vir diferente, e o gravado fica como está.
+        if (!string.Equals(entity.Email, request.Email, StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("O e-mail não pode ser alterado.");
 
         if (request.IsAdmin)
             await _context.Approvers.Forbid(x => x.UserId == Id, "Usuário de fornecedor não pode ser administrador.", cancellationToken);
@@ -165,6 +169,9 @@ public class UserRepository : IUsersRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<IReadOnlyList<ChangeHistoryItem>> History(Guid Id, CancellationToken cancellationToken)
+        => _context.UserHistory.Of(Id, cancellationToken);
+
     /// <summary>Revoga sessões e códigos de recuperação pendentes. Quem chama grava.</summary>
     private async Task RevokeTokens(Guid userId, CancellationToken cancellationToken)
     {
@@ -176,9 +183,9 @@ public class UserRepository : IUsersRepository
         => await _context.Users.FirstOrDefaultAsync(x => x.Id == Id && !x.IsDeleted, cancellationToken)
             ?? throw new NotFoundException("User not found");
 
-    private async Task EnsureEmailAvailable(Guid? Id, string email, CancellationToken cancellationToken)
+    private async Task EnsureEmailAvailable(string email, CancellationToken cancellationToken)
     {
-        if (await _context.Users.AnyAsync(x => x.Id != Id && x.Email == email && !x.IsDeleted, cancellationToken))
+        if (await _context.Users.AnyAsync(x => x.Email == email && !x.IsDeleted, cancellationToken))
             throw new BusinessException("E-mail já cadastrado.");
     }
 
@@ -203,7 +210,6 @@ public class UserRepository : IUsersRepository
     {
         entity.FirstName = request.FirstName;
         entity.LastName = request.LastName;
-        entity.Email = request.Email;
         entity.Position = request.Position;
         entity.MobilePhone = string.IsNullOrWhiteSpace(request.MobilePhone) ? null : request.MobilePhone.Trim();
         entity.BirthDate = request.BirthDate;

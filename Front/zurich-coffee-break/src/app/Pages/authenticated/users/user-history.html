@@ -1,0 +1,91 @@
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (entries(); as list) {
+  @if (!list.length) {
+    <p class="vazio">
+      Nenhuma alteração registrada. O histórico guarda as mudanças de nome, sobrenome, CPF, data de
+      nascimento, celular e cargo feitas a partir da sua implantação.
+    </p>
+  } @else {
+    <section class="comparar" aria-labelledby="comparar-titulo">
+      <h2 id="comparar-titulo">Comparar versões</h2>
+      <div class="escolha">
+        <label>
+          De
+          <select class="de" (change)="from.set(+$any($event.target).value)">
+            @for (version of versions(); track version.number) {
+              <option [value]="version.number" [selected]="version.number === from()">
+                Versão {{ version.number }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          Para
+          <select class="para" (change)="to.set(+$any($event.target).value)">
+            @for (version of versions(); track version.number) {
+              <option [value]="version.number" [selected]="version.number === to()">
+                Versão {{ version.number }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Campo</th>
+            <th>Versão {{ from() }}</th>
+            <th>Versão {{ to() }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of comparison(); track row.key) {
+            <tr [class.alterado]="row.changed">
+              <th scope="row">
+                {{ label(row.key) }}
+                @if (row.changed) {
+                  <small>alterado</small>
+                }
+              </th>
+              <td>{{ display(row.key, row.before) }}</td>
+              <td>{{ display(row.key, row.after) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <h2>Alterações</h2>
+    <ol>
+      @for (entry of list; track entry.version) {
+        <li>
+          <h3>Versão {{ entry.version }}</h3>
+          <p>
+            {{ entry.changedAt | date: 'dd/MM/yyyy HH:mm' }}, por {{ entry.changedByName }}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Valor anterior</th>
+                <th>Novo valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (key of fields(entry.changedFields); track key) {
+                <tr>
+                  <th scope="row">{{ label(key) }}</th>
+                  <td>{{ display(key, entry.previousData[key]) }}</td>
+                  <td>{{ display(key, entry.newData[key]) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </li>
+      }
+    </ol>
+  }
+} @else if (!notice()) {
+  <app-form-skeleton fields="4" />
+}

@@ -38,6 +38,19 @@ export interface UserData extends Omit<UserDetail, 'version' | 'roles' | 'units'
   version?: string;
 }
 
+/** Valores dos campos monitorados, pelo nome do campo. */
+export type Snapshot = Record<string, string | null>;
+
+export interface HistoryEntry {
+  /** Versão criada pela alteração; a 1 é o cadastro antes da primeira. */
+  version: number;
+  changedAt: string;
+  changedByName: string;
+  previousData: Snapshot;
+  newData: Snapshot;
+  changedFields: string[];
+}
+
 export interface Page<T> {
   items: T[];
   page: number;
@@ -60,6 +73,11 @@ export const PROTECTED_USER_ID = 'da304dc7-e3fd-49e2-81c6-697a414ede45';
 @Injectable({ providedIn: 'root' })
 export class Users {
   private readonly http = inject(HttpClient);
+
+  /** Da alteração mais recente para a mais antiga. */
+  history(id: string): Observable<HistoryEntry[]> {
+    return this.http.get<HistoryEntry[]>(`/api/users/${id}/history`);
+  }
 
   list({ page, search, sort, descending, pageSize }: UserQuery): Observable<Page<UserItem>> {
     let params = new HttpParams({ fromObject: { page, sort, descending } });

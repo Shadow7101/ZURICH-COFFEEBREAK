@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101180047_NascimentoECpfDoUsuario";
+    public override string LastMigrationId => "20270101181703_HistoricoDoUsuario";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.HasSequence<int>("OrderNumbers");
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Audit.UserHistory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("UserHistoryId");
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("ChangedById")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("ChangedBy");
+
+                b.Property<string>("ChangedFields")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("NewData")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PreviousData")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid>("RecordId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("UserId");
+
+                b.Property<int>("Version")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ChangedById");
+
+                b.HasIndex("RecordId", "Version")
+                    .IsUnique();
+
+                b.ToTable("UserHistory", t =>
+                    {
+                        t.HasTrigger("TR_UserHistory_SomenteLeitura");
+                    });
+
+                b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+            });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>
             {
@@ -3662,6 +3710,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         CreatedAt = new DateTime(2026, 12, 26, 2, 58, 8, 590, DateTimeKind.Unspecified).AddTicks(755),
                         CreatedById = new Guid("da304dc7-e3fd-49e2-81c6-697a414ede45")
                     });
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Audit.UserHistory", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "ChangedBy")
+                    .WithMany()
+                    .HasForeignKey("ChangedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", null)
+                    .WithMany()
+                    .HasForeignKey("RecordId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ChangedBy");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.Calendar.Holiday", b =>

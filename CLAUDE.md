@@ -205,6 +205,17 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Imagens de exemplo: `Scripts/seed-imagens.sql` (só desenvolvimento, liga por CNPJ e nome do produto, não troca imagem existente); autores e licenças em `seed-imagens-creditos.md`.
 - A migration `ProdutosDeExemplo` insere, em qualquer ambiente, os dois fornecedores de teste (ligados à unidade do seed), com 28 produtos cada, e as marcas e categorias usadas. Só grava o que não existe e não usa `HasData`.
 
+## Histórico de alterações (auditoria)
+
+- `AppDbContext.SaveChangesAsync` grava o histórico junto com a alteração (`Persistence/Auditing`), na mesma transação. Hoje monitora usuários (`UserHistory`): nome, sobrenome, CPF, nascimento, celular e cargo.
+- **Alteração de campo monitorado precisa definir `UpdatedById` e `UpdatedAt`**; sem eles, a gravação é recusada. Não use `ExecuteUpdate` nem SQL direto nesses campos: não passam pelo histórico (há um teste para o `ExecuteUpdate`).
+- Somente inclusão: o contexto recusa alterar ou excluir, e o trigger `TR_UserHistory_SomenteLeitura` também. Migration que recrie a tabela precisa recriar o trigger.
+- Campo novo: acrescente em `AuditRules` e o rótulo em `user-history.ts`. Tabela nova: subclasse de `ChangeHistory`, configuração (`ChangeHistoryConfiguration`), regra, migration com o trigger e a consulta.
+- `GET /api/users/{id}/history` exige o mesmo que consultar o usuário; a tela é a aba "Histórico de Alterações" do cadastro.
+- Especificação, adaptações e pendências de LGPD em `User-Audit-Trail.md`.
+
+O e-mail do usuário **nunca muda** depois do cadastro: o `UserRepository` responde 400 e o EF recusa a alteração (`SetAfterSaveBehavior`). É único entre os usuários não excluídos (`IX_Users_Email`).
+
 ## Feriados
 
 Recurso `/holidays` do módulo Administração (`Entities/Calendar`, pasta `Calendar` em cada camada). Os feriados ativos não contam como dia útil em `OrderRules.EarliestEventDate`; valem para todas as unidades e não se repetem de um ano para outro.

@@ -1,6 +1,7 @@
 ﻿using CoffeeBreak.Domain.Model.Entities.Security;
 using CoffeeBreak.Persistence.Configuration.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CoffeeBreak.Persistence.Configuration.Security;
@@ -16,6 +17,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.FirstName).HasMaxLength(80).IsRequired();
         builder.Property(x => x.LastName).HasMaxLength(80).IsRequired();
         builder.Property(x => x.Email).HasMaxLength(120).IsRequired();
+        // O e-mail identifica a conta e nunca muda: o EF recusa qualquer alteração depois da criação.
+        builder.Property(x => x.Email).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
         builder.Property(x => x.Position).HasMaxLength(80).IsRequired();
         builder.Property(x => x.MobilePhone).HasMaxLength(20);
         builder.Property(x => x.Cpf).HasMaxLength(11);

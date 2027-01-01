@@ -7,8 +7,30 @@
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
+@if (userId()) {
+  <div class="abas" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'data'" (click)="tab.set('data')">
+      Dados
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="historico"
+      [attr.aria-selected]="tab() === 'history'"
+      (click)="tab.set('history')"
+    >
+      Histórico de Alterações
+    </button>
+  </div>
+}
+
+<!-- Carregado só quando pedido, e de novo a cada vez: sempre atual. -->
+@if (tab() === 'history') {
+  <app-user-history [userId]="userId()" />
+}
+
 @if (ready()) {
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form [hidden]="tab() !== 'data'" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="campo">
       <label for="firstName">Nome</label>
       <input id="firstName" formControlName="firstName" maxlength="80" />
@@ -27,7 +49,17 @@
 
     <div class="campo">
       <label for="email">E-mail</label>
-      <input id="email" type="email" formControlName="email" maxlength="120" autocomplete="off" />
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        maxlength="120"
+        autocomplete="off"
+        [readonly]="!!userId()"
+      />
+      @if (userId()) {
+        <small class="suave">O e-mail não pode ser alterado.</small>
+      }
       @if (invalid('email')) {
         <small class="erro">Informe um e-mail válido.</small>
       }

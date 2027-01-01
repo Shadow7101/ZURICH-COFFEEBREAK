@@ -164,11 +164,13 @@ public class User : BaseEntity
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string FullName => $"{FirstName} {LastName}".Trim();   // não é coluna
-    public string Email { get; set; }              // único entre os não excluídos
+    public string Email { get; set; }              // único entre os não excluídos; nunca muda
     public string PasswordHash { get; set; }       // PBKDF2-SHA256
     public bool MustChangePassword { get; set; }   // senha temporária
     public string Position { get; set; }
     public string? MobilePhone { get; set; }       // opcional
+    public DateOnly? BirthDate { get; set; }       // opcional
+    public string? Cpf { get; set; }               // opcional, só os dígitos
 
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockoutEnd { get; set; }      // bloqueio por tentativas
@@ -320,6 +322,8 @@ CREATE TABLE [Users] (
     [MustChangePassword]  bit NOT NULL DEFAULT 0,
     [Position]            nvarchar(80)  NOT NULL,
     [MobilePhone]         nvarchar(20)  NULL,
+    [BirthDate]           date          NULL,
+    [Cpf]                 nvarchar(11)  NULL,
     [FailedLoginAttempts] int NOT NULL DEFAULT 0,
     [LockoutEnd]          datetime NULL,
     [LastLoginAt]         datetime NULL,
@@ -327,6 +331,20 @@ CREATE TABLE [Users] (
     -- auditoria
 );
 CREATE UNIQUE INDEX [IX_Users_Email] ON [Users] ([Email]) WHERE [IsDeleted] = 0;
+
+CREATE TABLE [UserHistory] (                 -- somente inclusão
+    [UserHistoryId] uniqueidentifier NOT NULL PRIMARY KEY,
+    [UserId]        uniqueidentifier NOT NULL REFERENCES [Users],
+    [Version]       int NOT NULL,
+    [PreviousData]  nvarchar(max) NOT NULL,
+    [NewData]       nvarchar(max) NOT NULL,
+    [ChangedFields] nvarchar(500) NOT NULL,
+    [ChangedBy]     uniqueidentifier NOT NULL REFERENCES [Users],
+    [ChangedAt]     datetime2 NOT NULL
+);
+CREATE UNIQUE INDEX [IX_UserHistory_UserId_Version] ON [UserHistory] ([UserId], [Version]);
+CREATE INDEX [IX_UserHistory_ChangedBy] ON [UserHistory] ([ChangedBy]);
+-- TR_UserHistory_SomenteLeitura: INSTEAD OF UPDATE, DELETE lança o erro 51000
 
 CREATE TABLE [UserTokens] (
     [UserTokenId]    uniqueidentifier NOT NULL PRIMARY KEY,
@@ -536,6 +554,8 @@ Com `MustChangePassword = true`, o usuário só acessa os endpoints de conta. Os
     .RequireAssertion(context => !context.User.HasClaim(SessionAuthenticationHandler.IsMustChangePassword)));
 ```
 
+**Meu perfil.** `GET` e `PUT /api/auth/profile` deixam o próprio usuário alterar nome, sobrenome, celular, cargo, data de nascimento e CPF, sem privilégio em `/users`. A rota não recebe id: vale sempre a sessão. E-mail, senha e perfis não podem ser alterados por ela.
+
 ### 5.5 Dois tipos de bloqueio
 
 | Tipo | Campo | Como começa | Como termina |
@@ -729,7 +749,7 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 
 | Recurso | Escopo mínimo especial | Regra própria |
 |---|---|---|
-| `/users` | — | Só o Administrador marca `isAdmin`. Alterar e excluir exigem poder administrar a conta. |
+| `/users` | — | Só o Administrador marca `isAdmin`. Alterar e excluir exigem poder administrar a conta. O e-mail não muda. O histórico (`GET /api/users/{id}/history`) pede Consultar, com a conta ao alcance. |
 | `/roles` | — | Só o Administrador marca ou altera perfil de sistema. Alterar e excluir exigem cobrir os direitos do perfil. |
 | `/privileges` | — | Criar e alterar: ninguém concede mais do que tem (seção 10). |
 | `/units` | Criar: **Tenant** | — |
@@ -752,6 +772,8 @@ public class CountriesServiceAuthorization(…) : AuthorizationDecorator<…>(in
 Ficam nos repositórios e valem também para o Administrador:
 
 - O usuário Admin só é alterado por ele mesmo, não perde o perfil e não pode ser excluído ou bloqueado.
+- O e-mail de um usuário nunca muda, nem para o Administrador.
+- O histórico de alterações só recebe inclusões (contexto do EF e trigger no banco).
 - O perfil Administrador não pode ser alterado nem excluído, e o nome é reservado.
 - Perfil atribuído a usuários não é excluído; excluir um perfil apaga os privilégios e os vínculos com tags dele.
 - Os perfis Facilities e CB Recebimento não são excluídos.
@@ -1159,13 +1181,15 @@ Entre com `admin@br.zurich.com`. Se a senha for desconhecida, use a recuperaçã
 | `POST /api/auth/reset-password` | anônimo | 204 |
 | `POST /api/auth/change-password` | autenticado | 200 com sessão nova |
 | `GET /api/auth/me` | autenticado | dados do usuário |
+| `GET /api/auth/profile` | autenticado, senha definitiva | dados do próprio usuário |
+| `PUT /api/auth/profile` | autenticado, senha definitiva | 204 |
 | `GET /api/security/access` | autenticado, senha definitiva | menu e permissões |
 
 ### 14.2 Cadastros protegidos
 
 | Rota | Observações |
 |---|---|
-| `/api/users` | CRUD, mais `POST {id}/block` e `{id}/unblock` |
+| `/api/users` | CRUD, mais `POST {id}/block`, `{id}/unblock` e `GET {id}/history` |
 | `/api/roles`, `/api/units`, `/api/teams` | CRUD |
 | `/api/modules`, `/api/resources`, `/api/privileges` | CRUD |
 | `/api/scopes`, `/api/security-actions` | CRUD (gravar só o Administrador) |
@@ -1242,6 +1266,8 @@ dotnet test CoffeeBreak.slnx --filter "FullyQualifiedName~Tests.Unit" # sem banc
 | `Integration/CsrfTests` | origem e token |
 | `Integration/AuthorizationTests` | negação por padrão, escopo, escalada de privilégios |
 | `Integration/CacheTests` | invalidação |
+| `Integration/AuditTrailTests` | histórico: registro, transação, concorrência, imutabilidade e permissão |
+| `Integration/UserEmailTests` | e-mail único e imutável |
 | `Integration/RoleTagTests` | vínculo e filtro por tags, cor, exclusão |
 | `Unit/OrderRulesTests` | quantidades, dias úteis e feriados, CNPJ, número do pedido |
 | `Integration/CoffeeBreakTests` | fluxo do pedido, alcance do fornecedor, feriados, gestores, recebimento, cancelamento automático e perfis de fábrica |
@@ -1258,6 +1284,7 @@ Os testes de integração sobem a API em memória e criam um banco descartável 
 4. **Cache de instância única.** O `DataCache` é em memória: com várias instâncias, seria preciso um cache distribuído. A autorização não é afetada.
 5. **Recurso sem funcionalidade.** `/tenants` está no seed sem entidade nem endpoint.
 6. **Mensagens em inglês.** O 404 de alteração e exclusão devolve textos como "Unit not found".
+7. **Dados pessoais (LGPD).** O perfil `Usuário` consulta, com escopo Equipe, o CPF, o nascimento e o histórico dos colegas. Não há retenção nem criptografia própria desses dados.
 
 ---
 
@@ -1266,4 +1293,5 @@ Os testes de integração sobem a API em memória e criam um banco descartável 
 - [ESPECIFICACAO.md](ESPECIFICACAO.md): especificação completa do backend.
 - [CoffeeBreak.md](CoffeeBreak.md): regras, permissões e telas do módulo Coffee Break.
 - [OWASP.md](OWASP.md): especificação da proteção CSRF e da sessão por cookie.
+- [User-Audit-Trail.md](User-Audit-Trail.md): histórico de alterações do usuário.
 - [CLAUDE.md](CLAUDE.md): convenções para trabalhar no código.
