@@ -119,12 +119,12 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update -p 04-Data/CoffeeBreak.Persistence -s 01-FrontEnd/CoffeeBreak.API
 ```
 
-Rode o `database update` de novo sempre que atualizar o código e houver migration nova, antes de subir a API (as mais recentes: `NascimentoECpfDoUsuario` e `HistoricoDoUsuario`).
+Rode o `database update` de novo sempre que atualizar o código e houver migration nova, antes de subir a API (as mais recentes: `HistoricoDoUsuario` e `NeutralizarContasDoSeed`).
 
 8) Sessão: não há segredo para configurar. Os prazos ficam em `Session:IdleMinutes` (30) e `Session:AbsoluteMinutes` (480).
 
-9) Primeiro acesso: `admin@br.zurich.com` com a senha gravada no seed (a mesma do banco ProEventos).
-Sem a senha, use `POST /api/auth/forgot-password`: em desenvolvimento o código aparece no log da API.
+9) Primeiro acesso: `admin@br.zurich.com` nasce **sem senha**. Defina-a por `POST /api/auth/forgot-password` e `reset-password` (ou **recuperar senha** na tela de login): em desenvolvimento o código aparece no log da API.
+Em um banco criado antes da migration `NeutralizarContasDoSeed`, quem ainda usava a senha do seed precisa fazer o mesmo.
 Fora do desenvolvimento, configure a seção `Smtp` e `Cors:AllowedOrigins`.
 
 10) Testes (usam o LocalDB e apagam o banco no final; outro servidor: variável `COFFEEBREAK_TEST_SERVER`).

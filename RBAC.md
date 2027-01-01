@@ -530,6 +530,7 @@ Toda recusa devolve a mesma mensagem, **"E-mail ou senha inválidos."**, para n�
 1) POST /api/auth/forgot-password    { email }
       202 sempre, exista ou não o e-mail.
       Se existir e estiver ativo: revoga códigos anteriores, gera 6 dígitos e envia por e-mail.
+      No máximo 3 códigos por hora e 10 em 24 horas por conta; acima disso, nada é enviado.
 
 2) POST /api/auth/verify-reset-code  { email, code }
       204 ou 400 "Código inválido ou expirado." Não consome o código.
@@ -539,6 +540,7 @@ Toda recusa devolve a mesma mensagem, **"E-mail ou senha inválidos."**, para n�
 ```
 
 - O código vale **15 minutos**, aceita **5 tentativas** e só pode ser usado **uma vez**.
+- Só o código mais recente é aceito, e a tentativa é contada antes da conferência: requisições simultâneas não passam de 5. Isso dá no máximo 50 palpites por conta em 24 horas.
 - No banco fica `SHA-256("{userId:N}:{código}")`. O Id no hash evita colisão entre usuários.
 - Em desenvolvimento sem `Smtp:Host`, o e-mail (com o código) aparece no **console da API**. Fora de desenvolvimento, sem SMTP a API não inicia.
 
@@ -573,7 +575,7 @@ O bloqueio pelo administrador troca o `SecurityStamp` e revoga os tokens: **as s
 | `csrf` | `GET /api/security/csrf` | 30 por minuto | `RateLimit:CsrfPermitLimit` |
 | `password-reset` | forgot-password, reset-password | 5 a cada 15 minutos | `RateLimit:PasswordResetPermitLimit` |
 
-Excedido o limite, a resposta é **429**.
+Excedido o limite, a resposta é **429**. Em IPv6, a contagem é pelo prefixo /64. Além do limite por IP, a recuperação de senha tem limite **por conta** ([seção 5.3](#53-recuperação-de-senha)).
 
 ---
 
@@ -1163,7 +1165,7 @@ O Administrador **não precisa de privilégios**. O perfil Usuário só consulta
 
 ### 13.4 Primeiro acesso
 
-Entre com `admin@br.zurich.com`. Se a senha for desconhecida, use a recuperação de senha e pegue o código no console da API.
+`admin@br.zurich.com` nasce **sem senha**: defina-a pela recuperação de senha (em desenvolvimento, o código aparece no console da API).
 
 ---
 
@@ -1262,6 +1264,8 @@ dotnet test CoffeeBreak.slnx --filter "FullyQualifiedName~Tests.Unit" # sem banc
 | `Unit/AccessRulesTests` | maior escopo entre perfis, `Covers`, Administrador, hash de senha |
 | `Unit/SystemCatalogTests` | coerência do seed |
 | `Integration/AuthenticationTests` | recuperação de senha, bloqueios, fim das sessões |
+| `Integration/PasswordResetLimitTests` | limite de códigos por conta e de tentativas simultâneas |
+| `Unit/RateLimitKeyTests` | chave do limite por IP (IPv6 /64) |
 | `Integration/SessionTests` | cookie, logout, senha temporária |
 | `Integration/CsrfTests` | origem e token |
 | `Integration/AuthorizationTests` | negação por padrão, escopo, escalada de privilégios |
@@ -1280,7 +1284,7 @@ Os testes de integração sobem a API em memória e criam um banco descartável 
 
 1. **Privilégios de perfis mais fortes.** A exclusão de um privilégio não confere se quem age pode administrar o perfil, e a alteração confere só o perfil **informado**, não o atual. Um não administrador com Delete ou Update em `/privileges` pode retirar ou mover privilégios, dentro do seu alcance, de perfis com mais direitos que os dele.
 2. **Senha própria sem a atual.** Quem tem Update em `/users` pode trocar a própria senha por `PUT /api/users/{id}`, sem informar a senha atual.
-3. **Seed com contas de teste.** A migration cria contas de exemplo com senha definida, além de uma unidade e uma equipe `Teste`, em qualquer ambiente.
+3. **Dados de teste no seed.** A unidade e a equipe `Teste` são criadas em qualquer ambiente. Nenhuma conta do seed tem senha.
 4. **Cache de instância única.** O `DataCache` é em memória: com várias instâncias, seria preciso um cache distribuído. A autorização não é afetada.
 5. **Recurso sem funcionalidade.** `/tenants` está no seed sem entidade nem endpoint.
 6. **Mensagens em inglês.** O 404 de alteração e exclusão devolve textos como "Unit not found".

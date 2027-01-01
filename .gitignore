@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Dumps do banco contêm senhas (hash), sessões e dados pessoais: só os seeds de exemplo são versionados
+Back/04-Data/CoffeeBreak.Persistence/Scripts/*.sql
+!Back/04-Data/CoffeeBreak.Persistence/Scripts/seed-*.sql

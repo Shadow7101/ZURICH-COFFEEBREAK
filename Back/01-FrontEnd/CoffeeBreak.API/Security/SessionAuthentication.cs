@@ -1,4 +1,6 @@
-﻿using System.Security.Claims;
+﻿using System.Net;
+using System.Net.Sockets;
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CoffeeBreak.Domain.Interfaces.Services.Security;
 using CoffeeBreak.Domain.Model.DTO.Security.Auth;
@@ -19,6 +21,21 @@ public static class RateLimits
     public const string Auth = "auth";
     public const string PasswordReset = "password-reset";
     public const string Csrf = "csrf";
+
+    /// <summary>A chave do limite por cliente. Em IPv6 vale o prefixo /64, que é o que um único assinante costuma receber.</summary>
+    public static string ClientKey(IPAddress? address)
+    {
+        if (address == null)
+            return "unknown";
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+            return address.ToString();
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return $"{new IPAddress(bytes)}/64";
+    }
 }
 
 public static class ClaimsPrincipalExtensions

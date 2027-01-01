@@ -30,6 +30,10 @@ public class SystemCatalogTests
         => Assert.All(Security.Teams, team => Assert.Contains(Security.Units, x => x.Id == team.UnitId));
 
     [Fact]
+    public void Nenhuma_conta_do_seed_tem_senha()
+        => Assert.All(Security.Users, user => Assert.Empty(user.PasswordHash));
+
+    [Fact]
     public void Perfil_padrao_so_consulta()
         => Assert.All(Menus.Privileges.Where(x => x.RoleId == ProtectedAccounts.UserRoleId), privilege =>
         {

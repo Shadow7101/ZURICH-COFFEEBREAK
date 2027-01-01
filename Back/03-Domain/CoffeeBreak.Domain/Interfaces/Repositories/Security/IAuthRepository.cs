@@ -8,7 +8,9 @@ public interface IAuthRepository
     Task<User?> FindByEmail(string email, CancellationToken cancellationToken);
     Task<User?> FindById(Guid userId, CancellationToken cancellationToken);
     Task<UserToken?> FindSession(string tokenHash, CancellationToken cancellationToken);
-    Task<UserToken?> FindActivePasswordReset(Guid userId, DateTime utcNow, CancellationToken cancellationToken);
+    /// <summary>O último código pedido, em qualquer situação.</summary>
+    Task<UserToken?> FindLatestPasswordReset(Guid userId, CancellationToken cancellationToken);
+    Task<int> CountPasswordResets(Guid userId, DateTime since, CancellationToken cancellationToken);
 
     void Add(UserToken token);
 
@@ -18,7 +20,11 @@ public interface IAuthRepository
 
     /// <summary>Incrementos atômicos: tentativas simultâneas não podem escapar da contagem.</summary>
     Task RegisterFailedLogin(Guid userId, int maxAttempts, DateTime lockoutEnd, CancellationToken cancellationToken);
-    Task RegisterFailedReset(Guid tokenId, int maxAttempts, DateTime utcNow, CancellationToken cancellationToken);
+
+    /// <summary>Conta uma tentativa do código; falso quando ele está revogado ou sem tentativas.</summary>
+    Task<bool> TryReserveResetAttempt(Guid tokenId, int maxAttempts, CancellationToken cancellationToken);
+    Task ReleaseResetAttempt(Guid tokenId, CancellationToken cancellationToken);
+    Task RevokeExhaustedReset(Guid tokenId, int maxAttempts, DateTime utcNow, CancellationToken cancellationToken);
 
     Task SaveChanges(CancellationToken cancellationToken);
     Task Touch(Guid tokenId, DateTime utcNow, CancellationToken cancellationToken);

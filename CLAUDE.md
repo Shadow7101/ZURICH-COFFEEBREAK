@@ -201,6 +201,7 @@ A especificação está em `CoffeeBreak.md`. Entidades em `Model/Entities/Coffee
 - Configuração: `CoffeeBreak:AppUrl` (links dos e-mails), `CoffeeBreak:MinimumBusinessDays` (3) e `CoffeeBreak:TimeZone` (`America/Sao_Paulo`).
 - Frontend: os cinco cadastros são uma tela só (`Pages/authenticated/catalog`, configurada em `catalog-config.ts`, que serve também aos feriados); pedidos em `Pages/authenticated/orders`, com itens incluídos e alterados em `item-dialog.ts`.
 - A imagem do produto fica em `ProductImages` (1:1), fora da cadeia de CRUD (`ProductImageService`): só JPEG, PNG ou WebP, conferidos pelo conteúdo (`ImageRules`), até 2 MB. `imageVersion` no produto indica que há imagem e vai na URL (`?v=`). No frontend, `catalog/product-image.ts` (reduz a 800 px antes de enviar) e o modal do item.
+- Dumps do banco nunca vão para o Git (o `.gitignore` recusa os `.sql` de `Scripts/` que não sejam `seed-*`).
 - Dados de exemplo: `04-Data/CoffeeBreak.Persistence/Scripts/seed-exemplo.sql` (só desenvolvimento, só em tabelas vazias; fora das migrations).
 - Imagens de exemplo: `Scripts/seed-imagens.sql` (só desenvolvimento, liga por CNPJ e nome do produto, não troca imagem existente); autores e licenças em `seed-imagens-creditos.md`.
 - A migration `ProdutosDeExemplo` insere, em qualquer ambiente, os dois fornecedores de teste (ligados à unidade do seed), com 28 produtos cada, e as marcas e categorias usadas. Só grava o que não existe e não usa `HasData`.
@@ -284,13 +285,13 @@ Excesso de tentativas responde 429. Há um exemplo de chamadas em `CoffeeBreak.A
 - A especificação está em `OWASP.md`.
 
 - Senhas em PBKDF2-SHA256. Política: 8 a 128 caracteres com maiúscula, minúscula, número e caractere especial.
-- 5 senhas erradas bloqueiam a conta por 15 minutos. O código de recuperação tem 6 dígitos, vale 15 minutos e aceita 5 tentativas.
+- 5 senhas erradas bloqueiam a conta por 15 minutos. O código de recuperação tem 6 dígitos, vale 15 minutos e aceita 5 tentativas; a conta recebe no máximo 3 por hora e 10 por dia, e só o último vale (`AuthService`). Os limites por IP contam IPv6 pelo /64.
 - Bloqueio pelo administrador (`IsActive = false`) é diferente do bloqueio por tentativas; o desbloqueio libera os dois.
 - Sessões anônimas revogadas ou vencidas são apagadas de hora em hora (`SessionCleanup`).
 - Todo endpoint exige autenticação, salvo `[AllowAnonymous]`. Os controllers de CRUD exigem ainda que não haja troca de senha pendente (`MustChangePassword`).
 - Login inválido e recuperação de senha usam respostas genéricas, para não revelar quais e-mails existem. Mantenha assim.
 
-Primeiro acesso: `admin@br.zurich.com`. Se a senha for desconhecida, use `forgot-password` e `reset-password`.
+Primeiro acesso: `admin@br.zurich.com`, que nasce sem senha (defina com `forgot-password` e `reset-password`). Nenhuma conta do seed tem senha: não grave hashes no código.
 
 ## Cache
 
