@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounce, EMPTY, finalize, of, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Catalog, Row } from '../../../Services/catalog';
@@ -44,6 +44,7 @@ export class CatalogPage implements OnInit {
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly url = recordUrl();
 
@@ -95,6 +96,18 @@ export class CatalogPage implements OnInit {
     () => !this.locked() && this.actions().has(READ) && this.actions().has(UPDATE),
   );
   protected readonly canDelete = computed(() => !this.locked() && this.actions().has(DELETE));
+
+  /** Só a listagem de produtos; ler já permite exportar. */
+  protected readonly importable = computed(
+    () => !this.embedded() && this.config.url === PRODUCTS.url && this.actions().has(READ),
+  );
+
+  protected openImport(): void {
+    const supplierId = this.query()['supplierId'];
+    void this.router.navigate(['/products/import'], {
+      queryParams: supplierId ? { supplierId } : {},
+    });
+  }
 
   ngOnInit(): void {
     this.config = this.embedded() ?? (this.route.snapshot.data['config'] as CatalogConfig);

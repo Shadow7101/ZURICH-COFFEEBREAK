@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101212840_NeutralizarContasDoSeed";
+    public override string LastMigrationId => "20270101234752_ImportacaoDeProdutos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -724,6 +724,75 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ProductId");
 
                 b.ToTable("ProductImages");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("ProductImportId");
+
+                b.Property<DateTime?>("AppliedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<byte[]>("Content")
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("DuplicateCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("FileHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("InvalidCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("NewCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("Result")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("UnchangedCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("UpdatedCount")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("SupplierId", "AppliedAt");
+
+                b.HasIndex("SupplierId", "FileHash");
+
+                b.ToTable("ProductImports");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>
@@ -3977,6 +4046,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Product");
+            });
+
+        modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.ProductImport", b =>
+            {
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.Security.User", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", "Supplier")
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("Supplier");
             });
 
         modelBuilder.Entity("CoffeeBreak.Domain.Model.Entities.CoffeeBreak.Supplier", b =>

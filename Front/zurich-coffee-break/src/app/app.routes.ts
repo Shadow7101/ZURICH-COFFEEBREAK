@@ -154,6 +154,14 @@ export const routes: Routes = [
           import('./Pages/authenticated/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
+        // Antes da listagem, que leria "import" como o id de um produto.
+        path: 'products/import',
+        title: 'Importar e exportar produtos',
+        canActivate: [resourceGuard],
+        loadComponent: () =>
+          import('./Pages/authenticated/catalog/product-import').then((m) => m.ProductImportPage),
+      },
+      {
         matcher: listMatcher('products'),
         title: 'Produtos',
         canActivate: [resourceGuard],

@@ -5,6 +5,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 ## Funcionalidades
 
 - **Pedidos:** rascunho, itens com limite por participante, envio, aprovação, rejeição, recebimento, cancelamento, clonagem e histórico, com busca, ordenação, status coloridos e avisos por e-mail. A rejeição e o cancelamento exigem justificativa; na aprovação ela é opcional.
+- **Produtos em massa:** exportação e importação por fornecedor em CSV, com prévia, confirmação, histórico e relatório por linha; reimportar o mesmo arquivo não duplica nada ([detalhes](product-Idempotency-key.md)).
 - **Listagem de pedidos:** mostra quem criou e quando (a criação no rascunho, o envio depois) e permite editar, enviar para aprovação e cancelar na própria linha, conforme o status e a permissão.
 - **Etapas do pedido:** a tela mostra o caminho Rascunho, CECO, Fornecedor, Aprovado e Recebido, com a etapa atual ou onde o pedido foi rejeitado ou cancelado.
 - **PDF do pedido:** disponível depois do rascunho, pelo botão **Baixar PDF**, com o histórico de aprovação em página própria.

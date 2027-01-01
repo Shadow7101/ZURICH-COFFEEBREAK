@@ -55,6 +55,9 @@
     }
     <div class="comandos">
       <button type="button" [disabled]="loading()" (click)="refresh()">Atualizar</button>
+      @if (importable()) {
+        <button type="button" class="importar" (click)="openImport()">Importar e exportar</button>
+      }
       @if (canCreate()) {
         <button type="button" class="principal" (click)="open('')">{{ config.newLabel }}</button>
       }

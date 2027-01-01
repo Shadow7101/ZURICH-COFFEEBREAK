@@ -168,6 +168,8 @@ public static class DependencyInjection
             sp => sp.GetRequiredService<IProductsRepository>());
         services.AddScoped<ProductOptionsService>();
         services.AddScoped<ProductImageService>();
+        services.AddScoped<IProductImportRepository, ProductImportRepository>();
+        services.AddScoped<ProductImportService>();
 
         services.AddScoped<ISupplierUnitsRepository, SupplierUnitRepository>();
         services.AddCrud<SupplierUnitRequest, SupplierUnitResponse, SupplierUnitShort, SupplierUnitKey, SupplierUnitsServiceAuthorization>(

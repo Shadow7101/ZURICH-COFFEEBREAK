@@ -646,6 +646,8 @@ Falhas de gravação podem deixar lacunas na numeração; isso é aceito.
 
 Não há dados a migrar: nenhuma tabela do módulo existe hoje. A migration apenas inclui as 10 tabelas, a sequência, a ação Aprovar, o módulo e os recursos no seed. Marcas, categorias e perfis são cadastrados pelas telas.
 
+A migration `ImportacaoDeProdutos` inclui a tabela `ProductImports`, da exportação e importação de produtos em CSV: veja o [product-Idempotency-key.md](product-Idempotency-key.md).
+
 A migration `FluxoRecebimento` (`20261230033419`) torna `ActorUserId` opcional, inclui `OnBehalfOfSupplier`, a ação Receber, os dois perfis de fábrica e seus 44 privilégios. Se já existir um perfil criado à mão chamado `Facilities` ou `CB Recebimento`, ele é excluído logicamente e seus usuários, e os privilégios que o novo perfil não tiver, passam para o de fábrica.
 
 A migration `Feriados`, anterior, inclui a tabela `Holidays` e o recurso `/holidays` (`524500000026`, módulo Administração). Nenhum feriado vem no seed.

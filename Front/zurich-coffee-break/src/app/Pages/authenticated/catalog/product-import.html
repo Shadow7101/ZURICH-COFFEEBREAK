@@ -1,0 +1,201 @@
+<div class="titulo">
+  <h1><app-page-icon />Importar e exportar produtos</h1>
+  <div class="comandos">
+    <button type="button" (click)="back()">Voltar</button>
+  </div>
+</div>
+
+<div class="filtros">
+  <select
+    class="filtro"
+    aria-label="Fornecedor"
+    [disabled]="!!busy()"
+    (change)="choose($any($event.target).value)"
+  >
+    <option value="">Escolha o fornecedor</option>
+    @for (supplier of suppliers(); track supplier.id) {
+      <option [value]="supplier.id" [selected]="supplierId() === supplier.id">
+        {{ supplier.name }}
+      </option>
+    }
+  </select>
+  <button type="button" class="exportar" [disabled]="!supplierId() || !!busy()" (click)="download()">
+    {{ busy() === 'export' ? 'Gerando…' : 'Exportar CSV' }}
+  </button>
+</div>
+
+<p class="aviso" role="alert">{{ notice() }}</p>
+
+@if (supplierId()) {
+  @if (canImport()) {
+    <section>
+      <h2>Importar</h2>
+      <p class="suave">
+        Edite o arquivo exportado e envie de volta. Não altere as colunas <strong>Chave</strong> e
+        <strong>Versão</strong>; para cadastrar um produto, deixe as duas em branco. Nada é excluído.
+        No Excel, salve como <strong>CSV UTF-8</strong>.
+      </p>
+      <div class="envio">
+        <input
+          #fileInput
+          type="file"
+          accept=".csv,text/csv"
+          aria-label="Arquivo CSV"
+          [disabled]="!!busy()"
+          (change)="pick(fileInput)"
+        />
+        <button type="button" class="analisar" [disabled]="!file() || !!busy()" (click)="analyze()">
+          {{ busy() === 'preview' ? 'Analisando…' : 'Analisar arquivo' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (result(); as data) {
+    <section>
+      <h2>{{ data.appliedAt ? 'Resultado' : 'Prévia' }}: {{ data.fileName }}</h2>
+      <dl class="resumo">
+        <div>
+          <dt>{{ data.appliedAt ? 'Cadastrados' : 'Novos' }}</dt>
+          <dd>{{ data.newCount }}</dd>
+        </div>
+        <div>
+          <dt>{{ data.appliedAt ? 'Atualizados' : 'A atualizar' }}</dt>
+          <dd>{{ data.updatedCount }}</dd>
+        </div>
+        <div>
+          <dt>Sem alteração</dt>
+          <dd>{{ data.unchangedCount }}</dd>
+        </div>
+        <div>
+          <dt>Inválidos</dt>
+          <dd>{{ data.invalidCount }}</dd>
+        </div>
+        <div>
+          <dt>Possíveis duplicidades</dt>
+          <dd>{{ data.duplicateCount }}</dd>
+        </div>
+      </dl>
+
+      @if (!data.appliedAt && data.previouslyAppliedAt) {
+        <p class="suave">
+          Este mesmo arquivo já foi importado em
+          {{ data.previouslyAppliedAt + 'Z' | date: 'dd/MM/yyyy HH:mm' }}.
+        </p>
+      }
+
+      <div class="comandos">
+        @if (data.appliedAt) {
+          <button type="button" class="relatorio" [disabled]="!!busy()" (click)="report()">
+            Baixar relatório
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="principal confirmar-importacao"
+            [disabled]="!changes() || !!busy()"
+            (click)="confirming.set(true)"
+          >
+            {{ busy() === 'confirm' ? 'Importando…' : 'Confirmar importação' }}
+          </button>
+        }
+        @if (data.invalidCount || data.duplicateCount) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="onlyProblems()"
+              (change)="onlyProblems.set($any($event.target).checked)"
+            />
+            Mostrar só os problemas
+          </label>
+        }
+      </div>
+
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th>Linha</th>
+              <th>Nome</th>
+              <th>Situação</th>
+              <th>Detalhes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.line) {
+              <tr>
+                <td>{{ row.line }}</td>
+                <td>{{ row.name }}</td>
+                <td [class.problema]="isProblem(row.status)">
+                  {{ statusName(row.status, !!data.appliedAt) }}
+                </td>
+                <td>
+                  @for (message of row.messages; track $index) {
+                    <div>{{ message }}</div>
+                  }
+                  @for (change of row.changes; track change.field) {
+                    <div>{{ change.field }}: {{ change.from || '(vazio)' }} → {{ change.to || '(vazio)' }}</div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <section>
+    <h2>Importações anteriores</h2>
+    @if (history().length) {
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="oculto">Ações</span></th>
+              <th>Quando</th>
+              <th>Quem</th>
+              <th>Arquivo</th>
+              <th>Cadastrados</th>
+              <th>Atualizados</th>
+              <th>Recusados</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of history(); track item.id) {
+              <tr>
+                <td class="acoes">
+                  <button type="button" title="Abrir" class="abrir" (click)="open(item.id)">Abrir</button>
+                </td>
+                <td>{{ item.appliedAt + 'Z' | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ item.createdByName }}</td>
+                <td>{{ item.fileName }}</td>
+                <td>{{ item.newCount }}</td>
+                <td>{{ item.updatedCount }}</td>
+                <td>{{ item.invalidCount + item.duplicateCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="suave">Nenhuma importação para este fornecedor.</p>
+    }
+  </section>
+}
+
+@if (confirming() && result(); as data) {
+  <app-confirm-dialog
+    heading="Confirmar importação"
+    [message]="
+      'Cadastrar ' +
+      data.newCount +
+      ' e atualizar ' +
+      data.updatedCount +
+      ' produto(s)? Linhas inválidas ou duplicadas ficam de fora.'
+    "
+    action="Importar"
+    (confirmed)="confirm()"
+    (cancelled)="confirming.set(false)"
+  />
+}

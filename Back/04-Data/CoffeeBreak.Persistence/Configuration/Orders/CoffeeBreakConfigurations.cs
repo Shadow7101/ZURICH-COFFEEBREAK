@@ -101,6 +101,25 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+public class ProductImportConfiguration : IEntityTypeConfiguration<ProductImport>
+{
+    public void Configure(EntityTypeBuilder<ProductImport> builder)
+    {
+        builder.ToTable("ProductImports");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("ProductImportId");
+        builder.Property(x => x.CreatedAt).HasColumnType("datetime");
+        builder.Property(x => x.AppliedAt).HasColumnType("datetime");
+        builder.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.FileHash).HasMaxLength(64).IsUnicode(false).IsRequired();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.HasIndex(x => new { x.SupplierId, x.FileHash });
+        builder.HasIndex(x => new { x.SupplierId, x.AppliedAt });
+        builder.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> builder)
