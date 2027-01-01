@@ -78,6 +78,60 @@ describe('ordenação da listagem de pedidos', () => {
   });
 });
 
+describe('ações na listagem de pedidos', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ matcher: listMatcher('orders'), component: OrdersPage }]),
+      ],
+    }),
+  );
+
+  it('mostra só o que o status e a permissão deixam', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/orders', OrdersPage);
+    const http = TestBed.inject(HttpTestingController);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const all = ['edit', 'submit', 'cancel'];
+    const rows: [number, string[]][] = [
+      [1, all],
+      [1, []],
+      [2, ['cancel']],
+      [3, []],
+      [5, ['cancel']],
+    ];
+    http
+      .expectOne((r) => r.url === '/api/orders')
+      .flush({
+        items: rows.map(([status, allowedActions], index) => ({
+          id: String(index),
+          status,
+          allowedActions,
+          totalAmount: 0,
+        })),
+        page: 1,
+        pageSize: 20,
+        totalCount: rows.length,
+        totalPages: 1,
+      });
+    harness.detectChanges();
+
+    const actions = [...harness.routeNativeElement!.querySelectorAll('tbody tr')].map((row) =>
+      [...row.querySelectorAll('button')].map((button) => button.title),
+    );
+    expect(actions).toEqual([
+      ['Editar', 'Enviar para aprovação', 'Cancelar'],
+      ['Abrir'],
+      ['Abrir', 'Cancelar'],
+      ['Abrir'],
+      ['Abrir'],
+    ]);
+  });
+});
+
 describe('botões do pedido', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
@@ -119,7 +173,7 @@ describe('botões do pedido', () => {
 
   it('no rascunho fica tudo numa linha, com o restante no menu Mais', async () => {
     const { harness, element, labels } = await open(1, ['edit', 'submit', 'cancel', 'clone']);
-    expect(labels('.titulo button')).toEqual([]);
+    expect(labels('.titulo button')).toEqual(['Voltar']);
     expect(labels('.botoes button')).toEqual(['Salvar', '▼', 'Mais ▼', 'Voltar']);
 
     element.querySelector<HTMLButtonElement>('app-menu-button button')!.click();

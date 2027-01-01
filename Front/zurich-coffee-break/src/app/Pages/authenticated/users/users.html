@@ -36,6 +36,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -55,32 +56,22 @@
               </th>
             }
             <th>Situação</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (user of page.items; track user.id) {
             <tr>
-              <td>
-                {{ user.name }}
-                @if (user.isAdmin) {
-                  <span class="selo">Administrador</span>
-                }
-              </td>
-              <td>{{ user.email }}</td>
-              <td>{{ user.position }}</td>
-              <td>
-                <span class="selo" [class.bloqueado]="!user.isActive">
-                  {{ user.isActive ? 'Ativo' : 'Bloqueado' }}
-                </span>
-              </td>
               <td class="acoes">
                 @if (editable(user)) {
-                  <button type="button" class="editar" (click)="open(user.id)">Editar</button>
+                  <button type="button" title="Editar" class="editar" (click)="open(user.id)">
+                    Editar
+                  </button>
                 }
                 @if (blockable(user)) {
                   <button
                     type="button"
+                    [title]="user.isActive ? 'Bloquear' : 'Desbloquear'"
+                    [class.desbloqueio]="!user.isActive"
                     class="bloquear"
                     [disabled]="pending() === user.id"
                     (click)="toggleBlock(user)"
@@ -91,6 +82,7 @@
                 @if (deletable(user)) {
                   <button
                     type="button"
+                    title="Excluir"
                     class="excluir"
                     [disabled]="pending() === user.id"
                     (click)="remove(user)"
@@ -98,6 +90,22 @@
                     Excluir
                   </button>
                 }
+              </td>
+              <td>
+                <span class="pessoa">
+                  <span class="iniciais" aria-hidden="true">{{ user.name | initials }}</span>
+                  {{ user.name }}
+                </span>
+                @if (user.isAdmin) {
+                  <span class="selo">Administrador</span>
+                }
+              </td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.position }}</td>
+              <td>
+                <span class="selo" [class.ativo]="user.isActive" [class.bloqueado]="!user.isActive">
+                  {{ user.isActive ? 'Ativo' : 'Bloqueado' }}
+                </span>
               </td>
             </tr>
           } @empty {

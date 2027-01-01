@@ -1,7 +1,8 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, debounce, EMPTY, Subject, switchMap, tap, timer } from 'rxjs';
+import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { errorMessage } from '../../../Services/error-message';
 import {
@@ -12,7 +13,10 @@ import {
   Orders,
   shortDate,
 } from '../../../Services/orders';
+import { Snackbar } from '../../../Services/snackbar';
 import { Page } from '../../../Services/users';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { ReasonDialog } from '../reason-dialog/reason-dialog';
 import { OrderForm } from './order-form';
 import { recordUrl } from '../record-url';
 import { TableSkeleton } from '../skeleton/skeleton';
@@ -24,7 +28,7 @@ const CREATE = 3;
  * novo e `/orders/:id` um pedido (também é o link dos e-mails).
  */
 @Component({
-  imports: [OrderForm, TableSkeleton],
+  imports: [ConfirmDialog, DatePipe, OrderForm, ReasonDialog, TableSkeleton],
   selector: 'app-orders',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './orders.html',
@@ -34,6 +38,7 @@ export class OrdersPage {
   private readonly access = inject(Access);
   private readonly reload = new Subject<number>();
   private readonly url = recordUrl();
+  private readonly snackbar = inject(Snackbar);
 
   protected readonly statuses = ORDER_STATUS;
   protected readonly money = money;
@@ -55,10 +60,15 @@ export class OrdersPage {
     { key: 'itemCount', label: 'Itens' },
     { key: 'totalAmount', label: 'Total' },
     { key: 'status', label: 'Status' },
+    { key: 'createdByName', label: 'Criado por' },
+    { key: 'requestedAt', label: 'Criado/enviado em' },
   ] as const;
   protected readonly result = signal<Page<OrderItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly notice = signal('');
+  /** Ação pedida numa linha, esperando a confirmação. */
+  protected readonly asking = signal<{ action: 'submit' | 'cancel'; order: OrderItem } | null>(null);
+  protected readonly pending = signal('');
   /** `null`: listagem. Vazio: pedido novo. Um id: pedido aberto. */
   protected readonly editing = signal<string | null>(null);
   protected readonly canCreate = computed(
@@ -117,6 +127,48 @@ export class OrdersPage {
   protected refresh(): void {
     this.notice.set('');
     this.reload.next(0);
+  }
+
+  protected can(order: OrderItem, action: string): boolean {
+    return order.allowedActions?.includes(action) ?? false;
+  }
+
+  /** Aprovados, rejeitados, recebidos e cancelados só são abertos pela listagem. */
+  protected cancellable(order: OrderItem): boolean {
+    return [1, 2, 3].includes(order.status) && this.can(order, 'cancel');
+  }
+
+  protected ask(action: 'submit' | 'cancel', order: OrderItem): void {
+    if (!this.pending()) {
+      this.notice.set('');
+      this.asking.set({ action, order });
+    }
+  }
+
+  protected act(reason?: string): void {
+    const request = this.asking();
+    if (!request) {
+      return;
+    }
+    const { action, order } = request;
+    this.asking.set(null);
+    this.pending.set(order.id);
+    this.orders
+      .act(order.id, action, order.version, reason)
+      .pipe(finalize(() => this.pending.set('')))
+      .subscribe({
+        next: () => {
+          this.snackbar.show(
+            action === 'submit' ? 'Pedido enviado para aprovação.' : 'Pedido cancelado.',
+          );
+          this.reload.next(0);
+        },
+        // A linha pode estar desatualizada: relê, mantendo o motivo da recusa na tela.
+        error: (error: HttpErrorResponse) => {
+          this.notice.set(errorMessage(error));
+          this.reload.next(0);
+        },
+      });
   }
 
   protected open(id: string): void {

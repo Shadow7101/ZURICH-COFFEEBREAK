@@ -8,14 +8,14 @@
         <tbody>
           @for (link of group.links ?? []; track link.id) {
             <tr>
-              <td>{{ link.name }}</td>
               <td class="acoes">
                 @if (can(group.url, 5)) {
-                  <button type="button" class="excluir" (click)="remove(group.url, link.id)">
+                  <button type="button" title="Remover" class="excluir" (click)="remove(group.url, link.id)">
                     Remover
                   </button>
                 }
               </td>
+              <td>{{ link.name }}</td>
             </tr>
           } @empty {
             <tr>

@@ -7,6 +7,7 @@ import { Access, MenuItem } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
 import { Skeleton } from '../skeleton/skeleton';
+import { Theme } from '../../../Services/theme';
 import { MenuIcon } from './menu-icon';
 
 /** Mesmo ponto de quebra do shell.css. */
@@ -22,6 +23,7 @@ const NARROW_SCREEN = '(max-width: 45rem)';
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly access = inject(Access);
+  protected readonly theme = inject(Theme);
   private readonly router = inject(Router);
 
   private readonly narrow = window.matchMedia?.(NARROW_SCREEN);

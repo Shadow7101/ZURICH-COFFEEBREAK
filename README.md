@@ -13,7 +13,7 @@ Sistema para pedir coffee break para eventos, com aprovação em duas etapas, pr
 - **Segurança:** perfis, permissões por recurso, ação e escopo, módulos e menu dinâmico.
 - **Chips de perfil:** temas coloridos para organizar e filtrar os perfis, criados na própria tela. Não concedem acesso.
 - **Localidades:** países e estados.
-- **Navegação:** menu lateral com ícones e módulos que abrem um por vez; recolhe para só ícones pelo logo. **Trocar senha** e **Sair** ficam no rodapé do menu, e não há barra superior. Em tela estreita começa recolhido.
+- **Navegação:** menu lateral com ícones e módulos que abrem um por vez; recolhe para só ícones pelo logo. O tema claro/escuro, **Trocar senha** e **Sair** ficam no rodapé do menu, e não há barra superior. Em tela estreita começa recolhido.
 
 ## Fluxo do pedido
 

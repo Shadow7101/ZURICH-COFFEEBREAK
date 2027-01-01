@@ -2,15 +2,21 @@
 :root {
   --raio-controle: 2px; /* botões e campos */
   color-scheme: light dark;
-  --cor-fundo: light-dark(#f6f8fb, #121212);
-  --cor-cartao: light-dark(#ffffff, #1e1e1e);
-  --cor-borda: light-dark(#d9d9d9, #4a4a4a);
-  --cor-texto: light-dark(#1f2937, #e4e4e4);
-  --cor-texto-suave: light-dark(#6b7280, #a3a3a3);
-  --cor-primaria: #1668dc;
-  --cor-primaria-forte: #1158bd;
-  --cor-link: light-dark(#1668dc, #5b9cf5);
-  --cor-erro: light-dark(#c62828, #ff7875);
+
+  /* Uma escala só, azul-acinzentada, para a página, o menu, os formulários e as tabelas. */
+  --cor-fundo: light-dark(#f8fafc, #0f172a);
+  --cor-cartao: light-dark(#ffffff, #1e293b);
+  --cor-destaque: light-dark(#f1f5f9, #293548); /* cabeçalho de tabela e faixas */
+  --cor-borda: light-dark(#e2e8f0, #334155); /* separa áreas */
+  --cor-borda-campo: light-dark(#cbd5e1, #475569); /* contorna o que se clica ou preenche */
+  --cor-texto: light-dark(#1e293b, #f1f5f9);
+  --cor-texto-suave: light-dark(#5b6b82, #a3b2c7);
+  --cor-primaria: #2563eb;
+  --cor-primaria-forte: #1d4ed8;
+  --cor-link: light-dark(#1d4ed8, #93c5fd);
+  --cor-erro: light-dark(#b91c1c, #fca5a5);
+  --cor-erro-fundo: #dc2626; /* botão de confirmar exclusão, com texto branco */
+  --cor-sucesso-fundo: #15803d;
 }
 
 *,

@@ -73,8 +73,8 @@ type Ask = 'discard' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel' | 
     .cartao {
       padding: 1.5rem;
       background: var(--cor-cartao);
-      border-radius: 0.375rem;
-      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio-controle);
     }
     .cartao h2 {
       margin: 0 0 0.25rem;

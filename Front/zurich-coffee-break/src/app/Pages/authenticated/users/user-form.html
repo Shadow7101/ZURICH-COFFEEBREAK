@@ -1,4 +1,9 @@
-<h1>{{ userId() ? 'Editar usuário' : 'Novo usuário' }}</h1>
+<div class="titulo">
+  <h1>{{ userId() ? 'Editar usuário' : 'Novo usuário' }}</h1>
+  <div class="comandos">
+    <button type="button" (click)="cancelled.emit()">Voltar</button>
+  </div>
+</div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
@@ -109,5 +114,4 @@
   @if (!notice()) {
     <app-form-skeleton fields="6" />
   }
-  <button type="button" (click)="cancelled.emit()">Voltar</button>
 }

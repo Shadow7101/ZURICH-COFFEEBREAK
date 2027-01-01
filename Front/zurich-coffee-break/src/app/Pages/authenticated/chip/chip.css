@@ -13,23 +13,23 @@
 }
 
 .chip[data-cor='secondary'] {
-  --cor: #6b7280;
+  --cor: #64748b;
 }
 
 .chip[data-cor='success'] {
-  --cor: #389e0d;
+  --cor: #15803d;
 }
 
 .chip[data-cor='warning'] {
-  --cor: #d46b08;
+  --cor: #b45309;
 }
 
 .chip[data-cor='error'] {
-  --cor: #cf1322;
+  --cor: #b91c1c;
 }
 
 .chip[data-cor='info'] {
-  --cor: #08979c;
+  --cor: #0e7490;
 }
 
 .chip.ligado {

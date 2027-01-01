@@ -31,8 +31,10 @@ public class OrderService(
         var permission = await Require(userId, SecurityActionIds.List, cancellationToken);
         var query = new ListQuery(request.Page, request.PageSize, request.Search)
         { Sort = request.Sort, Descending = request.Descending, Scope = permission.ToFilter() };
-        return await orders.GetAll(query, request, await IsManager(userId, permission.IsAdministrator, cancellationToken),
-            cancellationToken);
+        var manager = await IsManager(userId, permission.IsAdministrator, cancellationToken);
+        var page = await orders.GetAll(query, request, manager, cancellationToken);
+        await FillListActions(page.Items, userId, manager, cancellationToken);
+        return page;
     }
 
     public async Task<OrderResponse> Get(Guid id, Guid userId, CancellationToken cancellationToken)
@@ -309,9 +311,7 @@ public class OrderService(
             if (await OnBehalf(info, userId, cancellationToken))
                 actions.Add("onBehalf");
         }
-        var open = info.Status == OrderStatus.Draft || pending;
-        if (!external && await Can(SecurityActionIds.Read)
-            && ((open && (manager || info.CreatedById == userId)) || (info.Status == OrderStatus.Approved && manager)))
+        if (!external && await Can(SecurityActionIds.Read) && MayCancel(info.Status, info.CreatedById == userId, manager))
             actions.Add("cancel");
         if (info.Status == OrderStatus.Approved && info.EventDayReached && !external && await Can(SecurityActionIds.Receive))
             actions.Add("receive");
@@ -321,6 +321,43 @@ public class OrderService(
             || await access.UnitAllowed(PlacementFilter(new ScopeFilter(userId, create)), info.UnitId, cancellationToken)))
             actions.Add("clone");
         return actions;
+    }
+
+    private static bool MayCancel(OrderStatus status, bool isCreator, bool isManager)
+        => status is OrderStatus.Draft or OrderStatus.PendingCECOApproval or OrderStatus.PendingSupplierApproval
+            ? isManager || isCreator
+            : status == OrderStatus.Approved && isManager;
+
+    /// <summary>
+    /// As ações da listagem, com as mesmas regras de <see cref="AllowedActions"/>, mas com o alcance consultado
+    /// uma vez para a página inteira.
+    /// </summary>
+    private async Task FillListActions(IEnumerable<OrderShort> items, Guid userId, bool isManager,
+        CancellationToken cancellationToken)
+    {
+        var rights = await authorizer.Repository.GetAccess(userId, cancellationToken);
+        if (rights == null || await access.IsSupplierUser(userId, cancellationToken))
+            return;
+        var list = items.ToList();
+        var ids = list.Select(x => x.Id).ToList();
+
+        async Task<HashSet<Guid>> Reachable(int action)
+        {
+            var scope = rights.ScopeFor(ResourceKeys.Orders, action);
+            return scope >= ScopeIds.Own
+                ? [.. await orders.IdsInScope(new ScopeFilter(userId, scope), ids, cancellationToken)]
+                : [];
+        }
+
+        var updatable = await Reachable(SecurityActionIds.Update);
+        var readable = await Reachable(SecurityActionIds.Read);
+        foreach (var order in list)
+        {
+            if (order.Status == OrderStatus.Draft && updatable.Contains(order.Id))
+                order.AllowedActions.AddRange(["edit", "submit"]);
+            if (readable.Contains(order.Id) && MayCancel(order.Status, order.CreatedById == userId, isManager))
+                order.AllowedActions.Add("cancel");
+        }
     }
 
     // ---------- E-mail ----------

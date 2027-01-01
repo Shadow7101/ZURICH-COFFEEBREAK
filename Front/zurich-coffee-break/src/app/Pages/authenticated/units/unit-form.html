@@ -1,4 +1,9 @@
-<h1>{{ unitId() ? 'Editar unidade' : 'Nova unidade' }}</h1>
+<div class="titulo">
+  <h1>{{ unitId() ? 'Editar unidade' : 'Nova unidade' }}</h1>
+  <div class="comandos">
+    <button type="button" (click)="cancelled.emit()">Voltar</button>
+  </div>
+</div>
 
 <p class="aviso" role="alert">{{ notice() }}</p>
 
@@ -71,5 +76,4 @@
   @if (!notice()) {
     <app-form-skeleton fields="7" />
   }
-  <button type="button" (click)="cancelled.emit()">Voltar</button>
 }

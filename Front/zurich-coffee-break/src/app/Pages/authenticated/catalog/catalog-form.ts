@@ -35,6 +35,8 @@ export class CatalogForm implements OnInit {
   /** `close`: voltar à listagem. Sem ele, o cadastro continua aberto. */
   readonly saved = output<{ id: string; close: boolean }>();
   readonly cancelled = output<void>();
+  /** Falso quando a tela de fora já tem o seu botão de voltar no topo. */
+  readonly backOnTitle = input(true);
   /** Mostra o botão Excluir; quem confirma e exclui é a tela de fora. */
   readonly removable = input(false);
   readonly removing = input(false);

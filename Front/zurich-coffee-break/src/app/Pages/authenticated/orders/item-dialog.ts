@@ -36,7 +36,7 @@ export interface ItemChoice {
       font: inherit;
       color: inherit;
       background: var(--cor-cartao);
-      border: 1px solid var(--cor-borda);
+      border: 1px solid var(--cor-borda-campo);
       border-radius: var(--raio-controle);
     }
     dl {

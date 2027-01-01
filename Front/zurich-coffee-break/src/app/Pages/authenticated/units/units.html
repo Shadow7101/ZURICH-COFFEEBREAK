@@ -36,6 +36,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -56,30 +57,41 @@
             }
             <th>UF</th>
             <th>Responsável</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (unit of page.items; track unit.id) {
             <tr>
-              <td>{{ unit.code }}</td>
-              <td>{{ unit.name }}</td>
-              <td>{{ unit.city }}</td>
-              <td>{{ unit.stateCode }}</td>
-              <td>{{ unit.managerName }}</td>
               <td class="acoes">
                 @if (canEdit()) {
-                  <button type="button" class="editar" (click)="open(unit.id)">Editar</button>
+                  <button type="button" title="Editar" class="editar" (click)="open(unit.id)">
+                    Editar
+                  </button>
                 }
                 @if (canDelete()) {
                   <button
                     type="button"
+                    title="Excluir"
                     class="excluir"
                     [disabled]="pending() === unit.id"
                     (click)="ask(unit)"
                   >
                     Excluir
                   </button>
+                }
+              </td>
+              <td>{{ unit.code }}</td>
+              <td>{{ unit.name }}</td>
+              <td>{{ unit.city }}</td>
+              <td>{{ unit.stateCode }}</td>
+              <td>
+                @if (unit.managerName) {
+                  <span class="pessoa">
+                    <span class="iniciais" aria-hidden="true">{{
+                      unit.managerName | initials
+                    }}</span>
+                    {{ unit.managerName }}
+                  </span>
                 }
               </td>
             </tr>

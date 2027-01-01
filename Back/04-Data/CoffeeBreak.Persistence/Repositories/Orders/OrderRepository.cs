@@ -27,6 +27,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     public Task<bool> InScope(ScopeFilter filter, Guid id, CancellationToken cancellationToken)
         => context.VisibleOrders(filter).AnyAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> IdsInScope(ScopeFilter filter, IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken)
+        => await context.VisibleOrders(filter).Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
+
     public Task<bool> IsTeamMember(Guid userId, Guid teamId, CancellationToken cancellationToken)
         => context.UserTeams.AnyAsync(x => x.UserId == userId && x.TeamId == teamId, cancellationToken);
 
@@ -84,7 +88,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
                 // O rascunho acompanha o preço vigente do catálogo.
                 TotalAmount = x.Status == OrderStatus.Draft ? x.Items.Sum(i => i.Quantity * i.Product!.UnitPrice) : x.TotalAmount,
                 CreatedByName = x.CreatedBy!.FirstName + " " + x.CreatedBy!.LastName,
-                CreatedAt = x.CreatedAt
+                CreatedAt = x.CreatedAt,
+                RequestedAt = x.Status == OrderStatus.Draft ? x.CreatedAt : x.SubmittedAt ?? x.CreatedAt,
+                Version = x.RowVersion,
+                CreatedById = x.CreatedById
             })
             .ToPage(query, cancellationToken);
     }

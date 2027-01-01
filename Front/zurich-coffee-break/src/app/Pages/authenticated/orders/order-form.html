@@ -15,8 +15,8 @@
       @if (order() && order()!.status !== 1) {
         <button type="button" [disabled]="downloading()" (click)="downloadPdf()">Baixar PDF</button>
       }
-      <button type="button" (click)="closed.emit()">Voltar</button>
     }
+    <button type="button" (click)="closed.emit()">Voltar</button>
   </div>
 </div>
 
@@ -258,6 +258,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             <th>Item</th>
             <th>Produto</th>
             <th>Quantidade</th>
@@ -266,12 +267,17 @@
             }
             <th>{{ current.status === 1 ? 'Preço estimado' : 'Preço' }}</th>
             <th>Total</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (item of current.items; track item.id) {
             <tr>
+              <td class="acoes">
+                @if (can('edit') && itemsReady()) {
+                  <button type="button" class="editar" title="Editar" (click)="openItem(item)">Editar</button>
+                  <button type="button" title="Remover" class="excluir" (click)="askRemove(item)">Remover</button>
+                }
+              </td>
               <td>{{ ('' + ($index + 1)).padStart(2, '0') }}</td>
               <td>
                 {{ item.productName }}
@@ -285,12 +291,6 @@
               }
               <td>{{ money(item.unitPrice) }}</td>
               <td>{{ money(item.totalPrice) }}</td>
-              <td class="acoes">
-                @if (can('edit') && itemsReady()) {
-                  <button type="button" (click)="openItem(item)">Editar</button>
-                  <button type="button" class="excluir" (click)="askRemove(item)">Remover</button>
-                }
-              </td>
             </tr>
           } @empty {
             <tr>
@@ -300,10 +300,10 @@
         </tbody>
         <tfoot>
           <tr>
-            <th [attr.colspan]="editable() ? 5 : 4">
+            <th [attr.colspan]="editable() ? 6 : 5">
               {{ current.status === 1 ? 'Total estimado' : 'Total' }}
             </th>
-            <th colspan="2">{{ money(current.totalAmount) }}</th>
+            <th>{{ money(current.totalAmount) }}</th>
           </tr>
         </tfoot>
       </table>

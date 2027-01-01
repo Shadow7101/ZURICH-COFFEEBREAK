@@ -14,7 +14,7 @@ button {
   font: inherit;
   color: inherit;
   background: none;
-  border: 1px solid var(--cor-borda);
+  border: 1px solid var(--cor-borda-campo);
   border-radius: var(--raio-controle);
   cursor: pointer;
 }
@@ -34,9 +34,8 @@ nav {
   width: 4.75rem;
   height: 100dvh;
   padding: 1.25rem 0.75rem 0.75rem;
-  background: color-mix(in srgb, var(--cor-cartao) 85%, transparent);
-  border-right: 1px solid color-mix(in srgb, var(--cor-primaria) 16%, transparent);
-  box-shadow: 0 0 1.25rem rgb(0 0 0 / 0.08);
+  background: var(--cor-cartao);
+  border-right: 1px solid var(--cor-borda);
   transition: width 0.2s;
 }
 
@@ -59,7 +58,7 @@ nav.aberto {
   border-radius: var(--raio-controle);
 }
 
-.selo {
+.marca-icone {
   display: grid;
   flex: none;
   place-items: center;
@@ -165,7 +164,7 @@ nav h2 {
   gap: 0.25rem;
   margin-top: 0.5rem;
   padding-top: 0.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--cor-primaria) 16%, transparent);
+  border-top: 1px solid var(--cor-borda);
 }
 
 .usuario {

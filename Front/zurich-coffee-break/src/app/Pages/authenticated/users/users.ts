@@ -1,7 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, debounce, EMPTY, finalize, Observable, Subject, switchMap, tap, timer } from 'rxjs';
+import {
+  catchError,
+  debounce,
+  EMPTY,
+  finalize,
+  Observable,
+  Subject,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Auth } from '../../../Services/auth';
 import { errorMessage } from '../../../Services/error-message';
@@ -11,6 +21,7 @@ import { UserForm } from './user-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { Initials } from '../initials';
 
 const READ = 2;
 const CREATE = 3;
@@ -29,7 +40,7 @@ interface Confirmation {
 }
 
 @Component({
-  imports: [ConfirmDialog, UserForm, TableSkeleton],
+  imports: [Initials, ConfirmDialog, UserForm, TableSkeleton],
   selector: 'app-users',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './users.html',

@@ -87,17 +87,19 @@ const range = (length: number) => Array.from({ length }, (_, index) => index);
     :host {
       display: block;
       margin-top: 1rem;
-      background: var(--cor-cartao);
-      border-radius: 0.375rem;
-      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+      background: var(--grade-fundo);
+      border: 1px solid var(--grade-borda);
+      border-radius: var(--raio-controle);
     }
     .linha {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       gap: 1rem;
-      padding: 1rem;
-      border-bottom: 1px solid var(--cor-borda);
+      align-items: center;
+      height: 3rem;
+      padding: 0 1rem;
+      border-bottom: 1px solid var(--grade-divisoria);
     }
   `,
 })
@@ -131,8 +133,8 @@ export class TableSkeleton {
       margin-bottom: 1rem;
       padding: 1.5rem;
       background: var(--cor-cartao);
-      border-radius: 0.375rem;
-      box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio-controle);
     }
     div {
       display: grid;

@@ -147,10 +147,30 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         var sorted = await s.Facilities.Api.Get<PagedResult<OrderShort>>("api/orders?sort=title&descending=true");
         Assert.Equal(1, sorted.TotalCount);
         Assert.Equal(1, sorted.Items.Single().ItemCount);
+        // Enviado o pedido, a data da listagem é a do envio.
+        Assert.Equal(approved.SubmittedAt, sorted.Items.Single().RequestedAt);
+        Assert.NotEqual(sorted.Items.Single().CreatedAt, sorted.Items.Single().RequestedAt);
 
         // Todas as colunas da tela de pedidos, inclusive as que vêm de outra tabela ou são calculadas.
-        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "itemCount", "totalAmount", "status" })
+        foreach (var column in new[] { "number", "title", "eventDate", "unitName", "supplierName", "itemCount", "totalAmount", "status", "createdByName", "requestedAt" })
             Assert.Equal(1, (await s.Facilities.Api.Get<PagedResult<OrderShort>>($"api/orders?sort={column}")).TotalCount);
+    }
+
+    [Fact]
+    public async Task Listagem_informa_as_acoes_de_cada_pedido()
+    {
+        var s = await Arrange();
+        var id = await Draft(s);
+        async Task<OrderShort> Listed(ApiClient api)
+            => (await api.Get<PagedResult<OrderShort>>("api/orders")).Items.Single(x => x.Id == id);
+
+        var draft = await Listed(s.Facilities.Api);
+        Assert.Equal(["edit", "submit", "cancel"], draft.AllowedActions);
+
+        // A versão da listagem serve para enviar sem abrir o pedido.
+        await s.Facilities.Api.Post($"api/orders/{id}/submit", new { version = draft.Version }, HttpStatusCode.NoContent);
+        Assert.Equal(["cancel"], (await Listed(s.Facilities.Api)).AllowedActions);
+        Assert.Empty((await Listed(s.Ceco.Api)).AllowedActions);
     }
 
     [Fact]

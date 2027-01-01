@@ -75,6 +75,12 @@ export interface OrderItem {
   supplierName: string | null;
   itemCount: number;
   totalAmount: number;
+  createdByName: string;
+  /** Em UTC: a criação, no rascunho; depois, o envio. */
+  requestedAt: string;
+  version: string;
+  /** Só `edit`, `submit` e `cancel`. */
+  allowedActions: string[];
 }
 
 export interface OrderHistory {
@@ -100,7 +106,7 @@ export interface OrderQuery {
   status: string;
   pendingMyApproval: boolean;
   /** Campo do item. Vazio: ordem padrão da API (sem data primeiro, depois os eventos mais distantes). */
-  sort: '' | 'number' | 'title' | 'eventDate' | 'unitName' | 'supplierName' | 'itemCount' | 'totalAmount' | 'status';
+  sort: '' | 'number' | 'title' | 'eventDate' | 'unitName' | 'supplierName' | 'itemCount' | 'totalAmount' | 'status' | 'createdByName' | 'requestedAt';
   descending: boolean;
 }
 

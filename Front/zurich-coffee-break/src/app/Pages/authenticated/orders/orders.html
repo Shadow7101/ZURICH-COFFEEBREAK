@@ -52,6 +52,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -70,29 +71,64 @@
                 </button>
               </th>
             }
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (order of page.items; track order.id) {
             <tr>
-              <td>{{ order.number }}</td>
+              <td class="acoes">
+                @if (order.status === 1 && can(order, 'edit')) {
+                  <button type="button" class="editar" title="Editar" (click)="open(order.id)">
+                    Editar
+                  </button>
+                } @else {
+                  <button type="button" class="abrir" title="Abrir" (click)="open(order.id)">
+                    Abrir
+                  </button>
+                }
+                @if (order.status === 1 && can(order, 'submit')) {
+                  <button
+                    type="button"
+                    class="enviar"
+                    title="Enviar para aprovação"
+                    [disabled]="pending() === order.id"
+                    (click)="ask('submit', order)"
+                  >
+                    Enviar para aprovação
+                  </button>
+                }
+                @if (cancellable(order)) {
+                  <button
+                    type="button"
+                    class="cancelar"
+                    title="Cancelar"
+                    [disabled]="pending() === order.id"
+                    (click)="ask('cancel', order)"
+                  >
+                    Cancelar
+                  </button>
+                }
+              </td>
+              <td class="inteiro">{{ order.number }}</td>
               <td>{{ order.title }}</td>
-              <td>{{ shortDate(order.eventDate) }}</td>
+              <td class="inteiro">{{ shortDate(order.eventDate) }}</td>
               <td>{{ order.unitName }}</td>
               <td>{{ order.supplierName }}</td>
               <td>{{ order.itemCount }}</td>
-              <td>{{ money(order.totalAmount) }}</td>
+              <td class="inteiro">{{ money(order.totalAmount) }}</td>
               <td>
                 <span class="selo status-{{ order.status }}">{{ statusName(order.status) }}</span>
               </td>
-              <td class="acoes">
-                <button type="button" (click)="open(order.id)">Abrir</button>
+              <td>{{ order.createdByName }}</td>
+              <td class="inteiro" [title]="order.status === 1 ? 'Criado em' : 'Enviado em'">
+                @if (order.requestedAt) {
+                  {{ order.requestedAt + 'Z' | date: 'dd/MM/yyyy HH:mm' }}
+                }
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="9" class="suave">Nenhum pedido encontrado.</td>
+              <td colspan="11" class="suave">Nenhum pedido encontrado.</td>
             </tr>
           }
         </tbody>
@@ -114,6 +150,28 @@
       </button>
     </div>
   } @else if (loading()) {
-    <app-table-skeleton columns="9" />
+    <app-table-skeleton columns="11" />
+  }
+}
+
+@if (asking(); as request) {
+  @if (request.action === 'submit') {
+    <app-confirm-dialog
+      heading="Enviar para aprovação"
+      [message]="
+        'Enviar o pedido ' + request.order.number + '? Depois de enviado, ele não pode mais ser editado.'
+      "
+      action="Enviar"
+      (confirmed)="act()"
+      (cancelled)="asking.set(null)"
+    />
+  } @else {
+    <app-reason-dialog
+      heading="Cancelar pedido"
+      [message]="'Pedido ' + request.order.number"
+      action="Cancelar pedido"
+      (confirmed)="act($event)"
+      (cancelled)="asking.set(null)"
+    />
   }
 }

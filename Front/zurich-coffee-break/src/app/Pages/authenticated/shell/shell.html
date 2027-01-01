@@ -8,7 +8,7 @@
     [title]="menuOpen() ? 'Recolher menu' : 'Expandir menu'"
     (click)="menuOpen.set(!menuOpen())"
   >
-    <span class="selo"><app-menu-icon name="logo" /></span>
+    <span class="marca-icone"><app-menu-icon name="logo" /></span>
     <span class="rotulo">Zurich Coffee Break</span>
   </button>
 
@@ -65,6 +65,11 @@
 
   <div class="conta">
     <span class="rotulo usuario">{{ auth.user()?.fullName }}</span>
+    @let other = theme.current() === 'dark' ? 'Tema claro' : 'Tema escuro';
+    <button type="button" class="item tema" [title]="other" (click)="theme.toggle()">
+      <app-menu-icon [name]="theme.current() === 'dark' ? 'claro' : 'escuro'" />
+      <span class="rotulo">{{ other }}</span>
+    </button>
     <a
       class="item"
       routerLink="/change-password"

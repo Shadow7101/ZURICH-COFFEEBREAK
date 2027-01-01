@@ -11,6 +11,7 @@ import { UnitForm } from './unit-form';
 import { recordUrl, Saved } from '../record-url';
 import { Snackbar } from '../../../Services/snackbar';
 import { TableSkeleton } from '../skeleton/skeleton';
+import { Initials } from '../initials';
 
 const READ = 2;
 const CREATE = 3;
@@ -18,7 +19,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [ConfirmDialog, UnitForm, TableSkeleton],
+  imports: [Initials, ConfirmDialog, UnitForm, TableSkeleton],
   selector: 'app-units',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './units.html',

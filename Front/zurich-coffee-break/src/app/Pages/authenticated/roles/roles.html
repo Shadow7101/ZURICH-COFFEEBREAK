@@ -46,6 +46,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of columns; track column.key) {
               <th
                 [attr.aria-sort]="
@@ -66,12 +67,29 @@
             }
             <th>Chips</th>
             <th>Criado por</th>
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (role of page.items; track role.id) {
             <tr>
+              <td class="acoes">
+                @if (canEdit() && !isAdministratorRole(role)) {
+                  <button type="button" title="Editar" class="editar" (click)="open(role.id)">
+                    Editar
+                  </button>
+                }
+                @if (canDelete() && !isAdministratorRole(role)) {
+                  <button
+                    type="button"
+                    title="Excluir"
+                    class="excluir"
+                    [disabled]="pending() === role.id"
+                    (click)="ask(role)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </td>
               <td>{{ role.name }}</td>
               <td>{{ role.description }}</td>
               <td>{{ role.createdAt + 'Z' | date: 'dd/MM/yyyy' }}</td>
@@ -82,20 +100,14 @@
                   }
                 </div>
               </td>
-              <td>{{ role.createdByName }}</td>
-              <td class="acoes">
-                @if (canEdit() && !isAdministratorRole(role)) {
-                  <button type="button" class="editar" (click)="open(role.id)">Editar</button>
-                }
-                @if (canDelete() && !isAdministratorRole(role)) {
-                  <button
-                    type="button"
-                    class="excluir"
-                    [disabled]="pending() === role.id"
-                    (click)="ask(role)"
-                  >
-                    Excluir
-                  </button>
+              <td>
+                @if (role.createdByName) {
+                  <span class="pessoa">
+                    <span class="iniciais" aria-hidden="true">{{
+                      role.createdByName | initials
+                    }}</span>
+                    {{ role.createdByName }}
+                  </span>
                 }
               </td>
             </tr>

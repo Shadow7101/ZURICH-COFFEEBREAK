@@ -1101,7 +1101,7 @@ Acesse: {endereço do sistema}/orders/{id}
 
 ## 15. Telas
 
-Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `ConfirmDialog` nas confirmações e rotas protegidas por `resourceGuard`.
+Todas em `Pages/authenticated`, com os estilos `list.css`, `form.css` e `src/tabela.css`, `ConfirmDialog` nas confirmações e rotas protegidas por `resourceGuard`.
 
 | Tela | Listagem | Formulário | Ações |
 |---|---|---|---|
@@ -1114,8 +1114,9 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 
 ### 15.1 Comportamentos comuns
 
-- **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, **Trocar senha** e **Sair**. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
+- **Menu lateral.** Logo, **Início** e um grupo por módulo, com ícones. Um módulo aberto por vez (o da tela atual ou, sem ele, o primeiro), com o módulo e a tela atuais em destaque. O logo do café recolhe e expande o menu; recolhido, escolher o ícone de um módulo também o expande. No rodapé ficam o nome do usuário, o botão **Tema claro/Tema escuro**, **Trocar senha** e **Sair**. Sem escolha, o tema segue o do sistema; a escolha fica guardada no navegador e vale também nas telas de login. Não há barra superior. Em tela estreita começa recolhido e, aberto, passa por cima do conteúdo.
 - **Endereço próprio.** `/x` é a listagem, `/x/new` o cadastro novo e `/x/:id` a edição. Vale para os pedidos (`/orders/:id` é o link dos e-mails). Exceção: os produtos dentro do fornecedor não mudam o endereço.
+- Todo formulário tem **Voltar** à direita do título. No fornecedor com abas, o topo já tem **Voltar para fornecedores**.
 - **Salvar** mantém na tela; **Salvar e fechar**, no menu ao lado (▼), volta à listagem.
 - Confirmações de sucesso aparecem em um **Snackbar** no canto superior direito, por 4 segundos; erros ficam na tela.
 - Toda listagem tem **Atualizar**, que busca de novo mantendo página, busca, filtros e ordenação.
@@ -1123,7 +1124,7 @@ Todas em `Pages/authenticated`, com os estilos `list.css` e `form.css`, `Confirm
 
 ### 15.2 Pedidos
 
-**Listagem.** Busca por número ou título, filtro por status, "Aguardando minha aprovação" e ordenação clicando no título das oito colunas (▲▼). Sem ordenação escolhida: pedidos sem data primeiro, depois do evento mais distante para o mais antigo.
+**Listagem.** Busca por número ou título, filtro por status, "Aguardando minha aprovação" e ordenação clicando no título das dez colunas (▲▼). Ações de cada linha, conforme a permissão e as regras do pedido: no rascunho, editar, enviar para aprovação e cancelar (quem não pode editar vê abrir); aguardando CECO ou fornecedor, abrir e cancelar; nos demais status, só abrir. As duas últimas colunas são quem criou o pedido e a data: a da criação, no rascunho, e a do envio, depois dele (o cancelado sem envio mantém a criação). Sem ordenação escolhida: pedidos sem data primeiro, depois do evento mais distante para o mais antigo.
 
 **Etapas.** Todo pedido já salvo mostra, abaixo do número, o caminho **Rascunho → CECO → Fornecedor → Aprovado → Recebido**, cada etapa como concluída, atual ou pendente. A etapa atual é a do status; no pedido recebido, todas estão concluídas. No rejeitado ou cancelado, a etapa em que parou aparece como "Rejeitado aqui" ou "Cancelado aqui", deduzida do histórico (submissão e aprovações já registradas); sem o histórico, o indicador não aparece. Em tela muito estreita, as legendas sob os nomes são ocultadas.
 
@@ -1205,7 +1206,7 @@ Usam a cadeia existente (`...ServiceAuthorization` → `CacheDecorator` → `Gen
 | `Pages/authenticated/menu-button/` | Menu **Mais** |
 | `Pages/authenticated/split-button/` | **Salvar ▼** |
 | `Pages/authenticated/reason-dialog/` | Justificativa obrigatória ou texto opcional, com contador de caracteres |
-| `Pages/authenticated/list.css` | Cores do status (as mesmas de `OrderPdfDocument`) |
+| `src/tabela.css` | Cores do status (as mesmas de `OrderPdfDocument`) |
 | `Pages/authenticated/record-url.ts` | Rotas `/x`, `/x/new` e `/x/:id` |
 | `Services/privileges.ts` | Nomes das ações na grade de permissões |
 

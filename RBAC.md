@@ -1003,7 +1003,7 @@ Recursos fora do menu (`IsMenu = false`), usados só para autorização:
 | `Services/auth.ts` | Login, logout, restauração da sessão, senhas |
 | `Services/access.ts` | Menu e permissões |
 | `Services/guards.ts` | Proteção das rotas |
-| `Pages/authenticated/shell/` | Cabeçalho e menu |
+| `Pages/authenticated/shell/` | Menu lateral (com tema, **Trocar senha** e **Sair** no rodapé) e ícones; não há barra superior |
 
 ### 12.2 Inicialização e interceptors
 
@@ -1056,7 +1056,9 @@ protected readonly modules = computed(() => {
 });
 ```
 
-Itens com `parentId` recebem a classe `filho` (recuo). Os ícones vêm na resposta, mas **o frontend ainda não os desenha**.
+Cada módulo é um grupo que abre e fecha, um por vez (o da tela atual ou, sem ele, o primeiro). Itens com `parentId` recebem a classe `filho` (recuo). O menu recolhe para só ícones pelo logo.
+
+Os ícones da resposta (`icon` e `moduleIcon`) **não são usados**: o frontend desenha os próprios, em `shell/menu-icon.ts`, escolhidos pela URL do recurso e pelo nome do módulo. Recurso ou módulo sem desenho aparece com um círculo; renomear um módulo exige atualizar o arquivo.
 
 Um recurso do menu sem tela cai na rota `**`, que mostra "Esta tela ainda não foi construída".
 

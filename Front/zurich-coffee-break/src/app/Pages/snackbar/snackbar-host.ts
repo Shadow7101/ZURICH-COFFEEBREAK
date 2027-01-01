@@ -30,7 +30,7 @@ import { Snackbar } from '../../Services/snackbar';
       animation: entrar 0.2s ease-out;
     }
     .success {
-      background: #2e7d32;
+      background: var(--cor-sucesso-fundo);
     }
     .info {
       background: var(--cor-primaria);

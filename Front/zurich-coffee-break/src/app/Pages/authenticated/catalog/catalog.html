@@ -37,6 +37,7 @@
         (saving)="notice.set('')"
         (saved)="saved($event)"
         (cancelled)="close()"
+        [backOnTitle]="!tabs"
       />
     </div>
     @if (tabs) {
@@ -93,6 +94,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="oculto">Ações</span></th>
             @for (column of config.columns; track column.key) {
               <th>
                 @if (column.sortable) {
@@ -107,22 +109,18 @@
                 }
               </th>
             }
-            <th><span class="oculto">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           @for (row of page.items; track row.id) {
             <tr>
-              @for (column of config.columns; track column.key) {
-                <td>{{ display(row, column) }}</td>
-              }
               <td class="acoes">
                 @if (canEdit()) {
-                  <button type="button" class="editar" (click)="open(row.id)">Editar</button>
+                  <button type="button" title="Editar" class="editar" (click)="open(row.id)">Editar</button>
                 }
                 @if (canDelete()) {
                   <button
-                    type="button"
+                    type="button" title="Excluir"
                     class="excluir"
                     [disabled]="pending() === row.id"
                     (click)="ask(row)"
@@ -131,6 +129,9 @@
                   </button>
                 }
               </td>
+              @for (column of config.columns; track column.key) {
+                <td>{{ display(row, column) }}</td>
+              }
             </tr>
           } @empty {
             <tr>
