@@ -4,7 +4,6 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
-import { ActiveToggle } from '../active-toggle/active-toggle';
 import { errorMessage } from '../../../Services/error-message';
 import { ADMINISTRATOR_ROLE_ID, RoleItem, RoleQuery, Roles } from '../../../Services/roles';
 import { Page } from '../../../Services/users';
@@ -26,7 +25,6 @@ const DELETE = 5;
 
 @Component({
   imports: [
-    ActiveToggle,
     PageIcon,
     PageSize,
     Initials,

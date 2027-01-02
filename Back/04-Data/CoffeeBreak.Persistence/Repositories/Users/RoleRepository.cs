@@ -84,7 +84,7 @@ public class RoleRepository : IRolesRepository
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new RoleShort
             {
-                Id = x.Id, IsActive = x.IsActive, IsSystem = x.IsSystem,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Description = x.Description!,
                 Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)

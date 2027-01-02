@@ -5,8 +5,6 @@ import { RoleTag } from './role-tags';
 import { Page } from './users';
 
 export interface RoleItem {
-  isActive: boolean;
-  isSystem: boolean;
   id: string;
   name: string;
   description: string | null;
