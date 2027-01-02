@@ -8,7 +8,7 @@ export interface Option {
 export interface Column {
   key: string;
   label: string;
-  format?: 'money' | 'active' | 'date';
+  format?: 'money' | 'active' | 'date' | 'yesNo';
   /** A API só ordena pelos campos do item. */
   sortable?: boolean;
 }
@@ -181,6 +181,7 @@ export const PRODUCTS: CatalogConfig = {
     { key: 'brandName', label: 'Marca', sortable: true },
     { key: 'unitPrice', label: 'Preço', format: 'money', sortable: true },
     { key: 'quantityPerPerson', label: 'Limite por pessoa', sortable: true },
+    { key: 'hasImage', label: 'Foto', format: 'yesNo', sortable: true },
     status,
   ],
   fields: [

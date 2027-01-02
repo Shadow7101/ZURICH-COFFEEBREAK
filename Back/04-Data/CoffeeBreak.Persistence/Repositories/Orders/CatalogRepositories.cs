@@ -429,6 +429,7 @@ public class ProductRepository(AppDbContext context) : IProductsRepository
                 BrandName = x.Brand!.Name,
                 UnitPrice = x.UnitPrice,
                 QuantityPerPerson = x.QuantityPerPerson,
+                HasImage = x.Image != null,
                 IsActive = x.IsActive
             })
             .ToPage(query, cancellationToken);

@@ -179,7 +179,13 @@ public class CoffeeBreakTests(ApiFactory factory) : ApiTest(factory)
         // Quem só decide pedidos não altera o produto.
         await Upload(s.Ceco.Api, png, HttpStatusCode.Forbidden);
 
+        async Task<bool> Listed() => (await s.Vendor.Api
+            .Get<PagedResult<ProductShort>>($"api/products?supplierId={s.Supplier}&sort=hasImage&descending=true"))
+            .Items.Single(x => x.Id == s.Product).HasImage;
+        Assert.False(await Listed());
+
         await Upload(s.Vendor.Api, png, HttpStatusCode.NoContent);
+        Assert.True(await Listed());
         var response = await s.Vendor.Api.SendRaw(HttpMethod.Get, url);
         Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());

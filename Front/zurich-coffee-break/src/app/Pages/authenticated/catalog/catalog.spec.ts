@@ -244,12 +244,18 @@ describe('Filtros de produtos', () => {
       harness.detectChanges();
     };
     const page = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 };
+    const listed = { ...page, items: [{ id: 'p1', hasImage: true }, { id: 'p2', hasImage: false }] };
     await settle();
     http.expectOne('/api/products/options/suppliers').flush([]);
     http.expectOne('/api/products/options/categories').flush([{ id: 'c1', name: 'Bebidas' }]);
     http.expectOne('/api/products/options/brands').flush([{ id: 'm1', name: 'Marca A' }]);
-    http.expectOne((r) => r.url === '/api/products').flush(page);
+    http.expectOne((r) => r.url === '/api/products').flush(listed);
     await settle();
+    const headers = [...element.querySelectorAll('th')].map((th) => th.textContent!.trim());
+    const photo = [...element.querySelectorAll('tbody tr')].map((row) =>
+      row.querySelectorAll('td')[headers.indexOf('Foto')].textContent!.trim(),
+    );
+    expect(photo).toEqual(['Sim', 'Não']);
 
     const choose = async (label: string, value: string) => {
       const select = element.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;

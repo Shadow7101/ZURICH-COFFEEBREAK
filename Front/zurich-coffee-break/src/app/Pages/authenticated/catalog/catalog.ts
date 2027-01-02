@@ -156,6 +156,9 @@ export class CatalogPage implements OnInit {
     if (column.format === 'active') {
       return value ? 'Ativo' : 'Inativo';
     }
+    if (column.format === 'yesNo') {
+      return value ? 'Sim' : 'Não';
+    }
     if (column.format === 'money') {
       return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }

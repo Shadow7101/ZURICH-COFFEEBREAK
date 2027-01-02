@@ -244,5 +244,6 @@ public class ProductShort
     public string BrandName { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
     public int QuantityPerPerson { get; set; }
+    public bool HasImage { get; set; }
     public bool IsActive { get; set; }
 }
