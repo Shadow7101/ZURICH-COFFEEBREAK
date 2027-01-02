@@ -80,6 +80,17 @@
                 @if (editable(resource)) {
                   <button type="button" title="Editar" class="editar" (click)="open(resource.id)">Editar</button>
                 }
+                @if (editable(resource)) {
+                  <app-active-toggle
+                    url="/resources"
+                    [recordId]="resource.id"
+                    [name]="resource.name"
+                    [active]="resource.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete()) {
                   <!-- A API não exclui recurso do sistema, nem para o Administrador. -->
                   <button

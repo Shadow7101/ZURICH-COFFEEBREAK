@@ -72,7 +72,8 @@ ng test --watch=false
 - Celular usa `app-phone-field` (`Pages/authenticated/phone-field.ts`, sobre a biblioteca `intl-tel-input`): país com bandeira, código, busca e máscara. O controle recebe e devolve o texto com o código (`+55 11 91234-5678`, até 20 caracteres); sem código, é lido como do Brasil. A API aceita de 8 a 15 dígitos (`UserRequest` e `ProfileRequest`: mude juntos).
 - Data de nascimento e CPF do usuário são opcionais. O CPF é gravado só com os dígitos e conferido em `PersonRules` e em `cpf-field.ts` (mude juntos); não há unicidade.
 - `/units`, `/modules`, `/resources`, `/roles`, `/teams`, `/countries` e `/states` seguem o mesmo padrão; os estilos de listagem e formulário são compartilhados (`Pages/authenticated/list.css` e `form.css`).
-- O visual das tabelas, etiquetas (`.selo`) e iniciais (`.pessoa`, pipe `initials`) está em `src/tabela.css`, global, adaptado do Data Table do PowerApps UI (MIT: mantenha o aviso no topo do arquivo). As ações da linha ficam na **primeira coluna** (à esquerda) e aparecem como ícones: cada botão de `.acoes` precisa de `title`, do texto e de uma classe com ícone (`editar`, `excluir`, `abrir`, `bloquear`, `enviar`, `cancelar`). Em tela estreita a listagem vira cartões.
+- O visual das tabelas, etiquetas (`.selo`) e iniciais (`.pessoa`, pipe `initials`) está em `src/tabela.css`, global, adaptado do Data Table do PowerApps UI (MIT: mantenha o aviso no topo do arquivo). As ações da linha ficam na **primeira coluna** (à esquerda) e aparecem como ícones: cada botão de `.acoes` precisa de `title`, do texto e de uma classe com ícone (`editar`, `excluir`, `abrir`, `enviar`, `cancelar`, `situacao`). Em tela estreita a listagem vira cartões.
+- Habilitar e desabilitar na listagem usa `app-active-toggle` (`Pages/authenticated/active-toggle`), que relê o registro e grava só `isActive`; nos cadastros de tela única, basta `toggleActive` no `catalog-config.ts`. Usuários usam o mesmo botão, mas com o bloqueio (`/block` e `/unblock`, com confirmação). Ver [Habilitado e desabilitado](#habilitado-e-desabilitado).
 - `/privileges` é uma grade por perfil (recurso × ação, com o escopo na célula), salva privilégio a privilégio.
 - O formulário de usuário grava perfis, unidades e equipes depois da conta, um vínculo por vez (`Services/user-links.ts`).
 - No campo de preço (`app-decimal-field`, `Pages/authenticated/catalog/decimal-field.ts`), o ponto vira vírgula; o controle entrega número.
@@ -169,6 +170,15 @@ Em pedidos não há mínimo: Criar com escopo Own vale como Team ao escolher uni
 Exclusivo do Administrador: gravar escopos e ações, marcar perfil como de sistema ou usuário como administrador, e alterar módulos e recursos do seed.
 
 `GET /api/security/access` devolve o menu e as permissões do usuário, apenas para o frontend exibir ou esconder itens. Quem autoriza é sempre a API.
+
+## Habilitado e desabilitado
+
+`isActive` desabilitado não exclui nada: o que já está vinculado continua. Nas requisições de unidades, equipes, perfis, módulos, recursos, países e estados ele é opcional (ausente mantém a situação).
+
+- Unidades e equipes: não entram em pedido novo nem em troca (a API recusa). Países e estados: só deixam de ser oferecidos (o estado segue o país). Nenhum deles muda escopos ou o que se enxerga.
+- Perfis, módulos e recursos desabilitados deixam de conceder acesso. Perfis de sistema e os cadastros de módulos e recursos não podem ser desabilitados.
+- Marcas e categorias não entram em produto novo; locais e produtos, em pedido; feriados deixam de contar.
+- Nas seleções do frontend, desabilitado não aparece, salvo se já for o valor escolhido (`isActive !== false || id === atual`).
 
 ## Tags de perfil (chips)
 

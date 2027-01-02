@@ -22,7 +22,9 @@
       <select id="unitId" formControlName="unitId">
         <option value="" disabled>Escolha uma unidade</option>
         @for (item of unitOptions(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
+          @if (item.isActive !== false || item.id === form.controls.unitId.value) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
         }
       </select>
       @if (invalid('unitId')) {

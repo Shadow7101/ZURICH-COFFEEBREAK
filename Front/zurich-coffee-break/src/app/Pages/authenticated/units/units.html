@@ -68,6 +68,17 @@
                     Editar
                   </button>
                 }
+                @if (canEdit()) {
+                  <app-active-toggle
+                    url="/units"
+                    [recordId]="unit.id"
+                    [name]="unit.name"
+                    [active]="unit.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete()) {
                   <button
                     type="button"

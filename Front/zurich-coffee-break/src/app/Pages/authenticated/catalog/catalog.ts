@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounce, EMPTY, finalize, of, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
 import { Catalog, Row } from '../../../Services/catalog';
+import { ActiveToggle } from '../active-toggle/active-toggle';
 import { errorMessage } from '../../../Services/error-message';
 import { Page } from '../../../Services/users';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -34,7 +35,7 @@ const SUPPLIER_PRODUCTS: CatalogConfig = {
  * na aba de produtos do fornecedor.
  */
 @Component({
-  imports: [PageIcon, PageSize, ConfirmDialog, CatalogForm, TableSkeleton],
+  imports: [ActiveToggle, PageIcon, PageSize, ConfirmDialog, CatalogForm, TableSkeleton],
   selector: 'app-catalog',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './catalog.html',

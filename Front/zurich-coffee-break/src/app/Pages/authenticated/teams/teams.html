@@ -67,6 +67,17 @@
                     Editar
                   </button>
                 }
+                @if (canEdit()) {
+                  <app-active-toggle
+                    url="/teams"
+                    [recordId]="team.id"
+                    [name]="team.name"
+                    [active]="team.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete()) {
                   <button
                     type="button"

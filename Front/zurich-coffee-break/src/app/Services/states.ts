@@ -12,6 +12,7 @@ export interface StateData {
 }
 
 export interface StateItem extends StateData {
+  isActive: boolean;
   countryName: string;
 }
 

@@ -39,6 +39,8 @@ public class ResourceRepository : IResourcesRepository
         entity.EnsureVersion(request.Version);
         await Validate(Id, request, cancellationToken);
 
+        if (request.IsActive == false && (entity.Url == ResourceKeys.Resources || entity.Url == ResourceKeys.Modules))
+            throw new BusinessException("Não é possível desabilitar os cadastros de módulos e recursos: não haveria como habilitar de volta.");
         Apply(entity, request);
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedById = updatedById;
@@ -78,7 +80,7 @@ public class ResourceRepository : IResourcesRepository
             .ThenBy(x => x.DisplayOrder).ThenBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new ResourceShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Url = x.Url,
                 ModuleId = x.ModuleId,
@@ -98,7 +100,7 @@ public class ResourceRepository : IResourcesRepository
             .Where(x => x.Id == Id && !x.IsDeleted)
             .Select(x => new ResourceResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Version = x.RowVersion,
                 ModuleId = x.ModuleId,
                 ModuleName = x.Module!.Name,
@@ -124,6 +126,7 @@ public class ResourceRepository : IResourcesRepository
 
     private static void Apply(Resource entity, ResourceRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.ModuleId = request.ModuleId;
         entity.ParentId = request.ParentId;
         entity.Name = request.Name.Trim();

@@ -39,6 +39,8 @@ public class RoleRepository : IRolesRepository
         var entity = await Find(Id, cancellationToken);
         entity.EnsureVersion(request.Version);
         await Validate(Id, request, cancellationToken);
+        if (request.IsActive == false && (Id == ProtectedAccounts.AdministratorRoleId || entity.IsSystem))
+            throw new BusinessException("Perfil de sistema não pode ser desabilitado.");
 
         Apply(entity, request);
         await SetTags(entity, request.RoleTagIds, cancellationToken);
@@ -82,7 +84,7 @@ public class RoleRepository : IRolesRepository
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new RoleShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive, IsSystem = x.IsSystem,
                 Name = x.Name,
                 Description = x.Description!,
                 Tags = x.RoleTags.Where(t => !t.RoleTags!.IsDeleted).OrderBy(t => t.RoleTags!.Name)
@@ -100,7 +102,7 @@ public class RoleRepository : IRolesRepository
             .Where(x => x.Id == Id && !x.IsDeleted)
             .Select(x => new RoleResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Version = x.RowVersion,
                 Name = x.Name,
                 Description = x.Description,
@@ -129,6 +131,7 @@ public class RoleRepository : IRolesRepository
 
     private static void Apply(Role entity, RoleRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.IsSystem = request.IsSystem;

@@ -60,7 +60,7 @@ public class StateRepository(AppDbContext context) : IStatesRepository
             .OrderBy(x => x.Country!.Name).ThenBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new StateShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Code = x.Code,
                 CountryId = x.CountryId,
@@ -74,7 +74,7 @@ public class StateRepository(AppDbContext context) : IStatesRepository
             .Where(x => x.Id == Id)
             .Select(x => new StateResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Code = x.Code,
                 CountryId = x.CountryId,
@@ -88,6 +88,7 @@ public class StateRepository(AppDbContext context) : IStatesRepository
 
     private static void Apply(State entity, StateRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.ToUpperInvariant();
         entity.CountryId = request.CountryId;

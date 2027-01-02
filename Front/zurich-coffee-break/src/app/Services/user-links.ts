@@ -6,6 +6,7 @@ import { Page } from './users';
 export interface LinkOption {
   id: string;
   name: string;
+  isActive?: boolean;
 }
 
 /** Os vínculos de um usuário. O perfil Administrador é tratado pelo próprio cadastro (isAdmin). */
@@ -25,7 +26,7 @@ export class UserLinks {
   options(link: Link): Observable<LinkOption[]> {
     return this.http
       .get<Page<LinkOption>>(`/api/${link.key}`, { params: { pageSize: 100 } })
-      .pipe(map((page) => page.items.map(({ id, name }) => ({ id, name }))));
+      .pipe(map((page) => page.items.map(({ id, name, isActive }) => ({ id, name, isActive }))));
   }
 
   add(link: Link, userId: string, id: string): Observable<unknown> {

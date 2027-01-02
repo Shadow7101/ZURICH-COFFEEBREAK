@@ -16,6 +16,8 @@ const item = (id: string, name: string) => ({
   tags: [] as { id: string; name: string; color: string }[],
   createdAt: '2026-12-27T12:00:00',
   createdByName: 'Administrador do Sistema',
+  isActive: true,
+  isSystem: false,
 });
 const chips = [{ id: 'ti', name: 'TI', color: 'success' }];
 const items = [item(ADMINISTRATOR_ROLE_ID, 'Administrador'), item('vendas', 'Vendas')];
@@ -85,7 +87,7 @@ describe('Perfis', () => {
     await setup();
 
     expect(rows()[0].querySelectorAll('button').length).toBe(0);
-    expect(rows()[1].querySelectorAll('button').length).toBe(2);
+    expect(rows()[1].querySelectorAll('button').length).toBe(3);
   });
 
   it('cadastra um perfil', async () => {

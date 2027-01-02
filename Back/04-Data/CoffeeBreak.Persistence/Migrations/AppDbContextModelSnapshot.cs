@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101234752_ImportacaoDeProdutos";
+    public override string LastMigrationId => "20270102003026_SituacaoDePaisesEEstados";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -909,6 +909,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2)
                     .HasColumnType("nvarchar(2)");
 
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(80)
@@ -926,6 +929,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 76,
                         Code = "BR",
+                        IsActive = true,
                         Name = "Brasil"
                     });
             });
@@ -943,6 +947,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CountryId")
                     .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -962,6 +969,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 11,
                         Code = "RO",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Rondônia"
                     },
                     new
@@ -969,6 +977,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 12,
                         Code = "AC",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Acre"
                     },
                     new
@@ -976,6 +985,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 13,
                         Code = "AM",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Amazonas"
                     },
                     new
@@ -983,6 +993,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 14,
                         Code = "RR",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Roraima"
                     },
                     new
@@ -990,6 +1001,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 15,
                         Code = "PA",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Pará"
                     },
                     new
@@ -997,6 +1009,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 16,
                         Code = "AP",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Amapá"
                     },
                     new
@@ -1004,6 +1017,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 17,
                         Code = "TO",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Tocantins"
                     },
                     new
@@ -1011,6 +1025,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 21,
                         Code = "MA",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Maranhão"
                     },
                     new
@@ -1018,6 +1033,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 22,
                         Code = "PI",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Piauí"
                     },
                     new
@@ -1025,6 +1041,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 23,
                         Code = "CE",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Ceará"
                     },
                     new
@@ -1032,6 +1049,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 24,
                         Code = "RN",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Rio Grande do Norte"
                     },
                     new
@@ -1039,6 +1057,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 25,
                         Code = "PB",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Paraíba"
                     },
                     new
@@ -1046,6 +1065,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 26,
                         Code = "PE",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Pernambuco"
                     },
                     new
@@ -1053,6 +1073,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 27,
                         Code = "AL",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Alagoas"
                     },
                     new
@@ -1060,6 +1081,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 28,
                         Code = "SE",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Sergipe"
                     },
                     new
@@ -1067,6 +1089,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 29,
                         Code = "BA",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Bahia"
                     },
                     new
@@ -1074,6 +1097,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 31,
                         Code = "MG",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Minas Gerais"
                     },
                     new
@@ -1081,6 +1105,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 32,
                         Code = "ES",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Espírito Santo"
                     },
                     new
@@ -1088,6 +1113,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 33,
                         Code = "RJ",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Rio de Janeiro"
                     },
                     new
@@ -1095,6 +1121,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 35,
                         Code = "SP",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "São Paulo"
                     },
                     new
@@ -1102,6 +1129,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 41,
                         Code = "PR",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Paraná"
                     },
                     new
@@ -1109,6 +1137,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 42,
                         Code = "SC",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Santa Catarina"
                     },
                     new
@@ -1116,6 +1145,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 43,
                         Code = "RS",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Rio Grande do Sul"
                     },
                     new
@@ -1123,6 +1153,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 50,
                         Code = "MS",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Mato Grosso do Sul"
                     },
                     new
@@ -1130,6 +1161,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 51,
                         Code = "MT",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Mato Grosso"
                     },
                     new
@@ -1137,6 +1169,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 52,
                         Code = "GO",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Goiás"
                     },
                     new
@@ -1144,6 +1177,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 53,
                         Code = "DF",
                         CountryId = 76,
+                        IsActive = true,
                         Name = "Distrito Federal"
                     });
             });

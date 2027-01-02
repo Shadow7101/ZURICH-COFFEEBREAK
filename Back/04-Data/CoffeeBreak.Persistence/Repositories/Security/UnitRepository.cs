@@ -75,7 +75,7 @@ public class UnitRepository : IUnitsRepository
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new UnitShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Code = x.Code,
                 City = x.City,
@@ -94,7 +94,7 @@ public class UnitRepository : IUnitsRepository
             .Where(x => x.Id == Id && !x.IsDeleted)
             .Select(x => new UnitResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Version = x.RowVersion,
                 Name = x.Name,
                 Description = x.Description,
@@ -122,6 +122,7 @@ public class UnitRepository : IUnitsRepository
 
     private static void Apply(Unit entity, UnitRequest request, int? countryId)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.Code = Clean(request.Code);

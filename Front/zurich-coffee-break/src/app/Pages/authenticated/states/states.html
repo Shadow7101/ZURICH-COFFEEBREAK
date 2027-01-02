@@ -78,6 +78,17 @@
                 @if (canEdit()) {
                   <button type="button" title="Editar" class="editar" (click)="open(state.id)">Editar</button>
                 }
+                @if (canEdit()) {
+                  <app-active-toggle
+                    url="/states"
+                    [recordId]="state.id"
+                    [name]="state.name"
+                    [active]="state.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete()) {
                   <button
                     type="button" title="Excluir"

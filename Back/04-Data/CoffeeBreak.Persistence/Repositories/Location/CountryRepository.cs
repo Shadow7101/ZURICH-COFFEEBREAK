@@ -52,14 +52,14 @@ public class CountryRepository(AppDbContext context) : ICountriesRepository
 
         return await items
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
-            .Select(x => new CountryShort { Id = x.Id, Name = x.Name, Code = x.Code })
+            .Select(x => new CountryShort { Id = x.Id, IsActive = x.IsActive, Name = x.Name, Code = x.Code })
             .ToPage(query, cancellationToken);
     }
 
     public Task<CountryResponse?> GetById(int Id, CancellationToken cancellationToken)
         => context.Countries.AsNoTracking()
             .Where(x => x.Id == Id)
-            .Select(x => new CountryResponse { Id = x.Id, Name = x.Name, Code = x.Code })
+            .Select(x => new CountryResponse { Id = x.Id, IsActive = x.IsActive, Name = x.Name, Code = x.Code })
             .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<Country> Find(int Id, CancellationToken cancellationToken)
@@ -68,6 +68,7 @@ public class CountryRepository(AppDbContext context) : ICountriesRepository
 
     private static void Apply(Country entity, CountryRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.ToUpperInvariant();
     }

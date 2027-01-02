@@ -195,7 +195,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
     {
         var order = await NewOrder(userId, cancellationToken);
         order.UnitId = request.UnitId!.Value;
-        await context.Units.Require(x => x.Id == order.UnitId && !x.IsDeleted, "Unidade inexistente.", cancellationToken);
+        await context.Units.Require(x => x.Id == order.UnitId && !x.IsDeleted && x.IsActive, "Unidade inexistente ou desabilitada.", cancellationToken);
         await ApplyHeader(order, request, unitChanged: false, cancellationToken);
 
         context.Orders.Add(order);
@@ -210,7 +210,7 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         var unitChanged = order.UnitId != unitId;
         if (unitChanged)
         {
-            await context.Units.Require(x => x.Id == unitId && !x.IsDeleted, "Unidade inexistente.", cancellationToken);
+            await context.Units.Require(x => x.Id == unitId && !x.IsDeleted && x.IsActive, "Unidade inexistente ou desabilitada.", cancellationToken);
             order.UnitId = unitId;
         }
         await ApplyHeader(order, request, unitChanged, cancellationToken);
@@ -439,11 +439,11 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
 
     public async Task<IReadOnlyList<OrderOption>> UnitOptions(ScopeFilter filter, CancellationToken cancellationToken)
         => await context.AllowedUnits(filter).OrderBy(x => x.Name)
-            .Select(x => new OrderOption { Id = x.Id, Name = x.Name }).ToListAsync(cancellationToken);
+            .Select(x => new OrderOption { Id = x.Id, Name = x.Name, IsActive = x.IsActive }).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<OrderOption>> TeamOptions(ScopeFilter filter, Guid unitId, CancellationToken cancellationToken)
         => await context.AllowedTeams(filter).Where(x => x.UnitId == unitId).OrderBy(x => x.Name)
-            .Select(x => new OrderOption { Id = x.Id, Name = x.Name }).ToListAsync(cancellationToken);
+            .Select(x => new OrderOption { Id = x.Id, Name = x.Name, IsActive = x.IsActive }).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LocationOption>> LocationOptions(ScopeFilter filter, Guid unitId,
         CancellationToken cancellationToken)
@@ -576,6 +576,10 @@ public class OrderRepository(AppDbContext context, CoffeeBreakSettings settings,
         var teamId = request.TeamId;
         if (teamId != null && !await context.Teams.AnyAsync(x => x.Id == teamId && x.UnitId == order.UnitId && !x.IsDeleted, cancellationToken))
             teamId = unitChanged ? null : throw new BusinessException("A equipe não pertence à unidade do pedido.");
+        // A que o pedido já usava continua valendo.
+        if (teamId != null && teamId != order.TeamId
+            && !await context.Teams.AnyAsync(x => x.Id == teamId && x.IsActive, cancellationToken))
+            throw new BusinessException("A equipe está desabilitada.");
         order.TeamId = teamId;
 
         var locationId = request.EventLocationId;

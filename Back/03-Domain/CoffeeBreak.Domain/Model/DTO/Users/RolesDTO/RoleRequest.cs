@@ -21,4 +21,6 @@ public class RoleRequest
 
     /// <summary>Obrigatória na alteração.</summary>
     public byte[]? Version { get; set; }
+    /// <summary>Ausente mantém a situação atual.</summary>
+    public bool? IsActive { get; set; }
 }

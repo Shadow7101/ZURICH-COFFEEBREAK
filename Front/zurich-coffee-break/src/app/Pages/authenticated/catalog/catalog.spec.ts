@@ -276,3 +276,96 @@ describe('Filtros de produtos', () => {
     expect([...element.querySelectorAll('th')].map((th) => th.textContent!.trim())).toContain('Marca');
   });
 });
+
+describe('Habilitar e desabilitar produto', () => {
+  it('altera só a situação, com a versão atual, e atualiza a listagem', async () => {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { matcher: listMatcher('products'), component: CatalogPage, data: { config: PRODUCTS } },
+        ]),
+        { provide: Access, useValue: { data: () => ({ permissions, isSupplier: false }) } },
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/products');
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+    const settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      harness.detectChanges();
+    };
+    const page = (isActive: boolean) => ({
+      items: [{ id: 'p1', name: 'Bolo', isActive }],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      totalPages: 1,
+    });
+    await settle();
+    http.match((r) => r.url.includes('/options/')).forEach((request) => request.flush([]));
+    http.expectOne((r) => r.url === '/api/products').flush(page(true));
+    await settle();
+
+    element.querySelector<HTMLElement>('button[title="Desabilitar"]')!.click();
+    await settle();
+    http.expectOne('/api/products/p1').flush({ name: 'Bolo', isActive: true, version: 'v1' });
+    const update = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/products/p1');
+    expect(update.request.body).toEqual({ name: 'Bolo', isActive: false, version: 'v1' });
+    update.flush(null);
+    await settle();
+    http.expectOne((r) => r.url === '/api/products').flush(page(false));
+    await settle();
+
+    expect(TestBed.inject(Snackbar).current()?.text).toBe('Bolo: desabilitado.');
+    expect(element.querySelector('button[title="Habilitar"]')).not.toBeNull();
+  });
+});
+
+describe('Habilitar fornecedor', () => {
+  it('habilita pela listagem o que está inativo', async () => {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { matcher: listMatcher('suppliers'), component: CatalogPage, data: { config: SUPPLIERS } },
+        ]),
+        { provide: Access, useValue: { data: () => ({ permissions, isSupplier: false }) } },
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/suppliers');
+    const http = TestBed.inject(HttpTestingController);
+    const element = harness.routeNativeElement!;
+    const settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      harness.detectChanges();
+    };
+    const page = {
+      items: [{ id: 'f1', name: 'Fornecedor', isActive: false }],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      totalPages: 1,
+    };
+    await settle();
+    http.expectOne((r) => r.url === '/api/suppliers').flush(page);
+    await settle();
+
+    element.querySelector<HTMLElement>('button[title="Habilitar"]')!.click();
+    await settle();
+    http.expectOne('/api/suppliers/f1').flush({ name: 'Fornecedor', isActive: false, version: 'v1' });
+    const update = http.expectOne((r) => r.method === 'PUT');
+    expect(update.request.body.isActive).toBe(true);
+    update.flush(null);
+    await settle();
+    http.expectOne((r) => r.url === '/api/suppliers').flush(page);
+
+    expect(TestBed.inject(Snackbar).current()?.text).toBe('Fornecedor: habilitado.');
+  });
+});

@@ -12,8 +12,8 @@ import { ModulesPage } from './modules';
 import { Snackbar } from '../../../Services/snackbar';
 
 const items = [
-  { id: SYSTEM_MODULE_IDS[0], name: 'Administração', icon: 'settings', displayOrder: 2 },
-  { id: 'cafe', name: 'Café', icon: null, displayOrder: 5 },
+  { id: SYSTEM_MODULE_IDS[0], name: 'Administração', icon: 'settings', displayOrder: 2, isActive: true },
+  { id: 'cafe', name: 'Café', icon: null, displayOrder: 5, isActive: true },
 ];
 
 describe('Módulos', () => {
@@ -82,13 +82,13 @@ describe('Módulos', () => {
     await setup();
 
     expect(rows()[0].querySelectorAll('button').length).toBe(0);
-    expect(rows()[1].querySelectorAll('button').length).toBe(2);
+    expect(rows()[1].querySelectorAll('button').length).toBe(3);
   });
 
   it('o administrador altera também os do sistema', async () => {
     await setup([1, 2, 3, 4, 5], true);
 
-    expect(rows()[0].querySelectorAll('button').length).toBe(2);
+    expect(rows()[0].querySelectorAll('button').length).toBe(3);
   });
 
   it('cadastra e atualiza o menu', async () => {

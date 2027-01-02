@@ -40,7 +40,9 @@
       <select id="countryId" formControlName="countryId">
         <option [ngValue]="null" disabled>Escolha um país</option>
         @for (item of countries(); track item.id) {
-          <option [ngValue]="item.id">{{ item.name }}</option>
+          @if (item.isActive !== false || item.id === form.controls.countryId.value) {
+            <option [ngValue]="item.id">{{ item.name }}</option>
+          }
         }
       </select>
       @if (invalid('countryId')) {

@@ -1,6 +1,7 @@
 /** Descrição dos cadastros de tela única (Coffee Break e feriados), configurada por recurso. */
 
 export interface Option {
+  isActive?: boolean;
   id: string | number;
   name: string;
 }
@@ -52,6 +53,8 @@ export interface CatalogConfig {
   sort?: string;
   /** A tela do fornecedor tem também as unidades atendidas e os usuários. */
   supplierLinks?: boolean;
+  /** A listagem habilita e desabilita o registro, sem abrir a edição. */
+  toggleActive?: boolean;
   /** O usuário de fornecedor não grava nem exclui, qualquer que seja o privilégio. */
   internalOnly?: boolean;
 }
@@ -62,6 +65,7 @@ const status: Column = { key: 'isActive', label: 'Situação', format: 'active' 
 const named = (url: string, title: string, newLabel: string): CatalogConfig => ({
   url,
   internalOnly: true,
+  toggleActive: true,
   title,
   newLabel,
   columns: [
@@ -81,6 +85,7 @@ export const CATEGORIES = named('/categories', 'Categorias', 'Nova categoria');
 
 export const HOLIDAYS: CatalogConfig = {
   url: '/holidays',
+  toggleActive: true,
   title: 'Feriados',
   newLabel: 'Novo feriado',
   sort: 'date',
@@ -117,10 +122,12 @@ export const SUPPLIERS: CatalogConfig = {
     active,
   ],
   supplierLinks: true,
+  toggleActive: true,
 };
 
 export const EVENT_LOCATIONS: CatalogConfig = {
   url: '/event-locations',
+  toggleActive: true,
   title: 'Locais de evento',
   newLabel: 'Novo local',
   filters: [{ param: 'unitId', label: 'Unidade', options: '/api/orders/options/units' }],
@@ -168,6 +175,7 @@ export const PRODUCTS: CatalogConfig = {
   url: '/products',
   title: 'Produtos',
   image: true,
+  toggleActive: true,
   newLabel: 'Novo produto',
   filters: [
     { param: 'supplierId', label: 'Fornecedor', options: '/api/products/options/suppliers' },

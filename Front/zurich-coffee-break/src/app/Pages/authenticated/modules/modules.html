@@ -65,6 +65,17 @@
                 @if (canEdit() && changeable(module)) {
                   <button type="button" title="Editar" class="editar" (click)="open(module.id)">Editar</button>
                 }
+                @if (canEdit() && changeable(module)) {
+                  <app-active-toggle
+                    url="/modules"
+                    [recordId]="module.id"
+                    [name]="module.name"
+                    [active]="module.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete() && changeable(module)) {
                   <button
                     type="button" title="Excluir"

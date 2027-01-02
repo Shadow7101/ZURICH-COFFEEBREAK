@@ -92,6 +92,7 @@ export interface OrderHistory {
 }
 
 export interface OrderOption {
+  isActive?: boolean;
   id: string;
   name: string;
   address?: string;

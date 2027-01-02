@@ -16,6 +16,7 @@ const item = {
   city: 'Curitiba',
   stateCode: 'PR',
   managerName: 'Ana Silva',
+  isActive: true,
 };
 
 describe('Unidades', () => {
@@ -93,6 +94,37 @@ describe('Unidades', () => {
 
     expect(page.querySelector('tbody tr')?.textContent).toContain('Curitiba');
     expect(page.querySelector('tbody tr')?.textContent).toContain('Ana Silva');
+  });
+
+  it('desabilita pela listagem, relendo o registro', async () => {
+    await setup();
+    await click('.situacao');
+    api.expectOne('/api/units/sul').flush({ name: 'Sul', isActive: true, version: 'v1' });
+    await settle();
+
+    const call = api.expectOne((r) => r.method === 'PUT');
+    expect(call.request.body).toEqual({ name: 'Sul', isActive: false, version: 'v1' });
+    call.flush(null, { status: 204, statusText: 'x' });
+    await settle();
+    await answerList();
+
+    expect(TestBed.inject(Snackbar).current()?.text).toBe('Sul: desabilitado.');
+  });
+
+  it('não oferece país desabilitado no cadastro', async () => {
+    await setup();
+    await click('.principal');
+    api.expectOne('/api/lookups/countries').flush([
+      { id: 76, name: 'Brasil', code: 'BR', isActive: true },
+      { id: 858, name: 'Uruguai', code: 'UY', isActive: false },
+    ]);
+    api.expectOne('/api/lookups/states').flush([]);
+    api.expectOne((r) => r.url === '/api/users').flush({ items: [], totalPages: 0 });
+    await settle();
+
+    const options = page.querySelector<HTMLSelectElement>('#countryId')!.textContent;
+    expect(options).toContain('Brasil');
+    expect(options).not.toContain('Uruguai');
   });
 
   it('quem só lista não vê as ações', async () => {

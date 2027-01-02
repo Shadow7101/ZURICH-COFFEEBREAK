@@ -105,6 +105,7 @@ export class ResourceForm implements OnInit {
               moduleName: resource.moduleName,
               parentId: null,
               isSystem: false,
+              isActive: true,
             },
           ]);
         }

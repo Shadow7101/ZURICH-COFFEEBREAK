@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounce, EMPTY, finalize, Subject, switchMap, tap, timer } from 'rxjs';
 import { Access } from '../../../Services/access';
+import { ActiveToggle } from '../active-toggle/active-toggle';
 import { errorMessage } from '../../../Services/error-message';
 import { ModuleItem, Modules } from '../../../Services/modules';
 import { ResourceItem, ResourceQuery, Resources } from '../../../Services/resources';
@@ -21,7 +22,7 @@ const UPDATE = 4;
 const DELETE = 5;
 
 @Component({
-  imports: [PageIcon, PageSize, ConfirmDialog, ResourceForm, TableSkeleton],
+  imports: [ActiveToggle,PageIcon, PageSize, ConfirmDialog, ResourceForm, TableSkeleton],
   selector: 'app-resources',
   styleUrls: ['../content.css', '../list.css'],
   templateUrl: './resources.html',

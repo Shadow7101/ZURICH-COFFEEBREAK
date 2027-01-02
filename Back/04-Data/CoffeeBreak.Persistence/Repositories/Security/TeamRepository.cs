@@ -71,7 +71,7 @@ public class TeamRepository : ITeamsRepository
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new TeamShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 UnitName = x.Unit!.Name,
                 CreatedAt = x.CreatedAt,
@@ -87,7 +87,7 @@ public class TeamRepository : ITeamsRepository
             .Where(x => x.Id == Id && !x.IsDeleted)
             .Select(x => new TeamResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Version = x.RowVersion,
                 Name = x.Name,
                 Description = x.Description,
@@ -107,6 +107,7 @@ public class TeamRepository : ITeamsRepository
 
     private static void Apply(Team entity, TeamRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.UnitId = request.UnitId;

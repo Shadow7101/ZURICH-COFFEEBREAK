@@ -176,14 +176,14 @@ export class UsersPage {
   protected toggleBlock(user: UserItem): void {
     const block = user.isActive;
     this.ask(user, {
-      heading: block ? 'Bloquear usuário' : 'Desbloquear usuário',
+      heading: block ? 'Desabilitar usuário' : 'Habilitar usuário',
       message: block
-        ? `Bloquear ${user.name}? As sessões abertas serão encerradas.`
-        : `Desbloquear ${user.name}?`,
-      action: block ? 'Bloquear' : 'Desbloquear',
+        ? `Desabilitar ${user.name}? As sessões abertas serão encerradas.`
+        : `Habilitar ${user.name}?`,
+      action: block ? 'Desabilitar' : 'Habilitar',
       danger: block,
       run: () => this.users.setBlocked(user.id, block),
-      done: `${user.name} foi ${block ? 'bloqueado' : 'desbloqueado'}.`,
+      done: `${user.name} foi ${block ? 'desabilitado' : 'habilitado'}.`,
       removes: false,
     });
   }

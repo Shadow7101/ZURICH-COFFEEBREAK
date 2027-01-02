@@ -154,8 +154,11 @@ export class UserForm implements OnInit {
             const missing = current.filter((c) => !options[index].some((o) => o.id === c.id));
             return {
               link,
-              options: [...options[index], ...missing].filter(
-                (o) => o.id !== ADMINISTRATOR_ROLE_ID,
+              options: ([...options[index], ...missing] as LinkOption[]).filter(
+                // Desabilitado não é oferecido; o já vinculado continua, para poder ser retirado.
+                (o) =>
+                  o.id !== ADMINISTRATOR_ROLE_ID &&
+                  (o.isActive !== false || current.some((c) => c.id === o.id)),
               ),
             };
           }).filter((group) => group.options.length),

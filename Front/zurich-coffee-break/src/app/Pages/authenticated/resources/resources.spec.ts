@@ -18,6 +18,7 @@ const item = (id: string, name: string, isSystem = false) => ({
   moduleName: 'Administração',
   parentId: null,
   isSystem,
+  isActive: true,
 });
 const items = [item('users', 'Usuários', true), item('pedidos', 'Pedidos')];
 
@@ -123,14 +124,14 @@ describe('Recursos', () => {
 
     expect(buttons(rows()[0])).toEqual(['Excluir']);
     expect(rows()[0].querySelector<HTMLButtonElement>('.excluir')!.disabled).toBe(true);
-    expect(buttons(rows()[1])).toEqual(['Editar', 'Excluir']);
+    expect(buttons(rows()[1])).toEqual(['Editar', 'Desabilitar', 'Excluir']);
     expect(rows()[1].querySelector<HTMLButtonElement>('.excluir')!.disabled).toBe(false);
   });
 
   it('o administrador edita, mas não exclui, um recurso do sistema', async () => {
     await setup(true);
 
-    expect(buttons(rows()[0])).toEqual(['Editar', 'Excluir']);
+    expect(buttons(rows()[0])).toEqual(['Editar', 'Desabilitar', 'Excluir']);
     expect(rows()[0].querySelector<HTMLButtonElement>('.excluir')!.disabled).toBe(true);
   });
 

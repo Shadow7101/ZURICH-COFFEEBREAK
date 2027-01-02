@@ -10,4 +10,6 @@ public class RoleShort
     public List<RoleTagShort> Tags { get; set; } = [];
     public DateTime CreatedAt { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public bool IsSystem { get; set; }
 }

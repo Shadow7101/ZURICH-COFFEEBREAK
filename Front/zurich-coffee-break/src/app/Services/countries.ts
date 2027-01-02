@@ -11,6 +11,7 @@ export interface CountryData {
 }
 
 export interface CountryItem extends CountryData {
+  isActive: boolean;
 }
 
 export interface CountryQuery {

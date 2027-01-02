@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Page } from './users';
 
 export interface ModuleItem {
+  isActive: boolean;
   id: string;
   name: string;
   icon: string | null;

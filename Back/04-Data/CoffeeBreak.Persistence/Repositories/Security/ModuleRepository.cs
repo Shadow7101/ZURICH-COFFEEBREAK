@@ -39,6 +39,9 @@ public class ModuleRepository : IModulesRepository
         entity.EnsureVersion(request.Version);
         await Validate(Id, request, cancellationToken);
 
+        if (request.IsActive == false && await _context.Resources.AnyAsync(
+                x => x.ModuleId == Id && !x.IsDeleted && (x.Url == ResourceKeys.Resources || x.Url == ResourceKeys.Modules), cancellationToken))
+            throw new BusinessException("Não é possível desabilitar os cadastros de módulos e recursos: não haveria como habilitar de volta.");
         Apply(entity, request);
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedById = updatedById;
@@ -70,7 +73,7 @@ public class ModuleRepository : IModulesRepository
             .OrderBy(x => x.DisplayOrder).ThenBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new ModuleShort
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Name = x.Name,
                 Icon = x.Icon,
                 DisplayOrder = x.DisplayOrder,
@@ -87,7 +90,7 @@ public class ModuleRepository : IModulesRepository
             .Where(x => x.Id == Id && !x.IsDeleted)
             .Select(x => new ModuleResponse
             {
-                Id = x.Id,
+                Id = x.Id, IsActive = x.IsActive,
                 Version = x.RowVersion,
                 Name = x.Name,
                 Description = x.Description,
@@ -108,6 +111,7 @@ public class ModuleRepository : IModulesRepository
 
     private static void Apply(Module entity, ModuleRequest request)
     {
+        entity.IsActive = request.IsActive ?? entity.IsActive;
         entity.Name = request.Name.Trim();
         entity.Description = request.Description ?? string.Empty; // coluna NOT NULL
         entity.Icon = request.Icon ?? string.Empty; // coluna NOT NULL

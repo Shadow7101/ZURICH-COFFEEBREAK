@@ -100,8 +100,8 @@ describe('Usuários', () => {
     ]);
 
     expect(rows()[0].textContent).toContain('Ativo');
-    expect(buttons(rows()[0])).toEqual(['Editar', 'Bloquear', 'Excluir']);
-    expect(buttons(rows()[1])).toEqual(['Editar', 'Desbloquear', 'Excluir']);
+    expect(buttons(rows()[0])).toEqual(['Editar', 'Desabilitar', 'Excluir']);
+    expect(buttons(rows()[1])).toEqual(['Editar', 'Habilitar', 'Excluir']);
     expect(buttons(rows()[2])).toEqual(['Editar']);
     expect(buttons(rows()[3])).toEqual([]);
   });
@@ -126,23 +126,23 @@ describe('Usuários', () => {
     expect((await answerList()).params.get('descending')).toBe('true');
   });
 
-  it('bloqueia depois de confirmar e recarrega a lista', async () => {
+  it('desabilita depois de confirmar e recarrega a lista', async () => {
     await setup();
     await answerList();
-    await click(rows()[0].querySelector('.bloquear'));
+    await click(rows()[0].querySelector('.situacao'));
     await click(page.querySelector('.confirmar'));
     api.expectOne('/api/users/ana/block').flush(null, { status: 204, statusText: 'x' });
     await settle();
     await answerList([item('ana', 'Ana', false)]);
 
-    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi bloqueado');
-    expect(buttons(rows()[0])).toContain('Desbloquear');
+    expect(TestBed.inject(Snackbar).current()?.text).toContain('Ana foi desabilitado');
+    expect(buttons(rows()[0])).toContain('Habilitar');
   });
 
   it('cancelar não bloqueia', async () => {
     await setup();
     await answerList();
-    await click(rows()[0].querySelector('.bloquear'));
+    await click(rows()[0].querySelector('.situacao'));
     await click(page.querySelector('.cancelar'));
     expect(page.querySelector('dialog')).toBeNull();
   });

@@ -78,6 +78,17 @@
                     Editar
                   </button>
                 }
+                @if (canEdit() && !isAdministratorRole(role) && (!role.isSystem || !role.isActive)) {
+                  <app-active-toggle
+                    url="/roles"
+                    [recordId]="role.id"
+                    [name]="role.name"
+                    [active]="role.isActive"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete() && !isAdministratorRole(role)) {
                   <button
                     type="button"

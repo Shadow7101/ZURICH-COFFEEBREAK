@@ -11,6 +11,8 @@ public class StateRequest
     [Required, RegularExpression("^[A-Za-z]{2}$", ErrorMessage = "Informe a sigla com 2 letras.")]
     public string Code { get; set; } = string.Empty;
     public int CountryId { get; set; }
+    /// <summary>Ausente mantém a situação atual.</summary>
+    public bool? IsActive { get; set; }
 }
 
 public class StateResponse
@@ -20,6 +22,7 @@ public class StateResponse
     public string Code { get; set; } = string.Empty;
     public int CountryId { get; set; }
     public string CountryName { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
 }
 
 public class StateShort : StateResponse;

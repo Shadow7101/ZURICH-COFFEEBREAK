@@ -70,13 +70,13 @@
                 @if (blockable(user)) {
                   <button
                     type="button"
-                    [title]="user.isActive ? 'Bloquear' : 'Desbloquear'"
-                    [class.desbloqueio]="!user.isActive"
-                    class="bloquear"
+                    [title]="user.isActive ? 'Desabilitar' : 'Habilitar'"
+                    [class.desligado]="!user.isActive"
+                    class="situacao"
                     [disabled]="pending() === user.id"
                     (click)="toggleBlock(user)"
                   >
-                    {{ user.isActive ? 'Bloquear' : 'Desbloquear' }}
+                    {{ user.isActive ? 'Desabilitar' : 'Habilitar' }}
                   </button>
                 }
                 @if (deletable(user)) {
@@ -104,7 +104,7 @@
               <td>{{ user.position }}</td>
               <td>
                 <span class="selo" [class.ativo]="user.isActive" [class.bloqueado]="!user.isActive">
-                  {{ user.isActive ? 'Ativo' : 'Bloqueado' }}
+                  {{ user.isActive ? 'Ativo' : 'Inativo' }}
                 </span>
               </td>
             </tr>

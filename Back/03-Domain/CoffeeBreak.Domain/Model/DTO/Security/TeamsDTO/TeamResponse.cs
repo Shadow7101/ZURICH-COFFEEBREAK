@@ -12,4 +12,5 @@ public class TeamResponse
     public DateTime? UpdatedAt { get; set; }
     public string? UpdatedByName { get; set; }
     public byte[] Version { get; set; } = [];
+    public bool IsActive { get; set; }
 }

@@ -42,7 +42,9 @@
       <select id="countryId" formControlName="countryId">
         <option [ngValue]="null">Não informado</option>
         @for (item of countries(); track item.id) {
-          <option [ngValue]="item.id">{{ item.name }}</option>
+          @if (item.isActive !== false || item.id === form.controls.countryId.value) {
+            <option [ngValue]="item.id">{{ item.name }}</option>
+          }
         }
       </select>
     </div>
@@ -52,7 +54,9 @@
       <select id="stateId" formControlName="stateId">
         <option [ngValue]="null">Não informado</option>
         @for (item of countryStates(); track item.id) {
-          <option [ngValue]="item.id">{{ item.name }}</option>
+          @if (item.isActive !== false || item.id === form.controls.stateId.value) {
+            <option [ngValue]="item.id">{{ item.name }}</option>
+          }
         }
       </select>
     </div>

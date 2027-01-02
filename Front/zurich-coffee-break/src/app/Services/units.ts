@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Page } from './users';
 
 export interface UnitItem {
+  isActive: boolean;
   id: string;
   name: string;
   code: string | null;

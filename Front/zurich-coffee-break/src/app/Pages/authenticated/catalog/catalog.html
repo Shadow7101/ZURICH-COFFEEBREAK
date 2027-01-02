@@ -121,6 +121,17 @@
                 @if (canEdit()) {
                   <button type="button" title="Editar" class="editar" (click)="open(row.id)">Editar</button>
                 }
+                @if (config.toggleActive && canEdit()) {
+                  <app-active-toggle
+                    [url]="config.url"
+                    [recordId]="row.id"
+                    [name]="$any(row['name'])"
+                    [active]="!!row['isActive']"
+                    (saving)="notice.set('')"
+                    (changed)="refresh()"
+                    (failed)="notice.set($event)"
+                  />
+                }
                 @if (canDelete()) {
                   <button
                     type="button" title="Excluir"

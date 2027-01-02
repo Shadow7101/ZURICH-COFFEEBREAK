@@ -36,7 +36,9 @@
         <select #select class="filtro" [attr.aria-label]="'Adicionar em ' + group.title">
           <option value="">Selecione</option>
           @for (option of group.options; track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            @if (option.isActive !== false) {
+              <option [value]="option.id">{{ option.name }}</option>
+            }
           }
         </select>
         <button type="button" (click)="add(group.url, group.key, select)">Adicionar</button>

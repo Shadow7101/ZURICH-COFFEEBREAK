@@ -11,6 +11,7 @@ import { FormSkeleton } from '../skeleton/skeleton';
 import { PageIcon } from '../page-icon';
 
 interface Option {
+  isActive?: boolean;
   id: string;
   name: string;
 }
@@ -54,7 +55,7 @@ export class TeamForm implements OnInit {
       units: this.units
         .list({ page: 1, pageSize: 100, search: '', sort: 'name', descending: false })
         .pipe(
-          map((page) => page.items.map(({ id, name }) => ({ id, name }))),
+          map((page) => page.items.map(({ id, name, isActive }) => ({ id, name, isActive }))),
           catchError(() => of<Option[]>([])),
         ),
       team: id ? this.teams.get(id) : of<TeamDetail | null>(null),

@@ -10,4 +10,5 @@ public class UnitShort
     public string? ManagerName { get; set; }
     public DateTime CreatedAt { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
 }

@@ -7,4 +7,5 @@ public class TeamShort
     public string UnitName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
 }

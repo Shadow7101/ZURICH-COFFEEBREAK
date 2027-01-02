@@ -32,7 +32,9 @@
                 <select [id]="elementId(field.key)" [formControlName]="field.key">
                   <option [ngValue]="null">Selecione</option>
                   @for (option of options()[field.key] ?? []; track option.id) {
-                    <option [ngValue]="option.id">{{ option.name }}</option>
+                    @if (option.isActive !== false || option.id === form.controls[field.key].value) {
+                      <option [ngValue]="option.id">{{ option.name }}</option>
+                    }
                   }
                 </select>
               }
